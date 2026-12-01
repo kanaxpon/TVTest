@@ -174,13 +174,13 @@ Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 
 | Debug ASan + UBSan + CTest | 成功、14/14。実行範囲で指摘なし |
 | 本家LibISDB単体テスト | 7ケース、85 assertions成功（CTestの1項目） |
 | 追加の移植/CLI/描画テスト | 13 CTest項目成功。内容はTESTING.md |
-| Style/テーマ独立構成 | MacはSettings/サイズ/余白を含む7/7成功。Windows今回7項目もCI成功（全体ビルドは別欄） |
+| Style/テーマ独立構成 | MacはSettings/サイズ/余白を含む7/7成功。Windows今回7項目もCI成功 |
 | clang静的解析 | CLI/POSIX/ThemeDraw/Style単位/テーマ値/Style数値解釈/INI解析/Settings/レイアウト/Style入力テストTUとINI入力でdiagnostics 0。全体解析ではない |
 | Mach-O/動的依存 | 診断CLIはarm64、libc++.1.dylib/libSystem.B.dylibのみ。描画ライブラリはシステムCoreGraphicsを使用 |
 | CMake再構成/再ビルド | パッチ再適用と増分ビルド成功 |
 | Workflow YAML / WindowsプロジェクトXML | 既存の構文確認に加え、53ed30a3のmacOSワークフローとWindows独立ステップ実行成功 |
-| Windows変更前/変更後ビルド | 35758427の本家基準/移植ともLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
-| GitHub Actions | 35758427は両OS全ジョブ成功。今回df90fdaaのWindows実行中、macOS待機中。実行URLは14回目の記録を参照 |
+| Windows変更前/変更後ビルド | df90fdaaの本家基準/移植ともLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
+| GitHub Actions | 35758427は両OS全ジョブ成功。今回df90fdaaのWindows全ジョブ成功、macOS待機中。実行URLは14回目の記録を参照 |
 
 ビルドログはローカル`build/debug/build.log`、`build/release/build.log`、`build/sanitize/build.log`、CTestは各`Testing/Temporary/LastTest.log`。
 診断結果は`build/tsinspect.plist`と`build/file-stream-posix.plist`。個人の絶対パスを含むローカルログはコミットしない。
@@ -342,4 +342,6 @@ macOS/検証: src/Platform/macOS/StyleInput.h、tests/settings_parsing.cpp、tes
 CI: [Windows 46638537911](https://github.com/kanaxpon/TVTest/actions/runs/46638537911)と[macOS 46638537916](https://github.com/kanaxpon/TVTest/actions/runs/46638537916)はdf90fdaaを検証する。終了時点の状態は末尾に追記する。最終資料だけのコミットは[skip ci]とし、実装CIをキャンセル/重複実行しない。
 残課題はGUI反映/保存、CoreText文字描画、AppKit倍率方針、Windows同条件画像比較と主窓・操作の移植。Settings/Stylesの入力境界は完了しているため理由なく再実装しない。
 
-終了確認: df90fdaaのWindows本家基準ジョブは成功、移植ジョブは共通テスト7/7成功・全体ビルド実行中。macOS Debug/Releaseはランナー待機中。未完了ジョブを成功とは扱わない。ローカルDebug/Release/ASan+UBSan各14/14と独立7/7は成功済み。新規ソース警告0、既知のLibISDB警告は維持。次回は上記2実行の結果確認と失敗時の修正を最優先とする。
+終了確認: df90fdaaのWindows本家基準/移植両ジョブ成功。LibISDB・TVTest x64 Release全体ビルドと本家テスト、移植側共通テスト7/7成功。macOS Debug/Releaseはランナー待機中。未完了ジョブを成功とは扱わない。ローカルDebug/Release/ASan+UBSan各14/14と独立7/7は成功済み。新規ソース警告0、既知のLibISDB警告は維持。次回は上記2実行の結果確認と失敗時の修正を最優先とする。
+
+最終照合でWindows両ジョブの成功を確認したため上記を更新。ログはbuild/ci-settings-windows.logへ保存しコミットしない。macOSの待機中2ジョブのみ次回確認する。
