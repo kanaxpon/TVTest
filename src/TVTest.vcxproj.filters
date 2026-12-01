@@ -701,6 +701,12 @@
     <ClInclude Include="ColorSchemeMixMap.inc">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ColorSchemeGradientMap.inc">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ColorSchemeBorderMap.inc">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="ThemeParsing.h">
       <Filter>Header Files</Filter>
     </ClInclude>

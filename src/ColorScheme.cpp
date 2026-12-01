@@ -272,44 +272,7 @@ bool CColorScheme::Load(CSettings &Settings)
 		}
 	}
 
-	static const struct {
-		int To, From;
-	} GradientMap[] = {
-		{GRADIENT_CHANNELPANEL_CURCHANNELNAMEBACK,       GRADIENT_CHANNELPANEL_CHANNELNAMEBACK},
-		{GRADIENT_CHANNELPANEL_EVENTNAMEBACK2,           GRADIENT_CHANNELPANEL_EVENTNAMEBACK1},
-		{GRADIENT_CHANNELPANEL_CUREVENTNAMEBACK1,        GRADIENT_CHANNELPANEL_EVENTNAMEBACK1},
-		{GRADIENT_CHANNELPANEL_CUREVENTNAMEBACK2,        GRADIENT_CHANNELPANEL_CUREVENTNAMEBACK1},
-		{GRADIENT_CHANNELPANEL_PROGRESS,                 GRADIENT_STATUSEVENTPROGRESSELAPSED},
-		{GRADIENT_CHANNELPANEL_CURPROGRESS,              GRADIENT_CHANNELPANEL_PROGRESS},
-		{GRADIENT_PROGRAMLISTPANEL_CHANNELBACK,          GRADIENT_CHANNELPANEL_CHANNELNAMEBACK},
-		{GRADIENT_PROGRAMLISTPANEL_CURCHANNELBACK,       GRADIENT_CHANNELPANEL_CURCHANNELNAMEBACK},
-		{GRADIENT_PROGRAMLISTPANEL_CHANNELBUTTONBACK,    GRADIENT_CHANNELPANEL_CHANNELNAMEBACK},
-		//{GRADIENT_PROGRAMLISTPANEL_CHANNELBUTTONHOTBACK, GRADIENT_CHANNELPANEL_CURCHANNELNAMEBACK},
-		{GRADIENT_PROGRAMLISTPANEL_CHANNELBUTTONHOTBACK, GRADIENT_CONTROLPANELHIGHLIGHTBACK},
-		{GRADIENT_PROGRAMLISTPANEL_CUREVENTBACK,         GRADIENT_PROGRAMLISTPANEL_EVENTBACK},
-		{GRADIENT_PROGRAMLISTPANEL_CURTITLEBACK,         GRADIENT_PROGRAMLISTPANEL_TITLEBACK},
-		{GRADIENT_CONTROLPANELCHECKEDBACK,               GRADIENT_CONTROLPANELHIGHLIGHTBACK},
-		{GRADIENT_TITLEBARBACK,                          GRADIENT_STATUSBACK},
-		{GRADIENT_TITLEBARICON,                          GRADIENT_TITLEBARBACK},
-		{GRADIENT_TITLEBARHIGHLIGHTBACK,                 GRADIENT_STATUSHIGHLIGHTBACK},
-		{GRADIENT_SIDEBARBACK,                           GRADIENT_STATUSBACK},
-		{GRADIENT_SIDEBARHIGHLIGHTBACK,                  GRADIENT_STATUSHIGHLIGHTBACK},
-		{GRADIENT_SIDEBARCHECKBACK,                      GRADIENT_SIDEBARBACK},
-		{GRADIENT_PROGRAMGUIDECURCHANNELBACK,            GRADIENT_PROGRAMGUIDECHANNELBACK},
-		{GRADIENT_PROGRAMGUIDE_DATEBUTTON_HOTBACK,       GRADIENT_PROGRAMGUIDE_DATEBUTTON_BACK},
-	};
-
-	for (const auto Map : GradientMap) {
-		if (m_GradientInfoList[Map.To].Color1 >= 0
-				&& !IsLoaded(m_GradientInfoList[Map.To].Color1)
-				&& IsLoaded(m_GradientInfoList[Map.From].Color1)) {
-			m_ColorList[m_GradientInfoList[Map.To].Color1] = m_ColorList[m_GradientInfoList[Map.From].Color1];
-			m_ColorList[m_GradientInfoList[Map.To].Color2] = m_ColorList[m_GradientInfoList[Map.From].Color2];
-			SetLoadedFlag(m_GradientInfoList[Map.To].Color1);
-			SetLoadedFlag(m_GradientInfoList[Map.To].Color2);
-			m_FillList[Map.To] = m_FillList[Map.From];
-		}
-	}
+	ColorSchemeData::ApplyGradientInheritance(std::span(m_ColorList), m_LoadedFlags, std::span(m_FillList));
 
 	bool BorderLoaded[NUM_BORDERS];
 
@@ -328,40 +291,11 @@ bool CColorScheme::Load(CSettings &Settings)
 		}
 	}
 
-	static const struct {
-		int To, From;
-	} BorderMap[] = {
-		{BORDER_PROGRAMLISTPANEL_CHANNEL,          BORDER_CHANNELPANEL_CHANNELNAME},
-		{BORDER_PROGRAMLISTPANEL_CURCHANNEL,       BORDER_CHANNELPANEL_CURCHANNELNAME},
-		{BORDER_PROGRAMLISTPANEL_CHANNELBUTTONHOT, BORDER_CONTROLPANELHIGHLIGHTITEM},
-		{BORDER_SIDEBARITEM,                       BORDER_STATUSITEM},
-		{BORDER_SIDEBARHIGHLIGHT,                  BORDER_STATUSHIGHLIGHT},
-		{BORDER_PROGRAMGUIDE_DATEBUTTON_HOT,       BORDER_PROGRAMGUIDE_DATEBUTTON},
-	};
+	ColorSchemeData::ApplyBorderInheritance(std::span(m_ColorList), m_LoadedFlags,
+		std::span(m_BorderList), std::span<const bool, NUM_BORDERS>(BorderLoaded));
 
-	for (const auto Map : BorderMap) {
-		if (!BorderLoaded[Map.To] && BorderLoaded[Map.From]) {
-			m_BorderList[Map.To] = m_BorderList[Map.From];
-		}
-		const int ColorTo = m_BorderInfoList[Map.To].Color;
-		const int ColorFrom = m_BorderInfoList[Map.From].Color;
-		if (!IsLoaded(ColorTo) && IsLoaded(ColorFrom)) {
-			m_ColorList[ColorTo] = m_ColorList[ColorFrom];
-			SetLoadedFlag(ColorTo);
-		}
-	}
-
-	for (int i = 0; i < NUM_COLORS; i++) {
-		if (!IsLoaded(i)
-				&& m_ColorInfoList[i].DefaultColor != m_ColorInfoList[i].DefaultLightColor
-				&& m_ColorInfoList[i].DefaultLightColor != CLR_INVALID) {
-			m_ColorList[i] =
-				m_BaseScheme == BaseSchemeType::Dark ?
-					m_ColorInfoList[i].DefaultColor :
-					m_ColorInfoList[i].DefaultLightColor;
-			SetLoadedFlag(i);
-		}
-	}
+	ColorSchemeData::ApplyBaseColorFallbacks(std::span(m_ColorList), m_LoadedFlags,
+		m_BaseScheme == BaseSchemeType::Light, [](std::uint32_t Color) { return static_cast<COLORREF>(Color); });
 
 	return true;
 }

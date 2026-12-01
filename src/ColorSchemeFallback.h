@@ -72,5 +72,66 @@ void ApplyColorFallbacks(std::span<Color, NUM_COLORS> Colors,
 		}
 	}
 }
+
+inline constexpr ColorCopy GradientMap[] = {
+#include "ColorSchemeGradientMap.inc"
+};
+inline constexpr ColorCopy BorderMap[] = {
+#include "ColorSchemeBorderMap.inc"
+};
+
+// Post-settings inheritance. Color1 controls the copy of both colors and the
+// complete fill settings, even when destination color2 was explicitly loaded.
+template<typename Color, typename Fill>
+void ApplyGradientInheritance(std::span<Color, NUM_COLORS> Colors,
+	std::bitset<NUM_COLORS> &Loaded, std::span<Fill, NUM_GRADIENTS> Fills)
+{
+	for (const auto map : GradientMap) {
+		const auto &to = Gradients[map.To];
+		const auto &from = Gradients[map.From];
+		if (to.Color1 >= 0 && !Loaded.test(to.Color1) && Loaded.test(from.Color1)) {
+			Colors[to.Color1] = Colors[from.Color1];
+			Colors[to.Color2] = Colors[from.Color2];
+			Loaded.set(to.Color1);
+			Loaded.set(to.Color2);
+			Fills[map.To] = Fills[map.From];
+		}
+	}
+}
+
+// Border type inheritance deliberately does NOT mark BorderLoaded. Its color
+// copy is independent of the type copy, and does mark the color's Loaded flag.
+template<typename Color>
+void ApplyBorderInheritance(std::span<Color, NUM_COLORS> Colors,
+	std::bitset<NUM_COLORS> &Loaded, std::span<Theme::BorderType, NUM_BORDERS> Types,
+	std::span<const bool, NUM_BORDERS> BorderLoaded)
+{
+	for (const auto map : BorderMap) {
+		if (!BorderLoaded[map.To] && BorderLoaded[map.From])
+			Types[map.To] = Types[map.From];
+		const int to = Borders[map.To].Color;
+		const int from = Borders[map.From].Color;
+		if (!Loaded.test(to) && Loaded.test(from)) {
+			Colors[to] = Colors[from];
+			Loaded.set(to);
+		}
+	}
+}
+
+// Final phase: only unloaded colors with a distinct, valid light default.
+// Convert adapts packed COLORREF metadata to the caller's existing color type.
+template<typename Color, typename Converter>
+void ApplyBaseColorFallbacks(std::span<Color, NUM_COLORS> Colors,
+	std::bitset<NUM_COLORS> &Loaded, bool Light, Converter Convert)
+{
+	for (std::size_t i = 0; i < std::size(ColorSchemeData::Colors); ++i) {
+		const auto &info = ColorSchemeData::Colors[i];
+		if (!Loaded.test(i) && info.DefaultColor != info.DefaultLightColor && info.DefaultLightColor != InvalidColor) {
+			Colors[i] = Convert(Light ? info.DefaultLightColor : info.DefaultColor);
+			Loaded.set(i);
+		}
+	}
+}
+
 }
 #endif

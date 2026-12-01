@@ -795,6 +795,8 @@
     <ClInclude Include="ColorSchemeFallback.h" />
     <ClInclude Include="ColorSchemeColorMap.inc" />
     <ClInclude Include="ColorSchemeMixMap.inc" />
+    <ClInclude Include="ColorSchemeGradientMap.inc" />
+    <ClInclude Include="ColorSchemeBorderMap.inc" />
     <ClInclude Include="ThemeParsing.h" />
     <ClInclude Include="ThemeStyle.h" />
     <ClInclude Include="ThemeManager.h" />

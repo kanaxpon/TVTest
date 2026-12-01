@@ -421,3 +421,8 @@ ColorSchemeFallback.hへ、Gradientの色1→欠落色2とNormal設定、ColorMa
 
 17回目終了確認: 最終実装79cecbedのWindows本家基準/移植両ジョブ成功。LibISDB・TVTest x64 Release全体ビルド、本家7ケース/85 assertions、独立10/10（日本語名・Windows RGB比較を含む）成功。証跡はbuild/ci-scheme-fallback-windows.logへ保存する。macOS Debug/Releaseはランナー待機中で成功扱いしない。ローカル3構成の最終全体CTest各18/18、独立10/10と静的解析3対象0件は成功済み。
 今回の3課題をレビュー・保存し、最終資料だけのコミットは[skip ci]とする。次回は上記macOS CIを確認し、失敗時は理由を調べて修正を優先する。メタデータ/初期色補完は再実装せず、後半のGradientMap/BorderMap・Dark/Light・名前/Baseと完全な読込へ進む。GUI/文字描画/保存/視聴とWindows実画像比較は引き続き未実装/未検証。
+
+## 継続作業18回目: 課題A 後半のテーマ継承/補完
+開始HEAD bf8f2a4d。AGENTS/PLAN/STATUS/関連資料、履歴・ブランチ/サブモジュールと前回CIを確認。79cecbedのWindowsは成功済み、macOS 46647248784は実行前失敗（注釈はランナー未確保を確認する）。既存未追跡.DS_Store/docsは保持する。
+GradientMap/BorderMapの全行・順序を共有.incへ分離し、元ソースとの一致を機械照合。グラデーション継承は色1の読込状態だけを条件に2色/塗り全体をコピーする。枠線型の継承ではBorderLoadedを立てず、色コピーは型と独立してLoadedFlagsを更新する。最終Dark/Light補完は有効で異なるLight既定値を持つ未読込色だけに適用する。
+Windowsの実行位置・型・フラグを維持し、共有メタデータを使う。独立10/10成功。色2だけ明示済みの場合の上書き、連鎖/明示色1保護、枠線型と色の独立性、両Baseの既定値と無変更範囲を検証。自己レビュー後に保存し、欠落/不正値を区別する設定入力へ進む。
