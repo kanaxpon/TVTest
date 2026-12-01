@@ -1,0 +1,47 @@
+name: macOS common core
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  core:
+    # Standard runners are free for public repositories. Do not spend private minutes.
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify Apple Silicon
+        run: test "$(uname -m)" = arm64
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.configuration }} -DCMAKE_OSX_ARCHITECTURES=arm64
+      - name: Build
+        run: |
+          set -o pipefail
+          cmake --build build --parallel 3 2>&1 | tee build/build.log
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Analyze diagnostic tool
+        run: xcrun clang++ --analyze -std=c++20 -DLIBISDB_CHAR_IS_UTF8 -Ibuild/vendor/LibISDB tools/tsinspect.cpp -o build/tsinspect.plist
+      - name: Upload development diagnostics and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: core-arm64-${{ matrix.configuration }}
+          path: |
+            build/build.log
+            build/Testing/Temporary/
+            build/tvtest-tsinspect
+            build/tsinspect.plist
+          retention-days: 7

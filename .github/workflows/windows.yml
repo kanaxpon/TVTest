@@ -1,0 +1,43 @@
+name: Windows baseline and regression
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    if: github.event.repository.private == false
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: [upstream, port]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ matrix.revision == 'upstream' && '7e8551454fc718a68ef4e8cc4060b194c1862581' || github.sha }}
+          submodules: recursive
+          persist-credentials: false
+      - name: Build existing Visual Studio projects
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
+          if (!$msbuild) { throw 'MSBuild not found' }
+          & $msbuild src/LibISDB/Projects/LibISDB.sln /m /p:Configuration=Release /p:Platform=x64 /bl:libisdb.binlog
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $msbuild src/TVTest.sln /t:TVTest /m /p:Configuration=Release /p:Platform=x64 /bl:tvtest.binlog
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & ./src/LibISDB/Projects/x64/Release/libisdbtest.exe
+          exit $LASTEXITCODE
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-${{ matrix.revision }}-logs
+          path: '*.binlog'
+          retention-days: 7
