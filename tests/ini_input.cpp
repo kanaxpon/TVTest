@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include "Platform/macOS/IniInput.h"
+#include "IniParsing.h"
+#include "StyleParsing.h"
+#include "StyleScaling.h"
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <stdexcept>
+#include <sys/stat.h>
+#include <unistd.h>
+
+namespace {
+namespace Mac = TVTest::MacOS;
+bool Check(bool condition, const char *message)
+{
+	if (!condition)
+		std::cerr << message << '\n';
+	return condition;
+}
+
+class Directory
+{
+public:
+	Directory()
+	{
+		auto pattern = (std::filesystem::temp_directory_path() / "tvtest-ini-XXXXXX").string();
+		if (!mkdtemp(pattern.data()))
+			throw std::runtime_error("Cannot create INI test directory");
+		Path = pattern;
+	}
+	~Directory() { std::error_code error; std::filesystem::remove_all(Path, error); }
+	Directory(const Directory &) = delete;
+	Directory &operator=(const Directory &) = delete;
+	std::filesystem::path Path;
+};
+
+void Write(const std::filesystem::path &path, const std::string &bytes)
+{
+	std::ofstream file(path, std::ios::binary);
+	file.write(bytes.data(), bytes.size());
+	file.close();
+	if (!file)
+		throw std::runtime_error("Cannot write INI fixture");
+}
+
+std::string UTF16(const std::u16string &text)
+{
+	std::string bytes("\xff\xfe", 2);
+	for (char16_t c : text) {
+		bytes.push_back(static_cast<char>(c & 255));
+		bytes.push_back(static_cast<char>(c >> 8));
+	}
+	return bytes;
+}
+
+bool Inputs(const std::filesystem::path &root, const char *upstream)
+{
+	bool ok = true;
+	std::error_code error = std::make_error_code(std::errc::io_error);
+	std::u16string text;
+	const auto path = root / "設定 空白.ini";
+	const std::u16string expected = u"[Styles]\r\nstatus-bar.item.padding.left=4\nname=日本語\nemoji=\U0001f4fa\n";
+	Write(path, UTF16(expected));
+	ok &= Check(Mac::LoadIniText(path, &text, error) && !error && text == expected, "UTF-16LE BOM/Japanese/surrogate input differs");
+	int padding = 0;
+	TVTest::Ini::VisitLines(std::u16string_view(text), [&](std::u16string_view line) {
+		const auto entry = TVTest::Ini::SplitEntry(line);
+		if (entry.first == u"status-bar.item.padding.left") {
+			const auto value = TVTest::Style::ParseIntValue(entry.second);
+			if (value)
+				padding = TVTest::Style::ToPhysicalPixels(*value, 192).value_or(-1);
+		}
+	});
+	ok &= Check(padding == 8, "File -> INI -> Style -> DPI pipeline failed");
+	const std::string cp932 = "[Styles]\nname=\x93\xfa\x96\x7b\x8c\xea\nextra=\x81\x60\x87\x40\xfa\x40\\\n";
+	Write(path, cp932);
+	ok &= Check(Mac::LoadIniText(path, &text, error) && text == u"[Styles]\nname=日本語\nextra=\uff5e\u2460\u2170\\\n", "Windows CP932/vendor character mapping differs");
+	const std::string utf8 = "[Styles]\nname=日本語\nemoji=📺\n";
+	Write(path, utf8);
+	ok &= Check(Mac::LoadIniText(path, &text, error, Mac::IniEncoding::UTF8)
+		&& text == u"[Styles]\nname=日本語\nemoji=\U0001f4fa\n", "Explicit UTF-8 decoding failed");
+	Write(path, std::string("\xef\xbb\xbf") + utf8);
+	ok &= Check(Mac::LoadIniText(path, &text, error, Mac::IniEncoding::UTF8) && text.starts_with(u"[Styles]"), "Explicit UTF-8 BOM retained");
+	for (const auto &bytes : {std::string(), std::string("a"), std::string("ab"), std::string("\xff\xfe", 2)}) {
+		Write(path, bytes);
+		ok &= Check(Mac::LoadIniText(path, &text, error) && text.empty() && !error, "Original <=2 byte empty-file rule changed");
+	}
+	Write(path, std::string(0x100000, 'x'));
+	ok &= Check(Mac::LoadIniText(path, &text, error) && text.size() == 0x100000, "Exact original 1MiB limit rejected");
+	std::filesystem::create_symlink(path.filename(), root / "link.ini");
+	ok &= Check(Mac::LoadIniText(root / "link.ini", &text, error) && text.size() == 0x100000, "Regular-file symlink rejected");
+	ok &= Check(Mac::LoadIniText(upstream, &text, error) && text.starts_with(u";; TVTest スタイル設定ファイル"), "Original CP932 Style file could not be decoded");
+	int styles = 0, entries = 0;
+	TVTest::Ini::VisitLines(std::u16string_view(text), [&](std::u16string_view line) {
+		if (auto name = TVTest::Ini::GetSectionName(line)) {
+			if (*name == u"Styles") ++styles;
+		} else if (!TVTest::Ini::SplitEntry(line).first.empty()) {
+			++entries;
+		}
+	});
+	ok &= Check(styles == 1 && entries == 0, "Loaded Style file enabled comments or lost section");
+	return ok;
+}
+
+bool Failures(const std::filesystem::path &root)
+{
+	bool ok = true;
+	const auto path = root / "bad.ini";
+	std::u16string text = u"unchanged";
+	std::error_code error;
+	const auto rejected = [&](const std::string &bytes, Mac::IniEncoding encoding = Mac::IniEncoding::Windows932) {
+		Write(path, bytes);
+		return !Mac::LoadIniText(path, &text, error, encoding) && error == std::errc::illegal_byte_sequence && text == u"unchanged";
+	};
+	ok &= Check(rejected(std::string("a=\x81", 3)), "Incomplete CP932 accepted");
+	ok &= Check(rejected("a=\xc0\xaf", Mac::IniEncoding::UTF8), "Invalid UTF-8 accepted");
+	ok &= Check(rejected("\xff\xfe\x61"), "Odd UTF-16 payload accepted");
+	ok &= Check(rejected(UTF16(std::u16string(1, char16_t(0xd800))))
+		&& rejected(UTF16(std::u16string(1, char16_t(0xdc00)))), "Orphan UTF-16 surrogate accepted");
+	ok &= Check(rejected(std::string("\xfe\xff\0x", 4)), "Unsupported UTF-16BE accepted");
+	ok &= Check(rejected("\xef\xbb\xbfkey=1"), "UTF-8 BOM silently guessed in CP932 mode");
+	Write(path, std::string(0x100001, 'x'));
+	ok &= Check(!Mac::LoadIniText(path, &text, error) && error == std::errc::file_too_large && text == u"unchanged", "Oversized INI accepted or output changed");
+	ok &= Check(!Mac::LoadIniText(root / "missing", &text, error) && error == std::errc::no_such_file_or_directory
+		&& text == u"unchanged", "Missing-file error lost");
+	ok &= Check(!Mac::LoadIniText(root, &text, error) && error == std::errc::invalid_argument, "Directory accepted");
+	const auto fifo = root / "input.fifo";
+	ok &= Check(mkfifo(fifo.c_str(), 0600) == 0, "Cannot create FIFO fixture");
+	ok &= Check(!Mac::LoadIniText(fifo, &text, error) && error == std::errc::invalid_argument, "FIFO accepted or blocked");
+	ok &= Check(!Mac::LoadIniText(path, nullptr, error) && error == std::errc::invalid_argument
+		&& !Mac::LoadIniText({}, &text, error) && error == std::errc::invalid_argument
+		&& !Mac::LoadIniText(path, &text, error, static_cast<Mac::IniEncoding>(99)), "Invalid INI arguments accepted");
+	ok &= Check(!Mac::LoadIniText(std::filesystem::path(std::string("a\0b", 3)), &text, error)
+		&& error == std::errc::invalid_argument && text == u"unchanged", "NUL path accepted or failed output changed");
+	Write(path, "key=1");
+	ok &= Check(Mac::LoadIniText(path, &text, error) && !error && text == u"key=1", "Successful load retained old error");
+	return ok;
+}
+}
+
+int main(int argc, char **argv)
+{
+	if (argc != 2)
+		return 1;
+	try {
+		Directory directory;
+		bool ok = Inputs(directory.Path, argv[1]);
+		ok &= Failures(directory.Path);
+		return ok ? 0 : 1;
+	} catch (const std::exception &error) {
+		std::cerr << error.what() << '\n';
+		return 1;
+	}
+}
