@@ -149,3 +149,11 @@ macOS ThemeInput.hのReadColorSchemeColorsはLoadIniTextを一回呼び、指定
 これは色入力だけであり、CColorSchemeの名前/Base・色補完マップ・塗り/グラデーション/方向/枠線・保存・GUI接続は含まない。本家の既定色や不足項目の補完を独自に作らない。
 
 次の調査で注意する本家規則: ColorSchemeの塗り読込は{}Style、保存は{}Typeという異なるキーを使う。移植時に勝手に同一化しない。Gradient/GradientDirectionはColorScheme節、枠線はStyle節であり、Styles節と混同しない。CColorScheme::Loadの色1から色2への補完・LoadedFlags・色/混色/GradientMap/BorderMapの順序と、不在と不正トークンで異なる分岐を先に精査する。今回はその実装を変更していない。
+
+
+## テーマ設定の型付き入力（継続作業16回目）
+ThemeParsing.hの名前表を本家CColorSchemeの読込と保存で共用し、塗り/Gradient/方向/枠線のenumを解析する。名前の順序・保存語は維持する。Windowsは元のlstrcmpi比較と固定バッファを使い、既定値・欠落時だけの継承・不正値時の挙動・LoadedFlags・補完マップの分岐は変更しない。Macの既知予約語比較はASCIIの大小文字非区別、値のtrimはしない。
+ReadColorSchemeStylesは一回のファイル読込から、ColorSchemeStyleKeysで指定した既存キーを塗り→Gradient→方向→枠線のグループ順で型付きsetterへ通知する。枠線はStyle節、他はColorScheme節。最初の節/キー・外側引用符・127文字バッファ境界を維持し、有効な明示値だけを通知する。これは完全なCColorSchemeの構築順ではない。欠落と不正値を通知有無から推測せず、完全なローダーではFindFirstValueの結果を使って区別する。
+色入力と同じ借用/例外/失敗時無通知契約とし、GUIスレッドで同期I/Oを呼ばない。読込{}Styleと保存{}Typeの違い、StyleとStyles節の違いを勝手に統一しない。既定値/継承/不足色補完・名前/Base・保存・GUIへの反映はmacOS未実装。
+
+次の補完移植で保つ順序: 明示色読込/LoadedFlagsリセット→色1から色2の補完とNormal設定→ColorMap→MixMap→塗り/Gradient/方向（欠落時継承）→GradientMap→枠線既定値/明示読込→BorderMap→Dark/Lightの未読込色補完。BorderMapの型継承ではBorderLoadedを立てず、色コピーではLoadedFlagsを立てる。Load冒頭に独自のSetDefaultを追加しない。ColorInfoの色/名前、GradientInfoの方向/2色、BorderInfoの型/色の本家メタデータを先に共有化する必要がある。今回は表や補完処理を変更していない。

@@ -12,6 +12,7 @@
 | tvtest-tsinspect | 合成null TS、空/端数/破損/欠落ファイル、引数なし、空白と日本語のファイル名、ディレクトリ読込エラー、終了値 |
 | tvtest-theme-drawing (macOSのみ) | CoreGraphicsの1x/2x描画、4方向、鏡像の奇数幅、1論理ピクセルfallback、単色Alphaの旧挙動、clip/CTM/塗り色の保存、不正矩形/未対応スタイルの拒否、元の回転処理 |
 | tvtest-style-scaling | 本家のstatus-bar寸法を使う96/144/192 DPIのgolden値、pt/dp/px、正負の半整数丸め、int限界・オーバーフロー・無効DPI/単位 |
+| tvtest-theme-parsing | 3文字型で塗り/Gradient/4方向/枠線の全列挙値、非trim・不正トークン・比較関数注入 |
 | tvtest-theme-input (macOSのみ) | 本家21テーマのStatusBack、最初の節/キー・引用符・7文字・部分hex・不正/欠落・読込失敗時無通知、Classic色から1x/2xの物理ピクセル描画 |
 | tvtest-settings-parsing | 3文字型のSettings bool・色、最初の節/キー・引用符・非trim・重複・部分hex/NUL |
 | tvtest-style-layout | 3文字型のサイズ部分成功、共通余白→各辺の上書き・欠落時既定値・単位保持・DPI接続 |
@@ -99,3 +100,6 @@ Debug/Release/ASan+UBSanの全体CTest各14/14、独立構成7/7成功。Setting
 
 
 継続作業15回目: Debug/Release/ASan+UBSanのCTest各15/15成功。独立7/7も成功し、Settings色の3文字型・大小文字・短い値・終端NUL・末尾切捨て・部分hex変換を検証した。追加解析対象settings-parsing/theme-inputは各diagnostics 0。本家テーマファイルは変更せず再利用する。CIの実行結果とランナー障害はPORTING_STATUS.mdに区別して記録する。
+
+
+継続作業16回目: Debug/Release/ASan+UBSanの全体CTest各16/16、独立8/8成功。theme-parsing/theme-inputの静的解析は各diagnostics 0。型付き設定入力は最初の節/キー・不正な先頭重複・引用符・非trim・Style/Type非別名化・Style/Styles分離・欠落/読込失敗時の値保持を検証。色と読み込んだ塗り/Gradient/方向/枠線から背景を描き、1x/2xの同じ物理矩形・内側矩形と枠/内部色を検証する。Windowsの本家補完分岐はソースレビューし、全体ビルド/本家テストはCI結果をSTATUSへ記録する。

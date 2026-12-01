@@ -104,3 +104,9 @@ StyleLayout.hは既存Getのサイズ/余白検索を共有し、共通余白→
 SettingsParsing::ParseColorは本家CSettings::ReadColorの先頭#・7文字・非trimと各2桁のHexStringToUInt変換を共有する。不正hexも成分ごとに読めたところまでの値（先頭不正は0）になる既存挙動を維持し、Alphaは255とする。Windowsは固定バッファとCOLORREF変換を保つ。
 macOS ThemeInput.hのReadColorSchemeColorsはLoadIniTextを一回呼び、指定したColorSchemeキーを指定順で通知する。最初の節/キー・外側引用符・7文字切捨てを維持する。欠落/無効値は通知せず、呼出し側の既定値を保つ。callbackが保持する名前/値はコピーする。setter戻り値は無視、例外は伝播し、先行更新を巻き戻さない。読込/デコード失敗時には通知しない。同期I/OはGUIスレッドから呼ばない。
 これは色入力だけであり、CColorSchemeの名前/Base・色補完マップ・塗り/グラデーション/方向/枠線・保存・GUI接続は含まない。本家の既定色や不足項目の補完を独自に作らない。
+
+
+## テーマ設定の型付き入力（継続作業16回目）
+ThemeParsing.hの名前表を本家CColorSchemeの読込と保存で共用し、塗り/Gradient/方向/枠線のenumを解析する。名前の順序・保存語は維持する。Windowsは元のlstrcmpi比較と固定バッファを使い、既定値・欠落時だけの継承・不正値時の挙動・LoadedFlags・補完マップの分岐は変更しない。Macの既知予約語比較はASCIIの大小文字非区別、値のtrimはしない。
+ReadColorSchemeStylesは一回のファイル読込から、ColorSchemeStyleKeysで指定した既存キーを塗り→Gradient→方向→枠線のグループ順で型付きsetterへ通知する。枠線はStyle節、他はColorScheme節。最初の節/キー・外側引用符・127文字バッファ境界を維持し、有効な明示値だけを通知する。これは完全なCColorSchemeの構築順ではない。欠落と不正値を通知有無から推測せず、完全なローダーではFindFirstValueの結果を使って区別する。
+色入力と同じ借用/例外/失敗時無通知契約とし、GUIスレッドで同期I/Oを呼ばない。読込{}Styleと保存{}Typeの違い、StyleとStyles節の違いを勝手に統一しない。既定値/継承/不足色補完・名前/Base・保存・GUIへの反映はmacOS未実装。

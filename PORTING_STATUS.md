@@ -1,6 +1,6 @@
 # 移植状況 / Porting status
 
-更新: 2026-12-01（継続作業15回目・設定色/テーマ色入力）。Phase 0/1とPhase 2の設定・レイアウト境界。
+更新: 2026-12-01（継続作業16回目・型付きテーマ設定入力）。Phase 0/1とPhase 2の設定・レイアウト境界。
 **完成した視聴アプリではない。TVTest.appと配布ZIPは未生成。**
 
 ## リポジトリ
@@ -169,18 +169,18 @@ Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 
 
 | 検証 | 結果 |
 |---|---|
-| arm64 Debugビルド + CTest | 成功、15/15。DebugではLibISDBのDEBUG定義も有効 |
-| arm64 Releaseビルド + CTest | 成功、15/15 |
-| Debug ASan + UBSan + CTest | 成功、15/15。実行範囲で指摘なし |
+| arm64 Debugビルド + CTest | 成功、16/16。DebugではLibISDBのDEBUG定義も有効 |
+| arm64 Releaseビルド + CTest | 成功、16/16 |
+| Debug ASan + UBSan + CTest | 成功、16/16。実行範囲で指摘なし |
 | 本家LibISDB単体テスト | 7ケース、85 assertions成功（CTestの1項目） |
-| 追加の移植/CLI/描画テスト | 14 CTest項目成功。内容はTESTING.md |
-| Style/テーマ独立構成 | MacはSettings/サイズ/余白を含む7/7成功。Windows今回7項目もCI成功 |
+| 追加の移植/CLI/描画テスト | 15 CTest項目成功。内容はTESTING.md |
+| Style/テーマ独立構成 | Macはテーマ解析を含む8/8成功。今回のWindows8項目もCI成功 |
 | clang静的解析 | CLI/POSIX/ThemeDraw/Style単位/テーマ値/Style数値解釈/INI解析/Settings/レイアウト/Style入力/テーマ入力テストTUとINI入力でdiagnostics 0。全体解析ではない |
 | Mach-O/動的依存 | 診断CLIはarm64、libc++.1.dylib/libSystem.B.dylibのみ。描画ライブラリはシステムCoreGraphicsを使用 |
 | CMake再構成/再ビルド | パッチ再適用と増分ビルド成功 |
 | Workflow YAML / WindowsプロジェクトXML | 既存の構文確認に加え、53ed30a3のmacOSワークフローとWindows独立ステップ実行成功 |
-| Windows変更前/変更後ビルド | df5efcf0の本家基準/移植ともLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
-| GitHub Actions | 35758427は両OS全ジョブ成功。df90fdaaのWindows成功、macOSはランナー未確保で実行前失敗。今回df5efcf0はmacOS Debug/Release・Windows本家基準/移植の全ジョブ成功。15回目の記録を参照 |
+| Windows変更前/変更後ビルド | f1b03efcの本家基準/移植ともLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
+| GitHub Actions | 35758427は両OS全ジョブ成功。df90fdaaのWindows成功、macOSはランナー未確保で実行前失敗。前回df5efcf0は両OS成功。今回f1b03efcのWindows全ジョブ成功、macOSはランナー待機中。16回目の記録を参照 |
 
 ビルドログはローカル`build/debug/build.log`、`build/release/build.log`、`build/sanitize/build.log`、CTestは各`Testing/Temporary/LastTest.log`。
 診断結果は`build/tsinspect.plist`と`build/file-stream-posix.plist`。個人の絶対パスを含むローカルログはコミットしない。
@@ -194,7 +194,7 @@ macOS側は追加の依存バイナリ取得が不要なので、初期段階で
 Style項目の型付き読込は実装済み。最初のStyles節を数値/bool/引用符文字列としてsetterへ渡せる。Settings節のDPI/4フラグ入力とサイズ/余白取得も接続済み。GUI反映・保存は未実装。
 macOSの読込専用INI入力は実装済み。1MiB上限内のregular fileをCP932/明示UTF-8/UTF-16LE BOMからUTF-16文字列へ変換し、共有INI/Style処理へ接続できる。既知の設定値はsetterへ通知する。GUIへの適用と保存は未実装。
 共通ライブラリはコンパイル済み。TS→PAT/PMT/SDT/EIT/TOTの基本同期フィルタ接続は合成データで検証済み。EPGDatabaseへの蓄積、字幕/RecorderFilterの統合、視聴アプリへの接続は未実装。
-テーマ描画は単色/通常（不透明・半透明）/光沢/縞グラデーションとNone/Solid/Sunken/Raised枠線を部分実装。AppKitの窓・イベント接続は未実装。テーマファイルは指定色キー入力まで接続済み、全体の補完規則は未実装。
+テーマ描画は単色/通常（不透明・半透明）/光沢/縞グラデーションとNone/Solid/Sunken/Raised枠線を部分実装。AppKitの窓・イベント接続は未実装。テーマファイルは色/型付き設定の明示値入力まで接続済み、全体の補完規則は未実装。
 枠と背景の合成、塗りの振り分け、共有型の色合成は実装済み。前景型は共有したが文字の表示は未実装。
 Style単位の数値変換と物理ピクセル描画経路は実装済み。Style数値トークンの解釈は共有化・Windows接続済み。Styleファイルの既知項目読込は接続済み。UI倍率方針、複数画面のDPI変更処理は未実装。
 以下はすべて未実装: 主窓/ステータス/メニュー/パネル/EPG/OSD/字幕GUI、映像音声デコード・同期・レンダリング、
@@ -222,7 +222,7 @@ GPL-2.0-or-laterを維持。今回macOSビルドではQt/FFmpeg/FDK等をリン�
 正式Release公開、署名/公証、管理設定変更、マージは行っていない。
 
 ## 次に優先する作業
-1. df5efcf0の両OS全CI成功を基準に、テーマ設定の塗り/方向/枠線と本家の不足項目補完を移植する。後続で失敗があれば修正を優先する。
+1. f1b03efcのmacOS CI完了を確認し、本家のメタデータ・不足項目補完を共有化する。Windowsは成功済み。塗り/方向/枠線の明示値入力は実装済み。後続で失敗があれば修正を優先する。
 2. Windowsの参照画像を取得する。既存Style読込を利用し、AppKitのUI倍率選択、CoreTextへ描画範囲を広げる。
 3. 主窓・ステータス・メニューを本家の寸法/コマンド/資産で移植し、同条件比較を行う。
 4. 基本解析統合は検証済み。複数サービス・複数セクション・PMT更新・descriptor境界・EIT schedule/EPGDatabase、ファイル異常系の残りを拡張する。その後、固定構成のデコーダとTSファイル再生へ進む。
@@ -379,3 +379,16 @@ ThemeParsing.hへ本家の塗り/Gradient/方向/枠線の名前表と解析を�
 ReadColorSchemeStylesとColorSchemeStyleKeysを追加し、指定した塗り/Gradient/方向キーはColorScheme節、枠線キーはStyle節から共有パーサーで読み、型付きsetterへ通知する。最初の節/キー、外側引用符、127文字バッファ境界、非trimと不正値スキップを維持する。Style/Typeキーの別名化やStyles節への置換は行わない。色APIと同じ借用/例外/失敗時無通知契約とする。
 これは有効な明示値の入力だけであり、既定値リセット/継承/LoadedFlags/補完マップを模倣しない。完全なローダーはFindFirstValueで欠落と不正を区別する必要がある。
 Debug/Release/ASan+UBSanの全体ビルド・CTest各16/16成功。独立8/8成功。theme-parsing/theme-inputの静的解析は各0件。型別入力・検索順/節・重複/不正値・Style/Type非別名化・欠落/失敗時の保持、ファイル→背景の塗り/Gradient/方向/枠線→1x/2x同一物理矩形と内側/枠の色を検証した。自己レビュー後に保存する。Windows全体/CI結果と資料は終了時に追記する。
+
+
+## 16回目の変更と再開情報
+機能別コミット: 88994767（本家のテーマ名前/解析共有）、f1b03efc（macOS型付き設定入力/描画接続）。origin/macos-portへpush済み。
+コード/検証: src/ThemeParsing.h、src/ColorScheme.cpp、src/TVTest.vcxproj/.filters、src/Platform/macOS/ThemeInput.h、tests/theme_parsing.cpp、tests/theme_input.cpp、tests/style-scaling/CMakeLists.txt、CMakeLists.txt、.github/workflows/macos.yml。
+資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
+新規依存/素材/秘密情報/実放送素材なし。GPLと固定サブモジュール・本家資産を維持。未追跡.DS_Store/docsとビルド/解析ログはコミットしない。GUI・保存キー・補完表の変更はない。
+続いて課題Cとして既存メタデータと不足色補完を調査し、PLAN末尾に具体的な適用順とフラグの差を記録した。BorderMapで型を継承してもBorderLoadedを立てない一方、色コピーはLoadedFlagsを立てる。Load時に独自のSetDefaultや未読込色を消す処理を追加しない。ColorInfo/GradientInfo/BorderInfoの共有化が次の実装で、補完表とロード全体はまだmacOS未実装。
+CI: [Windows 46644207791](https://github.com/kanaxpon/TVTest/actions/runs/46644207791)、[macOS 46644207964](https://github.com/kanaxpon/TVTest/actions/runs/46644207964)は実装f1b03efcを検証する。結果は終了時に追記。ローカル3構成各16/16・独立8/8、静的解析2対象0件は成功済み。Windows実ビルド/CI成功は実行完了まで主張しない。資料だけの最終記録は[skip ci]とし実装CIを重複/中止しない。
+
+
+16回目終了確認: 実装f1b03efcのWindows本家基準/移植ジョブとも成功。LibISDB・TVTest x64 Release全体ビルドと本家7ケース/85 assertions、移植側の独立8/8成功。build/ci-theme-settings-windows.logへ証跡を保存する。macOS Debug/Release CIはランナー待機中で、ローカル3構成各16/16の成功と区別する。次回はこのmacOS CIの完了/失敗理由を最初に確認する。未完了を成功扱いしない。
+本家のGUI/資産/コマンドを維持し、未実装の主窓・CoreText・GUI反映・保存・視聴を完了扱いにしない。今回の機能別2コミットと最終資料をForkへ保存し、既存未追跡ファイルは保持する。

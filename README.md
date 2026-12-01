@@ -46,6 +46,4 @@ Build with Apple Clang, C++20, CMake 3.24+ and Python 3; see the build guide and
 TVTest and LibISDB remain GPL-2.0-or-later, with DBCTRADO and upstream contributors credited in their original notices.
 See the contributing guide before submitting focused changes. The public project fork is https://github.com/kanaxpon/TVTest.
 
-macOS移植の設定入力はDPI/4フラグと型付きStyle、サイズ/余白取得まで接続済み。GUI反映・保存・視聴アプリは未実装。詳細はPORTING_STATUS.mdを参照。
-
-macOSテーマ色入力は本家21テーマの検証と描画への接続まで実装済み。テーマ全体の補完規則とGUI反映は未実装。
+macOS移植はDPI/4フラグ・型付きStyle・サイズ/余白と、テーマの色/塗り/Gradient/方向/枠線の明示値入力を描画へ接続する段階。本家21テーマの色と背景描画を検証済み。テーマ全体の継承・不足色補完、GUI反映・保存・視聴アプリは未実装。詳細はPORTING_STATUS.mdを参照。
