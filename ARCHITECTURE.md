@@ -55,6 +55,10 @@ InterlacedはDrawUtil.cppの1行/列単位の整数補間と原点からの奇�
 StyleParsing.hのParseIntValueはstring_view/wstring_viewから既存IntValueを返す。符号付き10進数と単位なし/px/pt/dpの文法をStyle.cppから移し、数値は範囲を検査しながら累積する。CRTのlong幅・オーバーフロー時の飽和・ロケールに依存せず、int範囲外/不正文法はnulloptを返す。処理はO(文字数)、追加メモリO(1)。Windowsの既存CStyleManager::ParseValueはnull引数検査と成功時の出力代入を行う薄い境界にする。
 空白の除去は従来のLoad側に残し、単体パーサーが勝手に文法を広げない。共有コードからWin32型は参照しない。INI全体のセクション・キー・文字コード・上書き規則やbool/文字列は未移植であり、新しい独自INIエンジンを追加したものではない。
 
+## INIテキスト解析の共有
+IniParsing.hはCIniFile::Parse/CEntryから行走査・セクション名認識・項目の分割を抽出する。文字型に依存せず、入力viewを借用するO(文字数)/追加メモリO(1)の純粋処理とし、Win32型・ファイルI/O・文字コード変換・検索/保存状態を持たない。Windowsの既存Parse/CEntryもこの処理を利用し、必要な文字列をコピーして寿命を維持する。
+CR/LF/CRLF、終端NULでの停止、先頭だけのセミコロンコメント、最初の等号、名前だけの空白/TAB除去と値の未加工保持を維持する。[x]単体をセクションと認識しない元の長さ>3条件、セクションの先頭空白を受け付けない挙動も保つ。重複や空行は消去しない。既存のCreateSection、検索、大文字小文字比較、上書き・保存・ロック・サイズ制限・ACP/UTF-16変換はWindows側に残し、今回変更しない。
+
 ## 移植後に目指す境界（主窓接続は未実装）
 既存AppCore/Command/Channel/Theme/Style/GUIロジックを基準とし、OSハンドルを利用する箇所から切り離す。
 

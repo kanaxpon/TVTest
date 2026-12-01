@@ -120,3 +120,8 @@ CoreGraphicsなしの共有値テストを独立構成にも追加し、Windows 
 Style.cppの数値/単位解釈をStyleParsing.hへ共有化し、Windowsの既存ParseValueも同じ処理へ接続した。有効な符号付き10進数と単位の意味を維持し、範囲外は明示的に拒否する。
 ASCII/wide、本家Styleファイルの数値例301件とDPI変換、境界・異常入力を検証。Windows独立テストとmacOS静的解析にも組み込み、6a8e176eのmacOS/Windows全CIジョブ成功を確認した。
 これは数値トークンの解釈段階。INI全体の文字コード/セクション/キー/上書き順、bool/文字列/設定適用、CoreText、AppKit主窓は引き続き残る。
+
+## 継続作業 (2026-12-01、11回目)
+本家INIの行・セクション名・項目分割規則をIniParsing.hへ共有化し、Windowsの既存Parse/CEntryも利用する。コメント/重複/空行/値の空白と引用符、改行と終端NUL、短いセクションの既存挙動を維持する。
+char/wchar_t/char16_t、本家Styleファイルの無効化済み項目と数値例301件を検証し、実装e03bf034のmacOS/Windows全CIジョブも成功した。ファイルI/O、文字コード変換、検索/上書き/保存はWindowsの既存処理を保つ。
+次はこのテキスト境界をmacOSのファイル入力・文字コード変換と接続し、設定適用を検証する。CoreText/AppKit主窓と実画像比較も残る。

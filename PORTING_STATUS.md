@@ -1,6 +1,6 @@
 # 移植状況 / Porting status
 
-更新: 2026-12-01（継続作業10回目）。Phase 0/1とPhase 2のStyle数値解釈境界。
+更新: 2026-12-01（継続作業11回目）。Phase 0/1とPhase 2のINIテキスト解析境界。
 **完成した視聴アプリではない。TVTest.appと配布ZIPは未生成。**
 
 ## リポジトリ
@@ -9,7 +9,7 @@
 - LibISDB `b8e4cbbec01a8131982b79374e4f6910f84eff2c`と再帰fdk-aacコミットは元のまま。サブモジュール作業ツリーも変更なし。
 - 本家remoteは`upstream`、push URLは`DISABLED`として誤送信を防止。公開Fork [kanaxpon/TVTest](https://github.com/kanaxpon/TVTest)を作成し、`origin`へ登録済み。
 - 基盤・CI・資料は機能別のローカルコミットとして保存。初回コミットには未設定時の端末由来情報が残る。現在の作成者は指定されたkanaxponとGitHub noreplyアドレス。ユーザーの「過去の履歴も含めて」の指定に従い、初回4件の作成者情報も含めて履歴を書き換えず送信した。
-- GitHub CLIでkanaxponへの認証を確認し、全本家ブランチを含むForkを作成。`macos-port`を追跡pushし、既存タグも確認済み。PR・マージ・正式Releaseは作成していない。6a8e176eのmacOS CIはDebug/Release成功。Windowsも本家基準/移植双方のビルド・本家テストと、独立テーマ/単位テストに成功。
+- GitHub CLIでkanaxponへの認証を確認し、全本家ブランチを含むForkを作成。`macos-port`を追跡pushし、既存タグも確認済み。PR・マージ・正式Releaseは作成していない。e03bf034のmacOS CIはDebug/Release成功。Windowsも本家基準/移植双方のビルド・本家テストと、独立テーマ/単位テストに成功。
 - 2回目開始時のHEADは`e89315c6`。その時点で前回4コミットとCI定義をレビューし、既存3テストの成功を再確認してから変更した。
 - 2回目終了時点では作成者が未設定で変更を未コミットで保持した。その後ユーザー指定のkanaxponとGitHub noreplyアドレスをリポジトリ内に設定済み。3回目開始時に再検証し、前回分を保存する。初回コミットの履歴書換・外部公開は行っていない。
 - 前回分は5テストの再成功を確認して`fe7cfc9d`へ保存済み。作成者は指定済みのkanaxpon。当時の作業は機能別のローカルコミットへ保存し、後日ユーザー指定によりForkへpushした。
@@ -123,7 +123,19 @@ CIの取得ログはbuild/ci-macos-53ed30a3.logとbuild/ci-windows-53ed30a3.log�
 7. Debug/Release/ASan+UBSanを再構成・ビルドして各9/9成功。独立Style構成は3/3成功。Style数値テストTUの静的解析diagnostics 0、新規パーサーの警告と未解決の最終テスト失敗なし。Workflow YAML/VSプロジェクトXMLとgit diff --checkも成功。
 8. 自己レビューで有効入力の互換性、符号・範囲チェック、失敗時の出力不変、Windowsプロジェクト登録、元ライセンス・出典を照合した。共有処理・既存型・optionalを使って責務を分け、新規依存・秘密情報・放送素材は追加していない。
 
-INI全体の文字コード/セクション/キー/上書き順、bool/文字列値と設定適用、AppKit主窓、CoreText、Windows実画像との比較は引き続き残る。今回は数値トークンの解釈と既存Windows入口への接続までで、macOSのStyleファイル読込完了ではない。
+INIテキストの行/セクション/項目分割は共有化済み。macOSでのファイル入力・文字コード変換・検索/上書き順の適用、bool/文字列値と設定適用、AppKit主窓、CoreText、Windows実画像との比較は引き続き残る。今回は数値トークンの解釈と既存Windows入口への接続までで、macOSのStyleファイル読込完了ではない。
+
+## 継続作業11回目の実施内容
+1. AGENTS/PLAN/STATUS/関連資料と直近コミットを確認。開始HEADは65d4a8fd。開始時の65d4a8fdのCIはmacOS待機・Windows実行中で、追加前の実装6a8e176eは両OS成功済み。固定サブモジュールと既存の未追跡.DS_Store/docsは保持した。
+2. 本家IniFile.cppのParse/CEntryとStringUtility::Trim、GetSectionEntries/FindSection/FindValue、StyleのLoadを照合。入力順の保持、最初のセクション/キーを探す処理とStyle内の順次Setによる上書きを区別し、検索・適用方針を新しいparserへ混ぜない。
+3. IniParsing.hへ行走査・セクション名判定・項目分割を共有化し、Windowsの既存Parse/CEntryも同じ処理へ接続。CR/LF/CRLF、終端NUL、行頭のセミコロン、最初の等号、名前だけのspace/TAB除去、値の空白/引用符/コメント記号の未加工保持を維持する。
+4. 元の長さ>3のセクション条件、先頭空白をセクションと認識しない挙動、重複・空行・名前のない行の順序も保持。CreateSection・検索・大文字小文字比較・保存・ロック・サイズ上限・WindowsのACP/UTF-16変換は変更しない。
+5. char/wchar_t/char16_tで規則を検証。本家Styleファイルは有効項目0件のままで、コメントを明示的に外した数値例301件だけを共有Styleパーサーへ渡すコーパス検証も追加した。元ファイルのCP932バイト列は変更せず、Unicode文字や非ASCII空白が保持されることを確認した。
+6. Debug/Release/ASan+UBSanを再構成・ビルドして各10/10成功。独立構成は4/4成功。INIテストTUの静的解析diagnostics 0、新規コードのコンパイラ警告と未解決のテスト失敗なし。YAML/VSプロジェクトXMLと差分検査も成功。
+7. 自己レビューで元の条件分岐・改行の消費・コピー前のview寿命・public APIとオブジェクト構成の維持・無関係なファイル処理の非変更を確認。共有処理は入力借用の純粋処理でO(文字数)/追加メモリO(1)。元コミットとの照合でもWindowsのファイルI/O・保存・検索・セクション生成部分に差分がないことを確認した。Windows側で必要な文字列をコピーし、新しいINIエンジンや依存・全体状態を追加しない。
+8. 本家の著作権/GPLと出典を維持。新規テストはGPL-2.0-or-later。秘密情報・放送素材・正式Release・有料サービス利用はない。実装e03bf034の[macOS CI](https://github.com/kanaxpon/TVTest/actions/runs/46593814401)はDebug/Release各10/10成功。[Windows CI](https://github.com/kanaxpon/TVTest/actions/runs/46593814412)の独立検証も成功し、本家基準/移植ともLibISDB・TVTest x64 Releaseビルドと本家7ケース/85 assertionsに成功した。65d4a8fdの資料更新だけの実行は次のpushにより自動キャンセルされた。
+
+macOSのファイル読込・文字コード変換・セクション検索/設定適用、CoreText/AppKit主窓、Windows実画像との比較は未実装/未検証。テキスト規則の共有化を、macOSでのINIファイル読込完了とはしない。
 
 ## 実行環境と検証
 Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 (clang-2100.4.1.1)、SDK 27.2、CMake 3.31.6。
@@ -132,24 +144,24 @@ Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 
 
 | 検証 | 結果 |
 |---|---|
-| arm64 Debugビルド + CTest | 成功、9/9。DebugではLibISDBのDEBUG定義も有効 |
-| arm64 Releaseビルド + CTest | 成功、9/9 |
-| Debug ASan + UBSan + CTest | 成功、9/9。実行範囲で指摘なし |
+| arm64 Debugビルド + CTest | 成功、10/10。DebugではLibISDBのDEBUG定義も有効 |
+| arm64 Releaseビルド + CTest | 成功、10/10 |
+| Debug ASan + UBSan + CTest | 成功、10/10。実行範囲で指摘なし |
 | 本家LibISDB単体テスト | 7ケース、85 assertions成功（CTestの1項目） |
-| 追加の移植/CLI/描画テスト | 8 CTest項目成功。内容はTESTING.md |
-| Style/テーマ独立構成 | Mac/6a8e176eのWindows CIとも3/3成功（数値解釈301例・実MulDiv/COLORREFを含む） |
-| clang静的解析 | CLI/POSIX/ThemeDraw/Style単位/テーマ値/Style数値解釈テストTUでdiagnostics 0。全体解析ではない |
+| 追加の移植/CLI/描画テスト | 9 CTest項目成功。内容はTESTING.md |
+| Style/テーマ独立構成 | Mac/e03bf034のWindows CIともINI解析を加え4/4成功 |
+| clang静的解析 | CLI/POSIX/ThemeDraw/Style単位/テーマ値/Style数値解釈/INI解析テストTUでdiagnostics 0。全体解析ではない |
 | Mach-O/動的依存 | 診断CLIはarm64、libc++.1.dylib/libSystem.B.dylibのみ。描画ライブラリはシステムCoreGraphicsを使用 |
 | CMake再構成/再ビルド | パッチ再適用と増分ビルド成功 |
 | Workflow YAML / WindowsプロジェクトXML | 既存の構文確認に加え、53ed30a3のmacOSワークフローとWindows独立ステップ実行成功 |
-| Windows変更前/変更後ビルド | 6a8e176eのCIで本家基準/移植双方のLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
-| GitHub Actions | 6a8e176e（今回の数値パーサー）でmacOS Debug/Release・Windows本家基準/移植全ジョブ成功。ローカル3構成も各9/9成功 |
+| Windows変更前/変更後ビルド | e03bf034のCIで本家基準/移植双方のLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
+| GitHub Actions | e03bf034（今回のINI共有化）でmacOS Debug/Release・Windows本家基準/移植全ジョブ成功。ローカル3構成も各10/10成功 |
 
 ビルドログはローカル`build/debug/build.log`、`build/release/build.log`、`build/sanitize/build.log`、CTestは各`Testing/Temporary/LastTest.log`。
 診断結果は`build/tsinspect.plist`と`build/file-stream-posix.plist`。個人の絶対パスを含むローカルログはコミットしない。
 描画の解析結果は`build/theme-draw.plist`。共有型抽出とCoreGraphicsコードには既存LibISDBの警告とは別に新たな警告がないことを確認した。
 単位変換テストTUの解析結果は`build/style-scaling.plist`。Windows独立テストは53ed30a3のCIで実APIを使って成功した。
-共有テーマ値の解析結果は`build/theme-values.plist`。Style数値の解析結果は`build/style-parsing.plist`。今回のCIログは`build/ci-style-parsing-macos.log`と`build/ci-style-parsing-windows.log`へ保存し、ローカルパス等を含むためコミットしない。
+共有テーマ値の解析結果は`build/theme-values.plist`。Style数値の解析結果は`build/style-parsing.plist`。INIの解析結果は`build/ini-parsing.plist`。今回のCIログは`build/ci-ini-macos.log`と`build/ci-ini-windows.log`へ保存し、ローカルパス等を含むためコミットしない。
 CIは公開標準ランナーの無料条件を公式資料で確認し、非公開リポジトリではジョブをスキップする。
 macOS側は追加の依存バイナリ取得が不要なので、初期段階ではキャッシュを設けていない。
 
@@ -259,3 +271,11 @@ Windowsコード・サブモジュール・CI設定の変更、新規依存・�
 検証/CI: tests/style_parsing.cpp、tests/style-scaling/CMakeLists.txt、CMakeLists.txt、.github/workflows/macos.yml、.github/workflows/windows.yml。
 資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
 本家の著作権/GPL表記を共有ヘッダに維持し、新規テストはGPL-2.0-or-later。サブモジュール・描画コードの変更、正式Release・マージ・履歴書換・有料サービス利用はない。
+
+## 11回目の変更ファイル
+共有化/Windows接続: src/IniParsing.h、src/IniFile.cpp、src/TVTest.vcxproj/.filters。
+検証/CI: tests/ini_parsing.cpp、tests/style-scaling/CMakeLists.txt、CMakeLists.txt、.github/workflows/macos.yml、.github/workflows/windows.yml。
+資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
+サブモジュール・描画・WindowsファイルI/O/保存/文字コード変換の変更はない。viewの借用契約と未移植の読込範囲を資料へ明記した。
+
+最終の記録更新はMarkdown資料だけの変更と照合し、[skip ci]で同一実装のCI再実行を省略する。実装e03bf034については両OSの完了結果を上記へ記録済み。
