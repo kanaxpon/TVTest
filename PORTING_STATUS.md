@@ -1,6 +1,6 @@
 # 移植状況 / Porting status
 
-更新: 2026-12-01（継続作業5回目）。Phase 0/1とPhase 2のテーマ枠線・物理ピクセル描画境界。
+更新: 2026-12-01（継続作業6回目）。Phase 0/1とPhase 2の枠線・背景合成境界。
 **完成した視聴アプリではない。TVTest.appと配布ZIPは未生成。**
 
 ## リポジトリ
@@ -67,6 +67,18 @@ GUI/フォント/設定読込やAppKitのDPI選択は未実装で、Windowsの�
 新しい描画抽象クラスは追加せず、既存の型・単位変換・GraphicsState RAIIを利用した。色空間は枠線全体で一度確保し、借用Contextの状態を復元する。
 1px枠の角の期待値は本家ソースとGDI仕様から導いた。Windows実画像や極小矩形のGDI挙動との一致は未検証であり、GUI互換性完成を意味しない。
 
+## 継続作業6回目の実施内容
+1. AGENTS/PLAN/STATUS/関連資料、直近3コミット、Git状態を確認。開始HEADはe14cb910。GitHub連携の一覧は空で、対象Fork/CI結果は未確認。既存の未追跡.DS_Store/docs配下は変更しない。
+2. FillType/FillStyle/BackgroundStyle/ForegroundStyle/StyleとGetSolidColor/MixStyleをThemeStyle.hへ共有化。宣言・既定値・合成順序を保ち、元のNone挙動を明示したcase以外は元コードを維持する。GDI描画関数は変更していない。
+3. CoreGraphicsのFillStyle振り分けとDrawThemeBackgroundPixelsを実装。CThemeDrawと同じくDPI変換した枠を先に描き、内側へ単色/対応する通常グラデーションを配置する。
+4. 未対応の塗りを事前に拒否し、無効な塗り/枠では画素と出力矩形を変更しない。成功時だけ内側矩形を返す。空・反転した内側は塗らず枠の成功を返す契約とした。資源確保失敗後の部分描画のロールバックは未対応。
+5. 背景合成の1x/2x、DPI、枠の保持、塗りのみ/枠のみ/None、状態復元、空内部、無効スタイルの事前拒否を検証。CoreGraphicsなしで共有値のGetSolidColor/MixStyle/既定値を確認するテストを追加した。
+6. Windows用の独立CMake構成にも共有値テストを追加し、COLORREF変換を確認する分岐を用意。Macの独立構成は2/2成功したが、Windows分岐・CIの実行は未検証。
+7. 自己レビュー、共有型/合成コードの照合、静的解析、資料更新を実施。新規依存と公開操作はない。今回の最終テストに未解決の失敗はない。
+
+新たな描画クラスを設けず、元の型/合成処理と既存の枠・塗り描画を組み合わせた。資源所有権とContextの借用・保存復元の境界を維持する。
+Windowsの空領域での戻り値・実画像やAppKit/主窓との統合は未検証。前景型の共有化は文字描画の実装完了を意味しない。
+
 ## 実行環境と検証
 Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 (clang-2100.4.1.1)、SDK 27.2、CMake 3.31.6。
 フルXcodeは未導入、Command Line Toolsを使用。診断CLIのLC_BUILD_VERSION minosは13.3。
@@ -74,13 +86,13 @@ Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 
 
 | 検証 | 結果 |
 |---|---|
-| arm64 Debugビルド + CTest | 成功、7/7。DebugではLibISDBのDEBUG定義も有効 |
-| arm64 Releaseビルド + CTest | 成功、7/7 |
-| Debug ASan + UBSan + CTest | 成功、7/7。実行範囲で指摘なし |
+| arm64 Debugビルド + CTest | 成功、8/8。DebugではLibISDBのDEBUG定義も有効 |
+| arm64 Releaseビルド + CTest | 成功、8/8 |
+| Debug ASan + UBSan + CTest | 成功、8/8。実行範囲で指摘なし |
 | 本家LibISDB単体テスト | 7ケース、85 assertions成功（CTestの1項目） |
-| 追加の移植/CLI/描画テスト | 6 CTest項目成功。内容はTESTING.md |
-| Style独立構成 | Mac上でビルド・goldenテスト1/1成功。Windows API比較ではない |
-| clang静的解析 | CLI/POSIX/ThemeDraw/Style単位テストTUでdiagnostics 0。全体解析ではない |
+| 追加の移植/CLI/描画テスト | 7 CTest項目成功。内容はTESTING.md |
+| Style/テーマ独立構成 | Mac上でビルド・テスト2/2成功。Windows API比較ではない |
+| clang静的解析 | CLI/POSIX/ThemeDraw/Style単位/テーマ値テストTUでdiagnostics 0。全体解析ではない |
 | Mach-O/動的依存 | 診断CLIはarm64、libc++.1.dylib/libSystem.B.dylibのみ。描画ライブラリはシステムCoreGraphicsを使用 |
 | CMake再構成/再ビルド | パッチ再適用と増分ビルド成功 |
 | Workflow YAML / WindowsプロジェクトXML | パーサーで構文確認。GitHub上/Windows上の実行検証は未実施 |
@@ -91,12 +103,14 @@ Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 
 診断結果は`build/tsinspect.plist`と`build/file-stream-posix.plist`。個人の絶対パスを含むローカルログはコミットしない。
 描画の解析結果は`build/theme-draw.plist`。共有型抽出とCoreGraphicsコードには既存LibISDBの警告とは別に新たな警告がないことを確認した。
 単位変換テストTUの解析結果は`build/style-scaling.plist`。Windows独立テストの構成はローカルではMac版としてのみ検証した。
+共有テーマ値の解析結果は`build/theme-values.plist`。
 CIは公開標準ランナーの無料条件を公式資料で確認し、非公開リポジトリではジョブをスキップする。
 macOS側は追加の依存バイナリ取得が不要なので、初期段階ではキャッシュを設けていない。
 
 ## 部分実装・未実装
 共通ライブラリはコンパイル済み。TS→PAT/PMT/SDT/EIT/TOTの基本同期フィルタ接続は合成データで検証済み。EPGDatabaseへの蓄積、字幕/RecorderFilterの統合、視聴アプリへの接続は未実装。
 テーマ描画は単色/不透明通常グラデーションとNone/Solid/Sunken/Raised枠線のみ部分実装。AppKitの窓・イベント接続やテーマファイル読込は未実装。
+枠と背景の合成、塗りの振り分け、共有型の色合成は実装済み。前景型は共有したが文字の表示は未実装。
 Style単位の数値変換と物理ピクセル描画経路は実装済み。Styleファイル全体の読込、UI倍率方針、複数画面のDPI変更処理は未実装。
 以下はすべて未実装: 主窓/ステータス/メニュー/パネル/EPG/OSD/字幕GUI、映像音声デコード・同期・レンダリング、
 1080i/59.94p、VideoToolbox/Metal/CoreAudio、Mirakurun/HTTP/TCP/UDP入力、チャンネル切替、視聴中録画、キャプチャ、
@@ -124,7 +138,7 @@ GPL-2.0-or-laterを維持。今回macOSビルドではQt/FFmpeg/FDK等をリン�
 
 ## 次に優先する作業
 1. GitHubへログインした環境で本家developを含む公開Forkを準備し、移植ブランチをpush。macOS/Windows CIの実結果を取得する。
-2. WindowsのMulDiv比較CIと参照画像を取得する。AppKitのUI倍率選択・Style読込、枠と背景の統合、光沢/縞/半透明・CoreTextへ描画範囲を広げる。
+2. WindowsのMulDiv/共有テーマ値のCIと参照画像を取得する。AppKitのUI倍率選択・Style読込、光沢/縞/半透明・CoreTextへ描画範囲を広げる。
 3. 主窓・ステータス・メニューを本家の寸法/コマンド/資産で移植し、同条件比較を行う。
 4. 基本解析統合は検証済み。複数サービス・複数セクション・PMT更新・descriptor境界・EIT schedule/EPGDatabase、ファイル異常系の残りを拡張する。その後、固定構成のデコーダとTSファイル再生へ進む。
 
@@ -161,3 +175,9 @@ CI: `.github/workflows/macos.yml`, `.github/workflows/windows.yml`。
 実装/検証: src/Platform/macOS/ThemeDraw.h/.cpp、tests/theme_drawing.cpp。
 資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
 共有ヘッダで本家の著作権/GPL表記を保持し、CoreGraphicsの派生コードにも出典を明記。新規依存、秘密情報、再配布不可素材、公開操作はない。
+
+## 6回目の変更ファイル
+共有化: src/ThemeStyle.h、src/Theme.h、src/Theme.cpp、src/TVTest.vcxproj/.filters。
+実装/検証: src/Platform/macOS/ThemeDraw.h/.cpp、tests/theme_drawing.cpp、tests/theme_values.cpp、tests/style-scaling/CMakeLists.txt、CMakeLists.txt、.github/workflows/windows.yml、.github/workflows/macos.yml。
+資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
+共有ヘッダに本家の著作権/GPL表記、新規テストにGPL-2.0-or-laterを維持。新しい第三者素材・依存・秘密情報は追加していない。

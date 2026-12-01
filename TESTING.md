@@ -12,9 +12,11 @@
 | tvtest-tsinspect | 合成null TS、空/端数/破損/欠落ファイル、引数なし、空白と日本語のファイル名、ディレクトリ読込エラー、終了値 |
 | tvtest-theme-drawing (macOSのみ) | CoreGraphicsの1x/2x描画、4方向、鏡像の奇数幅、1論理ピクセルfallback、単色Alphaの旧挙動、clip/CTM/塗り色の保存、不正矩形/未対応スタイルの拒否、元の回転処理 |
 | tvtest-style-scaling | 本家のstatus-bar寸法を使う96/144/192 DPIのgolden値、pt/dp/px、正負の半整数丸め、int限界・オーバーフロー・無効DPI/単位 |
+| tvtest-theme-values | CoreGraphicsを使わずGetSolidColor/MixStyle、None/合成端点、背景型の既定値を検証。WindowsのみCOLORREF変換も確認する |
 
 描画テストはDrawThemePixelsで1x/2xの同じ物理矩形を画素比較し、1物理画素の幅、奇数幅鏡像、Style変換後の倍率二重適用、CTM復元、不正なpixel contextの拒否も確認する。
 枠線テストはNone/Solid/Sunken/Raised、1pxと辺ごとの幅、DPI変換、四隅、内側矩形、過大な幅、状態保存、無効入力時の出力不変を同じCTest項目内で確認する。
+背景テストは1x/2xで枠と単色/通常グラデーションを合成し、枠の保持、内側への配置、枠のみ/塗りのみ/None、clip/CTM/塗り色復元、空内部、不正スタイルの事前拒否を確認する。
 期待する1px枠の角はsrc/Theme.cppと[LineToの終点を含まない仕様](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-lineto)から導いた。Windowsの実描画結果を取得したgoldenではなく、極小矩形も含めたGDI比較は未検証。
 単位定義はsrc/Style.cppとdata/TVTest.style.iniに従う。整数丸めは[MicrosoftのMulDiv仕様](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-muldiv)に従う。Mac上のgoldenテストとWindowsの実API比較は区別する。
 
@@ -49,7 +51,7 @@ msbuild src/TVTest.sln /t:TVTest /m /p:Configuration=Release /p:Platform=x64
 
 本家側でも失敗する場合は既存問題として記録し、移植側のみの失敗と分ける。失敗をcontinue-on-errorで隠さない。
 現在ローカルにはWindows環境がなく、CIも未実行なので両者の結果は未確定。
-移植側ジョブでは事前にtests/style-scalingをCMake/VS2022で独立ビルドし、同じ単位テストから実際のMulDivとの480,024通りの比較も実行する。こちらもWindowsでは未実行。
+移植側ジョブでは事前にtests/style-scalingをCMake/VS2022で独立ビルドし、単位テストから実際のMulDivとの480,024通りの比較と、共有テーマ値/WindowsのCOLORREF変換テストを実行する。こちらもWindowsでは未実行。
 
 ```powershell
 cmake -S tests/style-scaling -B build-style -A x64
@@ -57,7 +59,7 @@ cmake --build build-style --config Release
 ctest --test-dir build-style -C Release --output-on-failure
 ```
 
-独立構成はMacでも-Aを省いてビルドできるが、その場合はgoldenテストのみでWindows API比較にはならない。
+独立構成はMacでも-Aを省いてビルドできる。現在2/2成功しているが、Windows API/COLORREFの分岐は実行されない。
 
 ## 今後の統合・実機検証
 - TS/EPG: 基本PAT/PMT/SDT/EIT/TOTとCRC拒否/復帰の同期フィルタ接続は検証済み。今後は複数サービス/複数セクション、descriptor境界長、PMT更新、EIT schedule/EPGDatabaseを拡張する。

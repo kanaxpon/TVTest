@@ -41,6 +41,10 @@ DrawThemePixelsはStyle変換済みの物理矩形とbacking倍率を受け、co
 DrawThemeBorderPixelsは単位/DPIの検証を全辺で終えてから描画し、色空間を一度確保して4辺を塗る。外形と逐次縮小した領域へクリップし、1px経路の角を補正する。
 Contextは借用し、clip/変換/塗り色を保存復元する。成功後にだけ内側矩形を更新する。過大な枠幅では内側の幅/高さが負になるため、後続の背景・文字描画は空領域を判定する必要がある。
 
+ThemeStyle.hは本家のFillStyle/BackgroundStyle/ForegroundStyle/StyleとGetSolidColor/MixStyleを共有する。Noneを明示したswitch分岐以外は元の合成処理を維持する。
+CoreGraphicsのFillStyle入口は既存の単色/通常グラデーションへ振り分ける。背景入口は塗りの対応可否を先に確認し、枠幅をDPI変換して描画した後、正の内側領域だけを塗る。
+背景の出力矩形は成功時にだけ更新する。空・反転した内側は塗らず枠の成功を返す。資源確保の失敗で生じる部分描画のロールバックは対応範囲に含めていない。
+
 ## 移植後に目指す境界（主窓接続は未実装）
 既存AppCore/Command/Channel/Theme/Style/GUIロジックを基準とし、OSハンドルを利用する箇所から切り離す。
 

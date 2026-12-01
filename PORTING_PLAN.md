@@ -94,3 +94,9 @@ Styleファイルの読込、UI倍率選択、CoreText、AppKit主窓、Windows�
 本家のBorderType/BorderWidth/BorderStyleとMixColor/明暗色計算を共有化し、CoreGraphicsへ枠線描画を追加した。
 描画順、DPIによる各辺の幅、1px枠の角、描画後の内側矩形をテストする。元のGDI描画は保持する。
 Windows画像比較は未検証で、極小矩形のGDI挙動との一致を保証しない。Style読込、背景との統合、CoreText、AppKit主窓は今後の作業。
+
+## 継続作業 (2026-12-01、6回目)
+本家の塗り/背景/前景/Style型とGetSolidColor/MixStyleを共有化し、枠→内側の背景合成をCoreGraphicsへ接続した。
+未対応塗りを先に拒否し、成功時だけ内側矩形を返す。空の内側は無描画で枠の成功を返し、Windowsの戻り値との一致は未保証。
+CoreGraphicsなしの共有値テストを独立構成にも追加し、Windows CIでの共有ヘッダ/COLORREF検証を用意した。Windows実行・画像比較は未検証。
+次はStyle/テーマの読込、光沢/縞/半透明、CoreText、AppKitの主窓とイベント接続へ進む。

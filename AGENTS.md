@@ -24,6 +24,7 @@ RAII、所有権の明確化、型安全性、const、境界検証を徹底す�
 - `tools/`, `tests/`: 移植診断CLIと合成データによる検証。
 - `src/DrawColor.h`, `src/ThemeGradient.h`: 本家から分離した共有描画型。独自の代替型へ置き換えない。
 - `src/ThemeBorder.h`: 本家の枠線型と色計算。辺の描画順と1px枠の四隅の色を維持する。内側矩形が反転しうる契約を確認する。
+- `src/ThemeStyle.h`: 本家のFill/Background/Foreground/Style型と合成処理。背景はDPI変換した枠→内側の塗りつぶしの順で描画し、未対応スタイルを先に拒否する。
 - `src/StyleValue.h`, `src/StyleScaling.h`: 共有Style型と物理ピクセル変換。dpを一般的な1/96インチのDIPへ変更しない。Style変換後はDrawThemePixelsへ渡し、backing倍率を二重適用しない。
 - `src/Platform/macOS/`: CoreGraphics等のOS描画境界。対応外のスタイルを成功扱いしない。
 - `CMakeLists.txt`, `.github/workflows/`: macOS基盤、Windows回帰確認。

@@ -17,6 +17,10 @@ Windows専用フォントの無断同梱は禁止。TVTest.style.iniの既存キ
 CoreGraphics境界で単色、不透明NormalのHorz/Vert/HorzMirror/VertMirrorを部分実装した。元の単色Fillと同じくAlphaを無視し、通常グラデーションの1論理ピクセル幅では元のMixColor式を使う。
 光沢、縞、半透明グラデーションは未対応でfalseを返す。文字、テーマファイル読込、AppKit窓、メニュー、EPG、字幕、OSD、設定、全画面、録画表示は未実装。
 枠線はNone/Solid/Sunken/RaisedをDrawThemeBorderPixelsで部分実装した。BorderWidth/BorderStyleと明暗色・MixColorの式を本家から共有化し、各辺の幅をDPI変換する。
+FillStyle/BackgroundStyle/ForegroundStyle/StyleとGetSolidColor/MixStyleをThemeStyle.hへ共有化した。Windows側も同じ型と合成ロジックを参照する。
+DrawThemePixels(FillStyle)はNone/単色/対応する通常グラデーションを選択し、DrawThemeBackgroundPixelsはCThemeDrawと同じ枠→内側の順に描く。背景は枠を上書きしない。
+未対応の光沢・縞・半透明・不正方向などを描画前に拒否し、スタイル不正時は枠だけを残さず出力矩形も変更しない。成功時だけ内側矩形を返す。Graphics資源確保失敗後の部分描画を巻き戻す処理は未実装。
+枠幅により内側が空・反転した場合、Mac側は枠だけの無描画領域として成功し、その内側矩形を返す。この戻り値はWindowsの空領域への塗りつぶし結果との一致を保証しない。
 上→下→左→右の描画順、1px GDI経路の四隅の色、単色枠のAlpha無視を保つ。内側矩形は成功時のみ更新し、幅が外形を超える場合は本家SubtractBorderRectと同じ反転した寸法を返す。画素描画は外形へクリップする。
 Noneと0幅は無描画。不正種別、負幅、不明単位、変換オーバーフロー等は出力を変更せず失敗する。負幅の受理など本家の不正入力時の挙動は互換性の保証対象にしていない。
 1x/2x、辺ごとの幅、DPI、四隅、内側/外側の無描画、過大な幅とclip/CTM/塗り色の復元をビットマップで検証した。GDIの実画像、特に極小矩形との一致は未検証。
