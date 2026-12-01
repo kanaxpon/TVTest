@@ -1,6 +1,6 @@
 # 移植状況 / Porting status
 
-更新: 2026-12-01（継続作業11回目）。Phase 0/1とPhase 2のINIテキスト解析境界。
+更新: 2026-12-01（継続作業12回目）。Phase 0/1とPhase 2のmacOS INI入力境界。
 **完成した視聴アプリではない。TVTest.appと配布ZIPは未生成。**
 
 ## リポジトリ
@@ -137,6 +137,19 @@ INIテキストの行/セクション/項目分割は共有化済み。macOSで�
 
 macOSのファイル読込・文字コード変換・セクション検索/設定適用、CoreText/AppKit主窓、Windows実画像との比較は未実装/未検証。テキスト規則の共有化を、macOSでのINIファイル読込完了とはしない。
 
+## 継続作業12回目の実施内容
+1. AGENTS/PLAN/STATUS/関連資料と直近コミットを確認。開始HEADは0d10bb43。前回実装e03bf034のmacOS/Windows CI全ジョブ成功を確認し、資料のみの[skip ci]と区別した。固定サブモジュールと既存の未追跡.DS_Store/docsは保持した。
+2. macOSのLoadIniTextを追加。本家と同じ1MiB上限と2バイト以下を空として扱う規則を維持し、読込結果を所有u16stringとして共有INI/Styleへ渡せる。設定適用・保存は追加していない。
+3. CP_ACPがないmacOSでは既定をCP932と明示。CoreFoundationのDOSJapaneseで変換し、UTF-8は明示指定、UTF-16LE BOMは優先する。CP932の日本語・一部Windows拡張文字、UTF-8とサロゲートペアを確認した。UTF-8 BOMの自動推測・UTF-16BE・不正文字列は受理しない。
+4. open(O_RDONLY|O_CLOEXEC|O_NONBLOCK)と同じFDのfstatでregular file/サイズを検査。特殊ファイルで待機しないため、このOS境界ではフラグを指定できる小さなFD所有RAIIを用いる。TSの既存LibISDB FileStreamは変更しない。
+5. サイズ取得時点の長さを上限内で読み、短いreadは蓄積、途中EOF/システムエラーは通知する。無制限再試行はない。失敗時は出力不変、成功時にだけ置き換えてerror_codeを解除する。同期APIをGUIへ接続していない。
+6. 日本語/空白のパス、CP932の拡張文字、UTF-16LE/明示UTF-8、本家CP932ファイル、INI/Style/DPIへの接続、サイズ境界・短いファイル・symlink、欠落/ディレクトリ/FIFO/NULパス、不正符号化/サロゲート、出力不変とエラー解除を検証した。
+7. Debug/Release/ASan+UBSanは各11/11成功、INI入力の静的解析diagnostics 0。最初にCoreFoundationの異なるenumを条件式で混ぜた警告が出たため、CFStringEncodingを明示して解消した。最終の新規コードに警告・未解決のテスト失敗はない。
+8. 自己レビューで所有権、FDを検査してから読む順序、サイズ/文字数変換、サロゲート検査、失敗時出力、既存Windowsコードの非変更を確認。追加メモリは入力上限で制約し、CoreFoundation以外の依存や独自INI解析を追加しない。
+9. 出典/GPL表記を保持し、システムframeworkは同梱しない。秘密情報・実放送素材・有料サービス・正式Releaseは追加していない。実装0097bae3の[Windows CI](https://github.com/kanaxpon/TVTest/actions/runs/46596487202)は本家基準/移植全ジョブ成功（独立4/4・本家7ケース/85 assertions）。[macOS CI](https://github.com/kanaxpon/TVTest/actions/runs/46596487195)はRelease成功、Debugはランナー待機中で、全体成功とはまだ報告しない。
+
+不正入力をWindowsの置換文字処理や奇数UTF-16末尾のパディングと同じ扱いにはしない。CP932全マッピングのWindows比較、読込中の同時更新/切詰め・EINTR・close失敗は未検証。セクション/設定値の適用と保存、CoreText/AppKit主窓、Windows実画像比較は残る。
+
 ## 実行環境と検証
 Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 (clang-2100.4.1.1)、SDK 27.2、CMake 3.31.6。
 フルXcodeは未導入、Command Line Toolsを使用。診断CLIのLC_BUILD_VERSION minosは13.3。
@@ -144,28 +157,29 @@ Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 
 
 | 検証 | 結果 |
 |---|---|
-| arm64 Debugビルド + CTest | 成功、10/10。DebugではLibISDBのDEBUG定義も有効 |
-| arm64 Releaseビルド + CTest | 成功、10/10 |
-| Debug ASan + UBSan + CTest | 成功、10/10。実行範囲で指摘なし |
+| arm64 Debugビルド + CTest | 成功、11/11。DebugではLibISDBのDEBUG定義も有効 |
+| arm64 Releaseビルド + CTest | 成功、11/11 |
+| Debug ASan + UBSan + CTest | 成功、11/11。実行範囲で指摘なし |
 | 本家LibISDB単体テスト | 7ケース、85 assertions成功（CTestの1項目） |
-| 追加の移植/CLI/描画テスト | 9 CTest項目成功。内容はTESTING.md |
+| 追加の移植/CLI/描画テスト | 10 CTest項目成功。内容はTESTING.md |
 | Style/テーマ独立構成 | Mac/e03bf034のWindows CIともINI解析を加え4/4成功 |
-| clang静的解析 | CLI/POSIX/ThemeDraw/Style単位/テーマ値/Style数値解釈/INI解析テストTUでdiagnostics 0。全体解析ではない |
+| clang静的解析 | CLI/POSIX/ThemeDraw/Style単位/テーマ値/Style数値解釈/INI解析テストTUとINI入力でdiagnostics 0。全体解析ではない |
 | Mach-O/動的依存 | 診断CLIはarm64、libc++.1.dylib/libSystem.B.dylibのみ。描画ライブラリはシステムCoreGraphicsを使用 |
 | CMake再構成/再ビルド | パッチ再適用と増分ビルド成功 |
 | Workflow YAML / WindowsプロジェクトXML | 既存の構文確認に加え、53ed30a3のmacOSワークフローとWindows独立ステップ実行成功 |
-| Windows変更前/変更後ビルド | e03bf034のCIで本家基準/移植双方のLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
-| GitHub Actions | e03bf034（今回のINI共有化）でmacOS Debug/Release・Windows本家基準/移植全ジョブ成功。ローカル3構成も各10/10成功 |
+| Windows変更前/変更後ビルド | 0097bae3のCIで本家基準/移植双方のLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
+| GitHub Actions | 0097bae3のWindows全ジョブとmacOS Release成功。macOS Debugはランナー待機中。ローカル3構成は各11/11成功 |
 
 ビルドログはローカル`build/debug/build.log`、`build/release/build.log`、`build/sanitize/build.log`、CTestは各`Testing/Temporary/LastTest.log`。
 診断結果は`build/tsinspect.plist`と`build/file-stream-posix.plist`。個人の絶対パスを含むローカルログはコミットしない。
 描画の解析結果は`build/theme-draw.plist`。共有型抽出とCoreGraphicsコードには既存LibISDBの警告とは別に新たな警告がないことを確認した。
 単位変換テストTUの解析結果は`build/style-scaling.plist`。Windows独立テストは53ed30a3のCIで実APIを使って成功した。
-共有テーマ値の解析結果は`build/theme-values.plist`。Style数値の解析結果は`build/style-parsing.plist`。INIの解析結果は`build/ini-parsing.plist`。今回のCIログは`build/ci-ini-macos.log`と`build/ci-ini-windows.log`へ保存し、ローカルパス等を含むためコミットしない。
+共有テーマ値の解析結果は`build/theme-values.plist`。Style数値の解析結果は`build/style-parsing.plist`。INIの解析結果は`build/ini-parsing.plist`。INI入力の解析結果は`build/ini-input.plist`。今回のWindows CIログは`build/ci-ini-input-windows.log`へ保存し、ローカルパス等を含むためコミットしない。
 CIは公開標準ランナーの無料条件を公式資料で確認し、非公開リポジトリではジョブをスキップする。
 macOS側は追加の依存バイナリ取得が不要なので、初期段階ではキャッシュを設けていない。
 
 ## 部分実装・未実装
+macOSの読込専用INI入力は実装済み。1MiB上限内のregular fileをCP932/明示UTF-8/UTF-16LE BOMからUTF-16文字列へ変換し、共有INI/Style処理へ接続できる。設定値の適用と保存は未実装。
 共通ライブラリはコンパイル済み。TS→PAT/PMT/SDT/EIT/TOTの基本同期フィルタ接続は合成データで検証済み。EPGDatabaseへの蓄積、字幕/RecorderFilterの統合、視聴アプリへの接続は未実装。
 テーマ描画は単色/通常（不透明・半透明）/光沢/縞グラデーションとNone/Solid/Sunken/Raised枠線を部分実装。AppKitの窓・イベント接続やテーマファイル読込は未実装。
 枠と背景の合成、塗りの振り分け、共有型の色合成は実装済み。前景型は共有したが文字の表示は未実装。
@@ -279,3 +293,10 @@ Windowsコード・サブモジュール・CI設定の変更、新規依存・�
 サブモジュール・描画・WindowsファイルI/O/保存/文字コード変換の変更はない。viewの借用契約と未移植の読込範囲を資料へ明記した。
 
 最終の記録更新はMarkdown資料だけの変更と照合し、[skip ci]で同一実装のCI再実行を省略する。実装e03bf034については両OSの完了結果を上記へ記録済み。
+
+## 12回目の変更ファイル
+実装/検証: src/Platform/macOS/IniInput.h/.cpp、tests/ini_input.cpp、CMakeLists.txt、.github/workflows/macos.yml。
+資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、THIRD_PARTY_LICENSES.md、README.md。
+Windowsコード・サブモジュール・描画処理は変更していない。CoreFoundationはシステムframeworkとして使用し、追加パッケージを導入しない。
+
+12回目の最終記録はMarkdown資料だけと照合して[skip ci]で保存する。同一実装の再実行を増やさず、実装0097bae3のmacOS Debug CIは待機状態を維持する。

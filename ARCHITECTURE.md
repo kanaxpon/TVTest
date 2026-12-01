@@ -59,6 +59,11 @@ StyleParsing.hのParseIntValueはstring_view/wstring_viewから既存IntValueを
 IniParsing.hはCIniFile::Parse/CEntryから行走査・セクション名認識・項目の分割を抽出する。文字型に依存せず、入力viewを借用するO(文字数)/追加メモリO(1)の純粋処理とし、Win32型・ファイルI/O・文字コード変換・検索/保存状態を持たない。Windowsの既存Parse/CEntryもこの処理を利用し、必要な文字列をコピーして寿命を維持する。
 CR/LF/CRLF、終端NULでの停止、先頭だけのセミコロンコメント、最初の等号、名前だけの空白/TAB除去と値の未加工保持を維持する。[x]単体をセクションと認識しない元の長さ>3条件、セクションの先頭空白を受け付けない挙動も保つ。重複や空行は消去しない。既存のCreateSection、検索、大文字小文字比較、上書き・保存・ロック・サイズ制限・ACP/UTF-16変換はWindows側に残し、今回変更しない。
 
+## macOSの読込専用INI入力
+Platform/macOS/IniInputのLoadIniTextはregular fileを読み、所有するu16stringを返す。open(O_RDONLY|O_CLOEXEC|O_NONBLOCK)とfstatで同じFDの種類・サイズを検証してから読む。特殊ファイルのopenによる待機を防ぐため、ここではPOSIXフラグを指定できる小さなFD所有RAIIを用いる。TS入力のLibISDB FileStreamは変更しない。
+本家CIniFileの1MiB上限と2バイト以下を空として扱う規則を維持する。サイズ取得時点の長さだけ読み、短いreadは蓄積し、途中EOF/システムエラーは返す。内部の無制限再試行は設けず、同期APIをGUI作業へ接続しない。失敗時は出力不変、成功時にだけ置き換えて古いerror_codeを消す。
+macOSにはCP_ACPがないため、既定をWindows日本語CP932と明示する。CoreFoundationのDOSJapanese（Windows 932）で変換し、UTF-8は明示指定する。UTF-16LE BOMは優先する。UTF-8 BOMもUTF-8指定時だけ処理し、UTF-16BEや不正文字列・不正サロゲートは拒否する。Windowsの置換文字処理/奇数UTF-16末尾パディングと不正入力時まで同一とはしない。設定適用/保存や同時更新への完全なスナップショット保証は今回の範囲に含めない。
+
 ## 移植後に目指す境界（主窓接続は未実装）
 既存AppCore/Command/Channel/Theme/Style/GUIロジックを基準とし、OSハンドルを利用する箇所から切り離す。
 

@@ -1,12 +1,12 @@
 # macOSビルド
 
 現在作れるのはLibISDB共通ライブラリ、CoreGraphicsテーマ描画ライブラリ、移植テスト、TS診断CLI。TVTest.appは未実装。
-macOSではシステムのCoreGraphics.frameworkをリンクする。追加パッケージの導入は不要で、GUIテストはウィンドウを開かずメモリ上のビットマップへ描画する。
+macOSでは描画にCoreGraphics.framework、INI文字コード変換にCoreFoundation.frameworkをリンクする。追加パッケージの導入は不要で、GUIテストはウィンドウを開かずメモリ上のビットマップへ描画する。
 最低デプロイターゲットは暫定macOS 13.3、必須対象はApple Silicon arm64。
 最低OSでの実行は未検証。実機確認環境は`PORTING_STATUS.md`参照。
 Styleの単位変換と物理ピクセル描画もテスト対象。AppKitのウィンドウや画面倍率選択の実装があるという意味ではない。
 テーマ描画ライブラリには単色/通常（半透明を含む）/光沢/縞グラデーションに加え、単色・凹み・浮き出し枠線の物理ピクセル描画を含む。新しい依存パッケージは不要。
-FillStyleの振り分けと枠→内側を描くBackgroundStyleの合成も実装済み。Style数値トークンの共有パーサーは実装済み。INIの行/セクション/項目切分けも共有化済み。文字描画やmacOSでのINIファイル読込・設定適用は未実装。
+FillStyleの振り分けと枠→内側を描くBackgroundStyleの合成も実装済み。Style数値トークンの共有パーサーは実装済み。INIの行/セクション/項目切分けも共有化済み。macOSの読込専用INI入力も実装済み。既定CP932、明示UTF-8、UTF-16LE BOMを読み、共有解析へ渡せるUTF-16文字列を返す。文字描画や設定値の適用・保存は未実装。
 
 必要なもの: Git、Apple ClangとmacOS SDK（Xcode/Command Line Tools 15.3以降が目安）、CMake 3.24以上、Python 3。
 今回の検証はCMake 3.31.6。本家LibISDBに合わせC++20を使用する。

@@ -8,7 +8,7 @@ Wine、Rosetta、仮想マシンを動作の前提にしない。
 
 ## 作業開始
 `PORTING_PLAN.md`、`PORTING_STATUS.md`、`git status`、現在ブランチ、直前差分、サブモジュールを確認する。
-現在はPhase 0/1とPhase 2の描画境界。視聴GUIはまだない。ダミーアプリを完成品として追加しない。
+現在はPhase 0/1とPhase 2の描画・設定入力境界。視聴GUIはまだない。ダミーアプリを完成品として追加しない。
 
 ## 設計・C++方針
 可読性、正確性、安全性、互換性、保守性を重視する。KISS/DRY/YAGNI、責務の分離、凝集度を判断基準とし、原則の適用自体を目的としない。
@@ -28,6 +28,7 @@ RAII、所有権の明確化、型安全性、const、境界検証を徹底す�
 - `src/IniParsing.h`: 本家INIの行・セクション・項目規則を共有する。コメント、重複、値の空白/引用符、短いセクション名の既存挙動を勝手に正規化しない。返すviewは入力を借用する。ファイルI/O・文字コード・検索/上書きは別責務。
 - `src/StyleParsing.h`: Windows/Mac共通の数値トークン解釈。ASCII/wideで符号・10進数・単位なし/px/pt/dpを一致させる。空白除去は呼び出し元の責務。int範囲外は拒否する。INI全体の読込完了と混同しない。
 - `src/StyleValue.h`, `src/StyleScaling.h`: 共有Style型と物理ピクセル変換。dpを一般的な1/96インチのDIPへ変更しない。Style変換後はDrawThemePixelsへ渡し、backing倍率を二重適用しない。
+- `src/Platform/macOS/IniInput.h/.cpp`: 読込専用INI入力。1MiB上限と短いファイル規則、既定CP932/明示UTF-8/UTF-16LE BOMを区別する。特殊ファイルを拒否し、失敗時は出力不変。同期APIをGUI作業中に呼ばない。
 - `src/Platform/macOS/`: CoreGraphics等のOS描画境界。対応外のスタイルを成功扱いしない。Glossyは本家の白混合比96/48、符号付き整数分割、Alpha無視を保ち、Normalの1px処理と区別する。Interlacedは原点基準の縞位相・黒/48・交差軸も含む1px fallbackを維持し、int64計算と可視領域だけの反復を使う。半透明NormalはRGBとAlphaの補間を分け、行/列ごとの端点Alpha、1px平均と鏡像の色反転を維持する。
 - `CMakeLists.txt`, `.github/workflows/`: macOS基盤、Windows回帰確認。
 将来のAppKit/Objective-C++はOS境界に集約し、TS/EPG/ARIBを再実装しない。

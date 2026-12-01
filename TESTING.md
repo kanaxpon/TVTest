@@ -12,6 +12,7 @@
 | tvtest-tsinspect | 合成null TS、空/端数/破損/欠落ファイル、引数なし、空白と日本語のファイル名、ディレクトリ読込エラー、終了値 |
 | tvtest-theme-drawing (macOSのみ) | CoreGraphicsの1x/2x描画、4方向、鏡像の奇数幅、1論理ピクセルfallback、単色Alphaの旧挙動、clip/CTM/塗り色の保存、不正矩形/未対応スタイルの拒否、元の回転処理 |
 | tvtest-style-scaling | 本家のstatus-bar寸法を使う96/144/192 DPIのgolden値、pt/dp/px、正負の半整数丸め、int限界・オーバーフロー・無効DPI/単位 |
+| tvtest-ini-input (macOSのみ) | UTF-16LE/CP932/明示UTF-8、日本語パス・拡張文字・サロゲート、共有INI/Style/DPI接続、本家CP932ファイル、サイズ境界・短いファイル・欠落/特殊ファイル/不正文字列、失敗時出力不変 |
 | tvtest-ini-parsing | char/wchar_t/char16_tの改行/終端NUL、セクション認識、コメント/空白/引用符/重複順序、本家Styleの有効項目0件と数値例301件、Unicode保持 |
 | tvtest-style-parsing | ASCII/wideの符号・単位なし/px/pt/dp・大文字小文字、int上下限/範囲外、不正単位/空白/NUL、本家Styleの数値例301件、DPI変換への接続 |
 | tvtest-theme-values | CoreGraphicsを使わずGetSolidColor/MixStyle、None/合成端点、背景型の既定値を検証。WindowsのみCOLORREF変換も確認する |
@@ -29,6 +30,8 @@ Style数値のコーパスは本家data/TVTest.style.iniのコメント付き数
 
 INIのテストは本家のセクション条件（長さ>3、行頭[）、名前だけの空白/TAB除去、値の未加工保持、セミコロンと等号、重複・空行・NUL・混在改行を確認する。入力viewの寿命とコピーは呼出し側の責務。Windowsのファイル読込・保存・文字コードはこのテストの対象ではない。
 
+INI入力は一時ディレクトリへCP932/UTF-8/UTF-16LEの合成ファイルを作る。日本語/空白のパス、CP932の波ダッシュ・丸数字・IBM拡張・バックスラッシュ、サロゲートペア、本家CP932 Styleファイルのセクション保持とコメント無効化を確認する。1MiBちょうど/超過、2バイト以下、regular-file symlink、欠落/ディレクトリ/FIFO、NULパス、不正符号化・奇数UTF-16・孤立サロゲート、出力不変と古いエラー解除を15秒のCTest内で検証する。読込中の切詰め/同時書込・EINTR注入・close失敗は未検証。
+
 TSテストデータはプログラム生成。放送データを保存・コミットしない。
 TSパーサーへ短いバッファを直接渡さず、CLIが長さを検証して完全な188バイトのみを渡す。
 ファイルテストは疎ファイルを使い、4GiBのデータを実書き込みしない。ランダム名をmkstempで作成し終了時に削除する。
@@ -43,6 +46,7 @@ xcrun clang++ --analyze -std=c++20 -DLIBISDB_CHAR_IS_UTF8 -Ibuild/debug/vendor/L
 xcrun clang++ --analyze -std=c++20 -DLIBISDB_CHAR_IS_UTF8 -Ibuild/debug/vendor/LibISDB build/debug/vendor/LibISDB/LibISDB/Base/FileStreamPOSIX.cpp -o build/file-stream-posix.plist
 xcrun clang++ --analyze -std=c++20 -Isrc src/Platform/macOS/ThemeDraw.cpp -o build/theme-draw.plist
 xcrun clang++ --analyze -std=c++20 -Isrc tests/style_scaling.cpp -o build/style-scaling.plist
+xcrun clang++ --analyze -std=c++20 -Isrc src/Platform/macOS/IniInput.cpp -o build/ini-input.plist
 ```
 
 SanitizerはASan+UBSan。ThreadSanitizer/ファジング/リーク専用測定はまだ実施していない。
