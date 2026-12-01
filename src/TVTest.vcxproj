@@ -775,6 +775,7 @@
     <ClInclude Include="Style.h" />
     <ClInclude Include="StyleValue.h" />
     <ClInclude Include="StyleScaling.h" />
+    <ClInclude Include="StyleParsing.h" />
     <ClInclude Include="Taskbar.h" />
     <ClInclude Include="Theme.h" />
     <ClInclude Include="ThemeGradient.h" />

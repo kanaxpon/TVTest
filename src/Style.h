@@ -140,7 +140,6 @@ namespace TVTest
 			bool m_fUseDarkMenu = true;
 			bool m_fDarkDialog = true;
 
-			static UnitType ParseUnit(LPCTSTR pszUnit);
 		};
 
 

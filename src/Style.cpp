@@ -23,6 +23,7 @@
 #include <cwctype>
 #include "TVTest.h"
 #include "Style.h"
+#include "StyleParsing.h"
 #include "Settings.h"
 #include "DPIUtil.h"
 #include "Common/DebugDef.h"
@@ -437,36 +438,13 @@ bool CStyleManager::AssignFontSizeFromLogFont(Font *pFont)
 
 bool CStyleManager::ParseValue(LPCTSTR pszText, IntValue *pValue)
 {
-	if (IsStringEmpty(pszText) || pValue == nullptr)
+	if (pszText == nullptr || pValue == nullptr)
 		return false;
-
-	if (!std::_istdigit(pszText[0]) && pszText[0] != _T('-') && pszText[0] != _T('+'))
+	const auto value = ParseIntValue(std::basic_string_view<TCHAR>(pszText));
+	if (!value)
 		return false;
-
-	LPTSTR pEnd;
-	const int Value = static_cast<int>(std::_tcstol(pszText, &pEnd, 10));
-	const UnitType Unit = ParseUnit(pEnd);
-	if (Unit == UnitType::Undefined)
-		return false;
-
-	*pValue = IntValue(Value, Unit);
-
+	*pValue = *value;
 	return true;
-}
-
-
-UnitType CStyleManager::ParseUnit(LPCTSTR pszUnit)
-{
-	if (IsStringEmpty(pszUnit))
-		return UnitType::LogicalPixel;
-	if (::lstrcmpi(pszUnit, TEXT("px")) == 0)
-		return UnitType::PhysicalPixel;
-	if (::lstrcmpi(pszUnit, TEXT("pt")) == 0)
-		return UnitType::Point;
-	if (::lstrcmpi(pszUnit, TEXT("dp")) == 0)
-		return UnitType::DIP;
-
-	return UnitType::Undefined;
 }
 
 

@@ -39,6 +39,7 @@ jobs:
           xcrun clang++ --analyze -std=c++20 -Isrc src/Platform/macOS/ThemeDraw.cpp -o build/theme-draw.plist
           xcrun clang++ --analyze -std=c++20 -Isrc tests/style_scaling.cpp -o build/style-scaling.plist
           xcrun clang++ --analyze -std=c++20 -Isrc tests/theme_values.cpp -o build/theme-values.plist
+          xcrun clang++ --analyze -std=c++20 -Isrc tests/style_parsing.cpp -o build/style-parsing.plist
       - name: Upload development diagnostics and logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -53,4 +54,5 @@ jobs:
             build/theme-draw.plist
             build/style-scaling.plist
             build/theme-values.plist
+            build/style-parsing.plist
           retention-days: 7

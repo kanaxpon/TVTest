@@ -77,6 +77,11 @@ if(BUILD_TESTING)
   add_executable(tvtest-theme-values-tests tests/theme_values.cpp)
   target_include_directories(tvtest-theme-values-tests PRIVATE src)
   add_test(NAME tvtest-theme-values COMMAND tvtest-theme-values-tests)
+  add_executable(tvtest-style-parsing-tests tests/style_parsing.cpp)
+  target_include_directories(tvtest-style-parsing-tests PRIVATE src)
+  target_compile_options(tvtest-style-parsing-tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME tvtest-style-parsing COMMAND tvtest-style-parsing-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/data/TVTest.style.ini")
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
   add_test(NAME tvtest-tsinspect COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/tsinspect.py" "$<TARGET_FILE:tvtest-tsinspect>")
