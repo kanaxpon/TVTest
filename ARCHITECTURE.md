@@ -51,6 +51,10 @@ InterlacedはDrawUtil.cppの1行/列単位の整数補間と原点からの奇�
 
 半透明Normalは既存と同じ不透明RGBのCGGradientを一度確保し、BlendAlpha相当のint64整数補間で行/列ごとにAlphaを設定してsource-overで描く。RGBとAlphaを一緒に補間しない。1px時は元のRGB中間色とAlpha平均を使う。鏡像の1px処理は不透明経路と異なるため、分割後の空領域をスキップする。元コードの全矩形サイズの一時ビットマップを新設せず、可視行/列だけ反復する。縞と矩形検証・クリップ範囲の計算を共有し、global Alpha/合成モードも保存復元する。
 
+## Style数値トークンの共有
+StyleParsing.hのParseIntValueはstring_view/wstring_viewから既存IntValueを返す。符号付き10進数と単位なし/px/pt/dpの文法をStyle.cppから移し、数値は範囲を検査しながら累積する。CRTのlong幅・オーバーフロー時の飽和・ロケールに依存せず、int範囲外/不正文法はnulloptを返す。処理はO(文字数)、追加メモリO(1)。Windowsの既存CStyleManager::ParseValueはnull引数検査と成功時の出力代入を行う薄い境界にする。
+空白の除去は従来のLoad側に残し、単体パーサーが勝手に文法を広げない。共有コードからWin32型は参照しない。INI全体のセクション・キー・文字コード・上書き規則やbool/文字列は未移植であり、新しい独自INIエンジンを追加したものではない。
+
 ## 移植後に目指す境界（主窓接続は未実装）
 既存AppCore/Command/Channel/Theme/Style/GUIロジックを基準とし、OSハンドルを利用する箇所から切り離す。
 

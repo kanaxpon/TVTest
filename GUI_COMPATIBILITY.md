@@ -28,6 +28,7 @@ Noneと0幅は無描画。不正種別、負幅、不明単位、変換オーバ
 1x/2x、辺ごとの幅、DPI、四隅、内側/外側の無描画、過大な幅とclip/CTM/塗り色の復元をビットマップで検証した。GDIの実画像、特に極小矩形との一致は未検証。
 1x/2xのメモリビットマップで方向、奇数幅の鏡像分割、描画範囲、クリップ・CTM・塗り色の復元、対応外入力の無描画を確認した。Windows画像との比較ではない。
 StyleのUnitType/IntValue/Size/MarginsをStyleValue.hへ分離した。ToPhysicalPixelsは本家と同じ96/72/160の単位係数を使い、MulDivの仕様に沿った整数丸めで変換する。無効単位・DPI・オーバーフローはnulloptで区別する。Windows既存CStyleScalingの実装は変更しない。
+StyleParsing.hのParseIntValueで数値トークンの文法と単位解釈を共有し、WindowsのCStyleManager::ParseValueも同じ処理を呼ぶ。単位なし/px/pt/dp、符号、単位の大文字・小文字を維持する。オーバーフローは元のCRTによる飽和を受け入れず失敗とする。不正入力の挙動変更で、有効な設定の意味は変えない。ASCII/wideと本家の数値例301件、DPI変換への接続を検証した。INI全体の読込、CP932/UTF-16/UTF-8の選択、bool/文字列値、キーや上書き規則は未移植。
 新しいDrawThemePixelsは変換済みの整数物理ピクセル矩形を受ける。呼び出し元のy-down/等方backing倍率を検証してから倍率を打ち消し、鏡像の分割と1ピクセルfallbackを物理画素上で行う。
 同じ物理矩形が1x/2xで同じ画素になることと、Style→DPI→描画で倍率が二重に掛からないことをビットマップで検証した。回転/せん断/非等方倍率/端数画素の平行移動や不一致の倍率は無描画で拒否する。
 低水準DrawThemeは従来どおり現在のcontext単位で描画する。Style値を渡す場合はDrawThemePixelsを利用する。DPIとbacking倍率は別の入力であり、AppKit側のUI倍率選択方針や画面間移動は未実装。

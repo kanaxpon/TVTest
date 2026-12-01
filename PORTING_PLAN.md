@@ -115,3 +115,8 @@ CoreGraphicsなしの共有値テストを独立構成にも追加し、Windows 
 00e28d5cのmacOS/Windows全ジョブ成功とNode 20非推奨警告の解消を確認した。
 通常グラデーションの半透明経路を追加。元のRGB/Alphaの分離、端点Alpha整数補間、1px平均、鏡像の分割/反転を維持する。CGGradientと既存RAII、可視行/列だけの反復を使い、新規バッファ/依存は追加しない。
 ローカル3構成で単体/背景/状態復元/異常入力を検証。Windows実画像の補間・合成丸めとの比較、Style/テーマ読込、CoreText、AppKit主窓は残る。
+
+## 継続作業 (2026-12-01、10回目)
+Style.cppの数値/単位解釈をStyleParsing.hへ共有化し、Windowsの既存ParseValueも同じ処理へ接続した。有効な符号付き10進数と単位の意味を維持し、範囲外は明示的に拒否する。
+ASCII/wide、本家Styleファイルの数値例301件とDPI変換、境界・異常入力を検証。Windows独立テストとmacOS静的解析にも組み込み、6a8e176eのmacOS/Windows全CIジョブ成功を確認した。
+これは数値トークンの解釈段階。INI全体の文字コード/セクション/キー/上書き順、bool/文字列/設定適用、CoreText、AppKit主窓は引き続き残る。
