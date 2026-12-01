@@ -784,6 +784,14 @@
     <ClInclude Include="Theme.h" />
     <ClInclude Include="ThemeGradient.h" />
     <ClInclude Include="ThemeBorder.h" />
+    <ClInclude Include="ColorSchemeData.h" />
+    <ClInclude Include="ColorSchemeColors.inc" />
+    <ClInclude Include="ColorSchemeGradients.inc" />
+    <ClInclude Include="ColorSchemeBorders.inc" />
+    <ClInclude Include="ColorSchemeColorInfo.inc" />
+    <ClInclude Include="ColorSchemeGradientInfo.inc" />
+    <ClInclude Include="ColorSchemeBorderInfo.inc" />
+    <ClInclude Include="ColorSchemeCustomBorders.inc" />
     <ClInclude Include="ThemeParsing.h" />
     <ClInclude Include="ThemeStyle.h" />
     <ClInclude Include="ThemeManager.h" />

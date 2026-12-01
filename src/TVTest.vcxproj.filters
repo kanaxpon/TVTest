@@ -668,6 +668,30 @@
     <ClInclude Include="ThemeBorder.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ColorSchemeData.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ColorSchemeColors.inc">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ColorSchemeGradients.inc">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ColorSchemeBorders.inc">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ColorSchemeColorInfo.inc">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ColorSchemeGradientInfo.inc">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ColorSchemeBorderInfo.inc">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ColorSchemeCustomBorders.inc">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="ThemeParsing.h">
       <Filter>Header Files</Filter>
     </ClInclude>

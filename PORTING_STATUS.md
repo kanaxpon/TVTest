@@ -392,3 +392,8 @@ CI: [Windows 46644207791](https://github.com/kanaxpon/TVTest/actions/runs/466442
 
 16回目終了確認: 実装f1b03efcのWindows本家基準/移植ジョブとも成功。LibISDB・TVTest x64 Release全体ビルドと本家7ケース/85 assertions、移植側の独立8/8成功。build/ci-theme-settings-windows.logへ証跡を保存する。macOS Debug/Release CIはランナー待機中で、ローカル3構成各16/16の成功と区別する。次回はこのmacOS CIの完了/失敗理由を最初に確認する。未完了を成功扱いしない。
 本家のGUI/資産/コマンドを維持し、未実装の主窓・CoreText・GUI反映・保存・視聴を完了扱いにしない。今回の機能別2コミットと最終資料をForkへ保存し、既存未追跡ファイルは保持する。
+
+## 継続作業17回目: 課題A テーマ定数/メタデータ共有
+開始HEAD 03b36206。AGENTS/PLAN/STATUS/関連資料、履歴・ブランチ/サブモジュールを確認。前回macOS 46644207964はまだランナー待機、Windowsは成功済み。最初の通常ネットワーク取得は制限で失敗し、権限付き読取で状態を確認した。
+本家の234色/56グラデーション/55枠線の番号・名前・既定値・色参照・カスタム既定枠線をColorSchemeData.hと共有.incへ分離した。CColorSchemeの公開匿名enum/定数名とWindows COLORREF型を保持し、元と同じ行を再利用する。表の語句・順序・全行を元ソースと機械照合した。packed COLORREFと未指定Light色の0xffffffffを保持し、画素には既存ThemeColorを使う。
+独立9/9成功。全メタデータのキー/色参照/件数/既定値/packed順序を検証。Windows実RGB比較も独立CIへ組込み、実行結果は終了時に追記する。自己レビュー後に保存し、順序付き色補完へ進む。
