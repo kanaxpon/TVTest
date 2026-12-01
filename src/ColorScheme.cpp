@@ -257,7 +257,7 @@ bool CColorScheme::Load(CSettings &Settings)
 		std::span(m_BorderList), std::span<const bool, NUM_BORDERS>(BorderLoaded));
 
 	ColorSchemeData::ApplyBaseColorFallbacks(std::span(m_ColorList), m_LoadedFlags,
-		m_BaseScheme == BaseSchemeType::Light, [](std::uint32_t Color) { return static_cast<COLORREF>(Color); });
+		m_BaseScheme != BaseSchemeType::Dark, [](std::uint32_t Color) { return static_cast<COLORREF>(Color); });
 
 	return true;
 }
