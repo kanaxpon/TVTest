@@ -405,3 +405,8 @@ TVTestVersionHash.h
 TVTest.chm
 !/src/TVTest_Image/libpng/arm/
 !/src/TVTest_Image/zlib/win32/
+
+# macOS port local tools and out-of-tree builds
+/.tools/
+/build*/
+/dist/

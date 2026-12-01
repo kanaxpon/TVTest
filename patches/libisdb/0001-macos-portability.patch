@@ -1,0 +1,63 @@
+--- a/LibISDB/LibISDBBase.hpp
++++ b/LibISDB/LibISDBBase.hpp
+@@ -43,7 +43,7 @@
+ #define LIBISDB_WCHAR_IS_UNICODE
+ #endif
+ 
+-#if defined(__APPLE__) && defined(__x86_64__)
++#if defined(__APPLE__) && defined(__MACH__)
+ #define LIBISDB_MACOS
+ #endif
+ 
+--- a/LibISDB/Base/FileStreamPOSIX.cpp
++++ b/LibISDB/Base/FileStreamPOSIX.cpp
+@@ -85,9 +85,9 @@
+ #endif // LIBISDB_MACOS
+ 
+ inline int posix_close(int fd) { return ::close(fd); }
+-inline ::off64_t tell64(int fd) { return ::lseek64(fd, 0, SEEK_CUR); }
+-
+-::off64_t filelength64(int fd)
++inline off64_t tell64(int fd) { return lseek64(fd, 0, SEEK_CUR); }
++
++off64_t filelength64(int fd)
+ {
+ 	struct ::stat Stat;
+ 
+@@ -362,9 +362,13 @@
+ 		return false;
+ 	}
+ 
++	if (lseek64(m_File, Pos, Origin) < 0) {
++		SetError(static_cast<std::errc>(errno));
++		return false;
++	}
++
+ 	m_EOF = false;
+-
+-	return lseek64(m_File, Pos, Origin) == 0;
++	return true;
+ }
+ 
+ 
+--- a/LibISDB/Base/ARIBString.hpp
++++ b/LibISDB/Base/ARIBString.hpp
+@@ -53,7 +53,18 @@
+ #define LIBISDB_ARIB_STR(s) LIBISDB_CAT_SYMBOL(L, s)
+ #else
+ 		typedef char InternalChar;
++		// UTF-8 remains byte-oriented at the public API boundary in C++20.
++#ifdef __cpp_char8_t
++		static const char * ARIBUTF8Bytes(const char8_t *Text) noexcept {
++			return reinterpret_cast<const char *>(Text);
++		}
++		static constexpr char ARIBUTF8Bytes(char8_t Character) noexcept {
++			return static_cast<char>(Character);
++		}
++#define LIBISDB_ARIB_STR(s) ARIBUTF8Bytes(LIBISDB_CAT_SYMBOL(u8, s))
++#else
+ #define LIBISDB_ARIB_STR(s) LIBISDB_CAT_SYMBOL(u8, s)
++#endif
+ #endif
+ 		typedef std::basic_string<InternalChar> InternalString;
+ 
