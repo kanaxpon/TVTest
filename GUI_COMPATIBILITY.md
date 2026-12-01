@@ -43,9 +43,9 @@ Interlacedは1x/2xの固定RGB期待値、4方向、偶数/奇数/1px・交差�
 
 INIテキストの行/セクション/項目分割を本家からIniParsing.hへ共有化し、Windows側も利用する。char/wchar_t/char16_tでコメント、値の空白/引用符、重複の順序、改行・終端NULを検証した。既存ファイルのコメント付き数値例を有効な設定に変えず、数値例301件をStyleパーサーへ接続して検証する。macOSでのファイルI/O・文字コード変換・設定適用は未実装。
 
-macOSのLoadIniTextでCP932/明示UTF-8/UTF-16LE BOMの読込専用入力を実装した。本家Styleファイルを共有INI処理へ渡せる。CP932の日本語と一部Windows拡張文字、UTF-16サロゲートなどを検証したが、CP932全マッピングとWindows APIの完全照合は未実施。設定値の適用、bool/文字列の意味、保存とGUI接続は未実装。
+macOSのLoadIniTextでCP932/明示UTF-8/UTF-16LE BOMの読込専用入力を実装した。本家Styleファイルを共有INI処理へ渡せる。CP932の日本語と一部Windows拡張文字、UTF-16サロゲートなどを検証したが、CP932全マッピングとWindows APIの完全照合は未実施。型付き値と既知Settingsの読込は下記のとおり接続済み。保存とGUI接続は未実装。
 
-Styleの項目振分けを共有化し、Windowsの元のSetとmacOSのtyped setterへ接続した。最初のStyles節だけを選び、大小文字の異なるキーを同一視せず、重複を順次適用する。不正値では前値を消さない。引用符内の空白と記号、空文字列、boolの既存の大小文字の癖を保持する。Settings節のDPI・フラグのmacOS適用、GUI接続と保存は未実装。
+Styleの項目振分けを共有化し、Windowsの元のSetとmacOSのtyped setterへ接続した。最初のStyles節だけを選び、大小文字の異なるキーを同一視せず、重複を順次適用する。不正値では前値を消さない。引用符内の空白と記号、空文字列、boolの既存の大小文字の癖を保持する。Settings節のDPI・4フラグ入力とサイズ/余白取得は接続済み。GUI接続と保存は未実装。
 
 ## 比較方法
 同じ本家コミット、設定、内容、クライアント領域寸法、倍率でWindows/macOSの画像を取得する。

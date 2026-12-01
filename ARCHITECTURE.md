@@ -67,7 +67,7 @@ macOSにはCP_ACPがないため、既定をWindows日本語CP932と明示する
 ## 型付きStyle項目の適用境界
 StyleEntries.hのApplyValueはCStyleManager::Loadのtrim・数値/bool/引用符文字列の振分けを共有する。Windowsは元の大小文字比較を渡し、既存Setへ委譲する。既存StyleInfo/MapやSet/Get/単位変換の実装は置き換えない。不正値はsetterを呼ばず、後の有効値だけが順次適用される。
 VisitEntriesは共有INI走査で最初のStyles節だけを列挙し、キーを正規化せず順番どおりtyped setterへ渡す。Macの既知予約語/節名比較はASCII範囲に限定する。boolは比較が大小文字無視でも先頭が小文字tの時だけtrueになる本家の挙動を維持する。
-macOSのReadStyleEntriesは既存LoadIniTextの成功後に列挙する。I/O/デコード失敗時はsetterを呼ばない。setterは保持する名前/値をコピーする。戻り値はファイル読込成功を表し、項目ゼロでも成功する。setterの戻り値は元のLoadと同じく無視し、例外は伝播する。先行したsetter更新の巻戻しは提供しない。Settings節のDPI/フラグやGUI反映・保存は含めない。
+macOSのReadStyleEntriesは既存LoadIniTextの成功後に列挙する。I/O/デコード失敗時はsetterを呼ばない。setterは保持する名前/値をコピーする。戻り値はファイル読込成功を表し、項目ゼロでも成功する。setterの戻り値は元のLoadと同じく無視し、例外は伝播する。先行したsetter更新の巻戻しは提供しない。ReadStyleEntries単独はSettings節を含めない。ReadStyleConfigurationがSettingsを先に通知する。GUI反映・保存は含めない。
 
 ## 移植後に目指す境界（主窓接続は未実装）
 既存AppCore/Command/Channel/Theme/Style/GUIロジックを基準とし、OSハンドルを利用する箇所から切り離す。
@@ -92,3 +92,9 @@ UI操作はメインスレッド、入力・解析・デコード・音声・録
 チャンネル切替は入力をキャンセルしてワーカーを停止し、世代ID等で古いフレームを排除する。
 停止のロック中にjoinやUIコールバックを行わない。バッファの所有権は移動または明示した共有所有で受け渡す。
 これらの実装・計測・ThreadSanitizer検証は今後の作業であり、現時点の保証ではない。
+
+
+## 設定とレイアウトの接続（継続作業14回目）
+SettingsParsing.hは本家CSettingsのyes/no/true/false解釈を共有する。Settingsは大小文字を区別せず、最初の節・最初のキーを使い、外側の引用符だけを除く。bool値の空白は除去しない。Stylesの既存boolの先頭小文字判定とは別の契約である。
+ReadStyleConfigurationは一回のファイル読込から、SettingsのDPI・HandleDPIChanged・ScaleFont・UseDarkMenu・DarkDialogを先に通知し、Stylesを後に通知する。欠落・無効値は呼出し側の既定値を保持する。Windows固定バッファに合わせDPIは先頭15文字、boolは先頭7文字を解釈する。macOS DPIは厳密な正の整数のみとし、StrToIntの不正値の部分解釈は模倣しない。
+StyleLayout.hは既存Getのサイズ/余白検索を共有し、共通余白→各辺の上書き順、未指定値、単位を保持する。新しい設定モデルは作らず、既存Windows Mapと呼出し側setter/getterへ接続する。GUIへの反映・保存・CoreText/AppKit主窓・Windows実画像比較は未実装。同期入力はGUIスレッドから呼ばない。借用viewを保持する場合はコピーし、setter例外は伝播し巻戻しは行わない。

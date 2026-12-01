@@ -27,6 +27,8 @@ RAII、所有権の明確化、型安全性、const、境界検証を徹底す�
 - `src/ThemeStyle.h`: 本家のFill/Background/Foreground/Style型と合成処理。背景はDPI変換した枠→内側の塗りつぶしの順で描画し、未対応スタイルを先に拒否する。
 - `src/IniParsing.h`: 本家INIの行・セクション・項目規則を共有する。コメント、重複、値の空白/引用符、短いセクション名の既存挙動を勝手に正規化しない。返すviewは入力を借用する。ファイルI/O・文字コード・検索/上書きは別責務。
 - `src/StyleEntries.h`: 本家Loadの型付き項目振分け。最初のStyles節・キーの大小文字・有効値の順次Set・不正値のスキップを維持する。TRUEの先頭小文字判定も互換性のため保持。setterは保持するデータをコピーし、例外時の巻戻しは提供しない。
+- `src/SettingsParsing.h`: Settingsのboolはyes/no/true/falseを大小文字非区別で解釈する。Styles固有のbool規則とは混同しない。macOS ReadStyleConfigurationはSettingsを先に通知し、欠落/無効値は呼出し側の既定値を保つ。
+- `src/StyleLayout.h`: サイズは幅/高さを両方検索し、余白は共通値→左/上/右/下の順で上書きする。欠落時の値と単位を保持する。
 - `src/StyleParsing.h`: Windows/Mac共通の数値トークン解釈。ASCII/wideで符号・10進数・単位なし/px/pt/dpを一致させる。空白除去は呼び出し元の責務。int範囲外は拒否する。INI全体の読込完了と混同しない。
 - `src/StyleValue.h`, `src/StyleScaling.h`: 共有Style型と物理ピクセル変換。dpを一般的な1/96インチのDIPへ変更しない。Style変換後はDrawThemePixelsへ渡し、backing倍率を二重適用しない。
 - `src/Platform/macOS/IniInput.h/.cpp`: 読込専用INI入力。1MiB上限と短いファイル規則、既定CP932/明示UTF-8/UTF-16LE BOMを区別する。特殊ファイルを拒否し、失敗時は出力不変。同期APIをGUI作業中に呼ばない。

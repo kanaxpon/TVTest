@@ -44,4 +44,6 @@ GUI, media playback, Mirakurun/network input, EPG/caption display and applicatio
 The provisional deployment target is macOS 13.3 or later (not runtime-tested at that minimum).
 Build with Apple Clang, C++20, CMake 3.24+ and Python 3; see the build guide and status linked above.
 TVTest and LibISDB remain GPL-2.0-or-later, with DBCTRADO and upstream contributors credited in their original notices.
-See the contributing guide before submitting focused changes. The public project fork is not yet created.
+See the contributing guide before submitting focused changes. The public project fork is https://github.com/kanaxpon/TVTest.
+
+macOS移植の設定入力はDPI/4フラグと型付きStyle、サイズ/余白取得まで接続済み。GUI反映・保存・視聴アプリは未実装。詳細はPORTING_STATUS.mdを参照。

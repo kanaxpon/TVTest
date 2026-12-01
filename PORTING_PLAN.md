@@ -134,4 +134,10 @@ macOSに読込専用INI入力を追加した。本家の1MiB上限/短いファ�
 ## 継続作業 (2026-12-01、13回目)
 本家Loadの型付き値振分けをStyleEntries.hへ共有化し、Windowsの既存Setを利用する。macOSはReadStyleEntriesでファイル入力から最初のStyles節の数値/bool/文字列をsetterへ渡せる。
 最初の節、重複順序、キーの大小文字、型変更と不正値スキップ、引用符・空白、boolの元の先頭小文字判定を検証。別の設定モデルを新設せず、既存の型とSet境界を利用する。
-Settings節のDPI/表示フラグ、UI状態・コマンドとの接続、保存、CoreText/AppKit主窓と実画像比較は残る。
+Settings節のDPI/表示フラグ入力とサイズ/余白取得は接続済み。UI状態・コマンドとの接続、保存、CoreText/AppKit主窓と実画像比較は残る。
+
+
+## 設定とレイアウトの接続（継続作業14回目）
+SettingsParsing.hは本家CSettingsのyes/no/true/false解釈を共有する。Settingsは大小文字を区別せず、最初の節・最初のキーを使い、外側の引用符だけを除く。bool値の空白は除去しない。Stylesの既存boolの先頭小文字判定とは別の契約である。
+ReadStyleConfigurationは一回のファイル読込から、SettingsのDPI・HandleDPIChanged・ScaleFont・UseDarkMenu・DarkDialogを先に通知し、Stylesを後に通知する。欠落・無効値は呼出し側の既定値を保持する。Windows固定バッファに合わせDPIは先頭15文字、boolは先頭7文字を解釈する。macOS DPIは厳密な正の整数のみとし、StrToIntの不正値の部分解釈は模倣しない。
+StyleLayout.hは既存Getのサイズ/余白検索を共有し、共通余白→各辺の上書き順、未指定値、単位を保持する。新しい設定モデルは作らず、既存Windows Mapと呼出し側setter/getterへ接続する。GUIへの反映・保存・CoreText/AppKit主窓・Windows実画像比較は未実装。同期入力はGUIスレッドから呼ばない。借用viewを保持する場合はコピーし、setter例外は伝播し巻戻しは行わない。

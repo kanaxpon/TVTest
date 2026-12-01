@@ -89,3 +89,7 @@ ctest --test-dir build-style -C Release --output-on-failure
 POSIX I/Oパッチ追加前にtvtest-file-ioを実行し、閉じたFDのエラー喪失、Truncateによる意図しない作成、Createの無視で失敗することを確認した。
 パッチ追加後は同じテストが成功。短いreadは書き込み側を開いたままのpipeで作り、EAGAINはO_NONBLOCKで再現するため、時間待ちや外部ネットワークを使わない。
 ファイルI/Oと解析統合テストにはCTestタイムアウトを設定する。EINTRの信号注入、ENOSPC、部分write、close失敗はまだ未検証。
+
+
+## 継続作業14回目の検証
+Debug/Release/ASan+UBSanの全体CTest各14/14、独立構成7/7成功。Settings boolをchar/wchar_t/char16_tで検証し、最初の空・不正キーと重複、引用符、空白、Settings先行のDPI適用を確認。StyleLayoutはサイズの部分成功・検索順、共通余白と各辺の優先順、型不一致、負数と単位を確認する。macOS統合ではファイル→設定→型付きStyle→サイズ/余白→物理ピクセルを検証した。追加した3対象のClang静的解析は0件。WindowsとGitHub Actionsの今回の結果はPORTING_STATUS.mdを参照。

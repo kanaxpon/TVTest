@@ -169,18 +169,18 @@ Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 
 
 | 検証 | 結果 |
 |---|---|
-| arm64 Debugビルド + CTest | 成功、12/12。DebugではLibISDBのDEBUG定義も有効 |
-| arm64 Releaseビルド + CTest | 成功、12/12 |
-| Debug ASan + UBSan + CTest | 成功、12/12。実行範囲で指摘なし |
+| arm64 Debugビルド + CTest | 成功、14/14。DebugではLibISDBのDEBUG定義も有効 |
+| arm64 Releaseビルド + CTest | 成功、14/14 |
+| Debug ASan + UBSan + CTest | 成功、14/14。実行範囲で指摘なし |
 | 本家LibISDB単体テスト | 7ケース、85 assertions成功（CTestの1項目） |
-| 追加の移植/CLI/描画テスト | 11 CTest項目成功。内容はTESTING.md |
-| Style/テーマ独立構成 | Mac/35758427のWindows CIとも型付きStyle項目を含む5/5成功 |
-| clang静的解析 | CLI/POSIX/ThemeDraw/Style単位/テーマ値/Style数値解釈/INI解析テストTUとINI入力でdiagnostics 0。全体解析ではない |
+| 追加の移植/CLI/描画テスト | 13 CTest項目成功。内容はTESTING.md |
+| Style/テーマ独立構成 | MacはSettings/サイズ/余白を含む7/7成功。Windows今回7項目もCI成功（全体ビルドは別欄） |
+| clang静的解析 | CLI/POSIX/ThemeDraw/Style単位/テーマ値/Style数値解釈/INI解析/Settings/レイアウト/Style入力テストTUとINI入力でdiagnostics 0。全体解析ではない |
 | Mach-O/動的依存 | 診断CLIはarm64、libc++.1.dylib/libSystem.B.dylibのみ。描画ライブラリはシステムCoreGraphicsを使用 |
 | CMake再構成/再ビルド | パッチ再適用と増分ビルド成功 |
 | Workflow YAML / WindowsプロジェクトXML | 既存の構文確認に加え、53ed30a3のmacOSワークフローとWindows独立ステップ実行成功 |
 | Windows変更前/変更後ビルド | 35758427の本家基準/移植ともLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
-| GitHub Actions | 35758427のWindows全ジョブ・macOS Debug成功。macOS Releaseはランナー待機中。ローカル3構成は各12/12成功 |
+| GitHub Actions | 35758427は両OS全ジョブ成功。今回df90fdaaのWindows実行中、macOS待機中。実行URLは14回目の記録を参照 |
 
 ビルドログはローカル`build/debug/build.log`、`build/release/build.log`、`build/sanitize/build.log`、CTestは各`Testing/Temporary/LastTest.log`。
 診断結果は`build/tsinspect.plist`と`build/file-stream-posix.plist`。個人の絶対パスを含むローカルログはコミットしない。
@@ -191,12 +191,12 @@ CIは公開標準ランナーの無料条件を公式資料で確認し、非公
 macOS側は追加の依存バイナリ取得が不要なので、初期段階ではキャッシュを設けていない。
 
 ## 部分実装・未実装
-Style項目の型付き読込は実装済み。最初のStyles節を数値/bool/引用符文字列としてsetterへ渡せる。macOSのSettings節とGUI反映・保存は未実装。
-macOSの読込専用INI入力は実装済み。1MiB上限内のregular fileをCP932/明示UTF-8/UTF-16LE BOMからUTF-16文字列へ変換し、共有INI/Style処理へ接続できる。設定値の適用と保存は未実装。
+Style項目の型付き読込は実装済み。最初のStyles節を数値/bool/引用符文字列としてsetterへ渡せる。Settings節のDPI/4フラグ入力とサイズ/余白取得も接続済み。GUI反映・保存は未実装。
+macOSの読込専用INI入力は実装済み。1MiB上限内のregular fileをCP932/明示UTF-8/UTF-16LE BOMからUTF-16文字列へ変換し、共有INI/Style処理へ接続できる。既知の設定値はsetterへ通知する。GUIへの適用と保存は未実装。
 共通ライブラリはコンパイル済み。TS→PAT/PMT/SDT/EIT/TOTの基本同期フィルタ接続は合成データで検証済み。EPGDatabaseへの蓄積、字幕/RecorderFilterの統合、視聴アプリへの接続は未実装。
 テーマ描画は単色/通常（不透明・半透明）/光沢/縞グラデーションとNone/Solid/Sunken/Raised枠線を部分実装。AppKitの窓・イベント接続やテーマファイル読込は未実装。
 枠と背景の合成、塗りの振り分け、共有型の色合成は実装済み。前景型は共有したが文字の表示は未実装。
-Style単位の数値変換と物理ピクセル描画経路は実装済み。Style数値トークンの解釈は共有化・Windows接続済み。Styleファイル全体の読込、UI倍率方針、複数画面のDPI変更処理は未実装。
+Style単位の数値変換と物理ピクセル描画経路は実装済み。Style数値トークンの解釈は共有化・Windows接続済み。Styleファイルの既知項目読込は接続済み。UI倍率方針、複数画面のDPI変更処理は未実装。
 以下はすべて未実装: 主窓/ステータス/メニュー/パネル/EPG/OSD/字幕GUI、映像音声デコード・同期・レンダリング、
 1080i/59.94p、VideoToolbox/Metal/CoreAudio、Mirakurun/HTTP/TCP/UDP入力、チャンネル切替、視聴中録画、キャプチャ、
 設定互換と保存先、ネイティブプラグイン、Retina/複数画面/全画面のGUI対応、.app/ZIP/正式署名/公証。
@@ -222,8 +222,8 @@ GPL-2.0-or-laterを維持。今回macOSビルドではQt/FFmpeg/FDK等をリン�
 正式Release公開、署名/公証、管理設定変更、マージは行っていない。
 
 ## 次に優先する作業
-1. 53ed30a3のmacOS/Windows CIは成功。以後の移植差分でもCIを確認し、Windows画像比較を整備する。
-2. Windowsの参照画像を取得する。AppKitのUI倍率選択・Style読込、CoreTextへ描画範囲を広げる。
+1. df90fdaaのmacOS/Windows CIの完了を確認する。失敗があれば新規機能より修正を優先する。
+2. Windowsの参照画像を取得する。既存Style読込を利用し、AppKitのUI倍率選択、CoreTextへ描画範囲を広げる。
 3. 主窓・ステータス・メニューを本家の寸法/コマンド/資産で移植し、同条件比較を行う。
 4. 基本解析統合は検証済み。複数サービス・複数セクション・PMT更新・descriptor境界・EIT schedule/EPGDatabase、ファイル異常系の残りを拡張する。その後、固定構成のデコーダとTSファイル再生へ進む。
 
@@ -330,3 +330,16 @@ INIの最初の節/キー取得と引用符規則を共有化し、CSettingsのb
 ## 継続作業14回目: 課題B サイズ・余白取得
 CStyleManager::GetのSize/Margins取得をStyleLayout.hへ共有化した。幅/高さを両方検索し、余白は共通値→左/上/右/下の順で上書きする。欠落・型不一致では既定値を保持し、単位と負数も維持する。Windowsの既存Map/Set/単位変換は維持し、macOS入力→DPI→型付き項目→サイズ/余白→物理ピクセルの統合テストを追加した。
 Debug/Release/ASan+UBSanのビルドとCTestは各14/14成功。独立構成7/7成功。settings-parsing/style-layout/style-inputのClang静的解析は各0件。自己レビューで検索順・既定値保持・部分成功・文字型3種を確認した。Windows実ビルドと今回のCIはpush後に確認する。
+
+
+## 14回目の変更ファイルと再開情報
+機能別コミット: e422632d（Settings入力）、df90fdaa（サイズ/余白取得）。どちらもorigin/macos-portへpush済み。
+共有化/Windows接続: src/IniParsing.h、src/SettingsParsing.h、src/Settings.cpp、src/StyleEntries.h、src/StyleLayout.h、src/Style.cpp、src/TVTest.vcxproj/.filters。
+macOS/検証: src/Platform/macOS/StyleInput.h、tests/settings_parsing.cpp、tests/style_layout.cpp、tests/ini_input.cpp、tests/style-scaling/CMakeLists.txt、CMakeLists.txt、.github/workflows/macos.yml。
+資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
+新規依存・第三者素材・秘密情報・実放送素材は追加せず、本家GPL表記と固定サブモジュールを維持。未追跡.DS_Store/docsは対象外。GUI・描画・保存・本家upstreamへのpush・履歴書換・マージ・正式Releaseは行っていない。
+今回の追加3対象の解析結果はbuild/settings-parsing.plist、build/style-layout.plist、build/style-input.plist（各diagnostics 0）。WindowsプロジェクトXMLとgit diff --checkも成功。
+CI: [Windows 46638537911](https://github.com/kanaxpon/TVTest/actions/runs/46638537911)と[macOS 46638537916](https://github.com/kanaxpon/TVTest/actions/runs/46638537916)はdf90fdaaを検証する。終了時点の状態は末尾に追記する。最終資料だけのコミットは[skip ci]とし、実装CIをキャンセル/重複実行しない。
+残課題はGUI反映/保存、CoreText文字描画、AppKit倍率方針、Windows同条件画像比較と主窓・操作の移植。Settings/Stylesの入力境界は完了しているため理由なく再実装しない。
+
+終了確認: df90fdaaのWindows本家基準ジョブは成功、移植ジョブは共通テスト7/7成功・全体ビルド実行中。macOS Debug/Releaseはランナー待機中。未完了ジョブを成功とは扱わない。ローカルDebug/Release/ASan+UBSan各14/14と独立7/7は成功済み。新規ソース警告0、既知のLibISDB警告は維持。次回は上記2実行の結果確認と失敗時の修正を最優先とする。
