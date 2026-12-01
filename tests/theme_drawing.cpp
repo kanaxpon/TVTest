@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "Platform/macOS/ThemeDraw.h"
+#include "StyleScaling.h"
 #include <array>
 #include <cstdint>
 #include <iostream>
@@ -47,7 +48,11 @@ public:
 	const std::vector<std::uint8_t> &Bytes() const { return m_Bytes; }
 	Color Pixel(int x, int y) const
 	{
-		const auto offset = ((y * m_Scale + m_Scale / 2) * m_Width + x * m_Scale + m_Scale / 2) * 4;
+		return DevicePixel(x * m_Scale + m_Scale / 2, y * m_Scale + m_Scale / 2);
+	}
+	Color DevicePixel(int x, int y) const
+	{
+		const auto offset = (y * m_Width + x) * 4;
 		return Color(m_Bytes.at(offset), m_Bytes.at(offset + 1), m_Bytes.at(offset + 2), m_Bytes.at(offset + 3));
 	}
 private:
@@ -110,6 +115,54 @@ bool DrawingAtScale(int scale)
 	return ok;
 }
 
+bool PhysicalPixels()
+{
+	bool ok = true;
+	const Theme::GradientStyle mirror(Kind::Normal, Direction::HorzMirror, Color(255, 0, 0), Color(0, 0, 255));
+	for (auto direction : {Direction::Horz, Direction::Vert, Direction::HorzMirror, Direction::VertMirror}) {
+		const Theme::GradientStyle style(Kind::Normal, direction, Color(255, 0, 0), Color(0, 0, 255));
+		Bitmap one(16, 16, 1), two(16, 16, 2);
+		const CGRect pixels = CGRectMake(2, 2, 5, 7);
+		const auto transform = CGContextGetCTM(two.Context());
+		ok &= Check(MacOS::DrawThemePixels(one.Context(), pixels, 1, style)
+			&& MacOS::DrawThemePixels(two.Context(), pixels, 2, style), "Physical gradient drawing failed");
+		for (int y = 0; y < 12; ++y)
+			for (int x = 0; x < 12; ++x)
+				ok &= Check(one.DevicePixel(x, y) == two.DevicePixel(x, y), "Physical pixel geometry depends on backing scale");
+		ok &= Check(CGAffineTransformEqualToTransform(transform, CGContextGetCTM(two.Context())), "Pixel adapter leaked CTM");
+	}
+	const CGRect pixels = CGRectMake(2, 2, 5, 7);
+	Bitmap narrow(8, 8, 2);
+	const Theme::GradientStyle gradient(Kind::Normal, Direction::Horz, Color(255, 0, 0), Color(0, 0, 255));
+	ok &= Check(MacOS::DrawThemePixels(narrow.Context(), CGRectMake(4, 4, 1, 4), 2, gradient), "1-device-pixel gradient failed");
+	ok &= Check(narrow.DevicePixel(4, 4) == Color(128, 0, 127) && narrow.DevicePixel(5, 4).Alpha == 0,
+		"Physical-pixel fallback expanded to a logical point");
+	const auto width = TVTest::Style::ToPhysicalPixels(TVTest::Style::IntValue(4), 192);
+	Bitmap layout(8, 8, 2);
+	ok &= Check(width && MacOS::DrawThemePixels(layout.Context(), CGRectMake(0, 0, *width, 4), 2,
+		Theme::SolidStyle(Color(10, 20, 30))), "Scaled Style to drawing integration failed");
+	ok &= Check(layout.DevicePixel(7, 1) == Color(10, 20, 30) && layout.DevicePixel(8, 1).Alpha == 0,
+		"Style DPI/backing scale applied twice");
+	const auto original = layout.Bytes();
+	for (CGFloat scale : {CGFloat{0}, CGFloat{-1}, CGFloat{1}, std::numeric_limits<CGFloat>::infinity()})
+		ok &= Check(!MacOS::DrawThemePixels(layout.Context(), pixels, scale, mirror), "Invalid/mismatched backing scale accepted");
+	ok &= Check(!MacOS::DrawThemePixels(layout.Context(), CGRectMake(0.5, 0, 4, 4), 2, mirror), "Fractional pixel rectangle accepted");
+	CGContextTranslateCTM(layout.Context(), 0.25, 0);
+	ok &= Check(!MacOS::DrawThemePixels(layout.Context(), pixels, 2, mirror), "Fractional device translation accepted");
+	ok &= Check(layout.Bytes() == original, "Rejected pixel adapter modified pixels");
+	Bitmap transformed(8, 8, 2);
+	const auto empty = transformed.Bytes();
+	for (auto change : {CGAffineTransformMakeRotation(0.3), CGAffineTransformMakeScale(1.5, 1),
+		CGAffineTransformMake(1, 0.25, 0, 1, 0, 0)}) {
+		CGContextSaveGState(transformed.Context());
+		CGContextConcatCTM(transformed.Context(), change);
+		ok &= Check(!MacOS::DrawThemePixels(transformed.Context(), pixels, 2, mirror), "Non-pixel-aligned transform accepted");
+		CGContextRestoreGState(transformed.Context());
+	}
+	ok &= Check(transformed.Bytes() == empty, "Rejected transform modified pixels");
+	return ok;
+}
+
 bool RejectionAndRotation()
 {
 	bool ok = true;
@@ -149,6 +202,7 @@ int main()
 		bool ok = DrawingAtScale(1);
 		ok &= DrawingAtScale(2);
 		ok &= RejectionAndRotation();
+		ok &= PhysicalPixels();
 		return ok ? 0 : 1;
 	} catch (const std::exception &error) {
 		std::cerr << error.what() << '\n';

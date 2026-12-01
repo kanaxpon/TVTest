@@ -32,7 +32,7 @@ bool ValidRect(CGRect Rect)
 
 Theme::ThemeColor MidpointColor(const Theme::ThemeColor &First, const Theme::ThemeColor &Second)
 {
-	// Match the 1-logical-pixel fallback in DrawUtil.cpp and Util.cpp's MixColor.
+	// Match the 1-coordinate-unit fallback in DrawUtil.cpp and Util.cpp's MixColor.
 	return Theme::ThemeColor(
 		(First.Red * 128 + Second.Red * 127) / 255,
 		(First.Green * 128 + Second.Green * 127) / 255,
@@ -63,6 +63,23 @@ bool DrawNormal(CGContextRef Context, CGRect Rect, const Theme::ThemeColor &Firs
 	CGContextDrawLinearGradient(Context, gradient.get(), start, end, 0);
 	return true;
 }
+
+bool ValidPixelContext(CGContextRef Context, CGRect Rect, CGFloat Scale)
+{
+	if (!Context || !ValidRect(Rect) || !std::isfinite(Scale) || Scale <= 0)
+		return false;
+	for (CGFloat value : {Rect.origin.x, Rect.origin.y, Rect.size.width, Rect.size.height}) {
+		if (value != std::trunc(value))
+			return false;
+	}
+	const auto transform = CGContextGetCTM(Context);
+	// Do not silently draw a physical-pixel style through rotation, shear,
+	// anisotropic scaling or fractional device-pixel translation.
+	return transform.a == Scale && transform.d == -Scale && transform.b == 0 && transform.c == 0
+		&& std::isfinite(transform.tx) && std::isfinite(transform.ty)
+		&& transform.tx == std::trunc(transform.tx) && transform.ty == std::trunc(transform.ty);
+}
+
 }
 
 bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::SolidStyle &Style)
@@ -97,8 +114,8 @@ bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::GradientStyle &St
 	if ((horizontal ? Rect.size.width : Rect.size.height) == 1)
 		return DrawTheme(Context, Rect, Theme::SolidStyle(MidpointColor(Style.Color1, Style.Color2)));
 
-	// DrawUtil divides mirror gradients at an integer logical coordinate. Keep
-	// that division independent of the Retina backing scale, including odd sizes.
+	// DrawUtil divides mirror gradients at an integer coordinate. The pixel
+	// adapter makes this coordinate a physical pixel, including odd sizes.
 	CGRect first = Rect, second = Rect;
 	if (horizontal) {
 		const CGFloat middle = std::trunc(Rect.origin.x + Rect.size.width / 2);
@@ -116,4 +133,22 @@ bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::GradientStyle &St
 	return DrawNormal(Context, first, Style.Color1, Style.Color2, horizontal)
 		&& DrawNormal(Context, second, Style.Color2, Style.Color1, horizontal);
 }
+bool DrawThemePixels(CGContextRef Context, CGRect PixelRect, CGFloat BackingScale, const Theme::SolidStyle &Style)
+{
+	if (!ValidPixelContext(Context, PixelRect, BackingScale))
+		return false;
+	GraphicsState state(Context);
+	CGContextScaleCTM(Context, 1 / BackingScale, 1 / BackingScale);
+	return DrawTheme(Context, PixelRect, Style);
+}
+
+bool DrawThemePixels(CGContextRef Context, CGRect PixelRect, CGFloat BackingScale, const Theme::GradientStyle &Style)
+{
+	if (!ValidPixelContext(Context, PixelRect, BackingScale))
+		return false;
+	GraphicsState state(Context);
+	CGContextScaleCTM(Context, 1 / BackingScale, 1 / BackingScale);
+	return DrawTheme(Context, PixelRect, Style);
+}
+
 }

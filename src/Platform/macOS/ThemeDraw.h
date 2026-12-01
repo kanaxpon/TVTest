@@ -7,12 +7,17 @@
 
 namespace TVTest::MacOS
 {
-	// Rectangles use TVTest's top-left logical coordinates. The caller supplies
-	// the y-down CTM and backing scale; the context is borrowed, never retained.
+	// Low-level rectangles use the current context's units and y-down axes.
+	// For resolved Style values use DrawThemePixels. Context is borrowed.
 	bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::SolidStyle &Style);
 	// Initial backend: opaque Normal gradients only. Unsupported styles return
 	// false without drawing, so callers cannot mistake a fallback for fidelity.
 	bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::GradientStyle &Style);
+	// Resolved Style values are integer physical pixels. The borrowed context
+	// must have a pixel-aligned, y-down CTM matching BackingScale. This adapter
+	// keeps mirror division and one-pixel fallback on the physical pixel grid.
+	bool DrawThemePixels(CGContextRef Context, CGRect PixelRect, CGFloat BackingScale, const Theme::SolidStyle &Style);
+	bool DrawThemePixels(CGContextRef Context, CGRect PixelRect, CGFloat BackingScale, const Theme::GradientStyle &Style);
 }
 
 #endif
