@@ -220,3 +220,9 @@ origin/macos-portを追跡設定し、本家upstreamのpush禁止は維持した
 実装/検証: src/Platform/macOS/ThemeDraw.h/.cpp、tests/theme_drawing.cpp。
 資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
 Windowsコード・サブモジュール・CI設定の変更、新規依存・秘密情報・放送素材・有料サービス利用・正式Release公開はない。
+
+## Actionsの警告対応 (2026-12-01)
+ユーザー指摘により実行一覧と注釈を再確認。cea16221のmacOS Debug/Releaseは成功、Windowsは確認時点で実行中。79be10a2の2実行は次のpushでconcurrency設定によりキャンセルされており、テスト失敗ではない。
+成功ジョブの注釈は旧公式ActionsのNode.js 20非推奨警告とmacOS arm64ランナーの混雑通知だった。警告を失敗と混同しないが、非推奨設定は更新する。
+公式リリース・action.ymlを確認し、macOS/Windows両workflowのcheckoutをv7.0.1（3d3c42e5aac5ba805825da76410c181273ba90b1）、upload-artifactをv7.0.2（cf430e030ddbb5b0abf93d22962f4752f3646cd9）へSHA固定で更新した。どちらもNode 24を宣言し、使用中の入力が引き続き存在することを確認。checkoutの新しい制限は未使用のpull_request_target/workflow_runに関するもので、現行トリガーを変更する必要はない。
+権限・認証の非永続化・無料の公開標準ランナー限定・7日保存を維持。YAML構文/差分を検証した。アプリコード変更がないため再ビルドは行わず、実際のActions互換性は次の実行で検証する。混雑通知はGitHub側の待ち時間の案内で、コード修正対象ではない。
