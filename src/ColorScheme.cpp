@@ -26,6 +26,7 @@
 #include "Settings.h"
 #include "ThemeParsing.h"
 #include "ColorSchemeFallback.h"
+#include "ColorSchemeSettings.h"
 #include "ThemeManager.h"
 #include "resource.h"
 #include "Common/DebugDef.h"
@@ -229,48 +230,11 @@ bool CColorScheme::Load(CSettings &Settings)
 	ColorSchemeData::ApplyColorFallbacks(std::span(m_ColorList), m_LoadedFlags,
 		[](COLORREF A, COLORREF B) { return MixColor(A, B); });
 
-	for (int i = 0; i < NUM_GRADIENTS; i++) {
-		TCHAR szName[128];
-
-		StringFormat(szName, TEXT("{}Style"), m_GradientInfoList[i].pszText);
-		m_FillList[i].Type = Theme::FillType::Gradient;
-		if (Settings.Read(szName, szText, lengthof(szText))) {
-			if (const auto value = Theme::ParseFillType(std::wstring_view(szText), equals))
-				m_FillList[i].Type = *value;
-		}
-
-		StringFormat(szName, TEXT("{}Gradient"), m_GradientInfoList[i].pszText);
-		m_FillList[i].Gradient.Type = Theme::GradientType::Normal;
-		if (Settings.Read(szName, szText, lengthof(szText))) {
-			if (const auto value = Theme::ParseGradientType(std::wstring_view(szText), equals))
-				m_FillList[i].Gradient.Type = *value;
-		} else {
-			switch (i) {
-			case GRADIENT_TITLEBARICON:
-				m_FillList[i].Gradient.Type = m_FillList[GRADIENT_TITLEBARBACK].Gradient.Type;
-				break;
-			case GRADIENT_SIDEBARCHECKBACK:
-				m_FillList[i].Gradient.Type = m_FillList[GRADIENT_SIDEBARBACK].Gradient.Type;
-				break;
-			}
-		}
-
-		StringFormat(szName, TEXT("{}GradientDirection"), m_GradientInfoList[i].pszText);
-		m_FillList[i].Gradient.Direction = m_GradientInfoList[i].Direction;
-		if (Settings.Read(szName, szText, lengthof(szText))) {
-			if (const auto value = Theme::ParseGradientDirection(std::wstring_view(szText), equals))
-				m_FillList[i].Gradient.Direction = *value;
-		} else {
-			switch (i) {
-			case GRADIENT_TITLEBARICON:
-				m_FillList[i].Gradient.Direction = m_FillList[GRADIENT_TITLEBARBACK].Gradient.Direction;
-				break;
-			case GRADIENT_SIDEBARCHECKBACK:
-				m_FillList[i].Gradient.Direction = m_FillList[GRADIENT_SIDEBARBACK].Gradient.Direction;
-				break;
-			}
-		}
-	}
+	ColorSchemeData::LoadFillSettings(std::span(m_FillList), [&](const std::wstring &Name) -> std::optional<std::wstring_view> {
+		if (!Settings.Read(Name.c_str(), szText, lengthof(szText)))
+			return std::nullopt;
+		return std::wstring_view(szText);
+	}, equals);
 
 	ColorSchemeData::ApplyGradientInheritance(std::span(m_ColorList), m_LoadedFlags, std::span(m_FillList));
 

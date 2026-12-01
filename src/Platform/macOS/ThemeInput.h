@@ -5,6 +5,7 @@
 #include "IniInput.h"
 #include "../../SettingsParsing.h"
 #include "../../ThemeParsing.h"
+#include "../../ColorSchemeSettings.h"
 #include <span>
 
 namespace TVTest::MacOS
@@ -69,6 +70,32 @@ bool ReadColorSchemeStyles(const std::filesystem::path &Path,
 	emit(u"ColorScheme", Keys.GradientTypes, [](auto value) { return Theme::ParseGradientType(value); });
 	emit(u"ColorScheme", Keys.GradientDirections, [](auto value) { return Theme::ParseGradientDirection(value); });
 	emit(u"Style", Keys.BorderTypes, [](auto value) { return Theme::ParseBorderType(value); });
+	return true;
+}
+
+
+// Resolve all original fill settings, including defaults and absence-only
+// inheritance. Missing ColorScheme is an error, before outputs are modified.
+// This is not a full theme loader: color/border/base/name phases remain separate.
+// Synchronous I/O must be off the GUI thread; exceptions propagate without rollback.
+template<typename Fill>
+bool ReadColorSchemeFillSettings(const std::filesystem::path &Path,
+	std::span<Fill, ColorSchemeData::NUM_GRADIENTS> Fills, std::error_code &Error,
+	IniEncoding Encoding = IniEncoding::Windows932)
+{
+	std::u16string text;
+	if (!LoadIniText(Path, &text, Error, Encoding))
+		return false;
+	const auto section = std::u16string_view(u"ColorScheme");
+	if (!Ini::VisitSectionEntries(std::u16string_view(text), section, [](auto, auto) {})) {
+		Error = std::make_error_code(std::errc::invalid_argument);
+		return false;
+	}
+	ColorSchemeData::LoadFillSettings(Fills, [&](const std::wstring &Name) {
+		// Shared metadata keys/suffixes are ASCII, unlike their display labels.
+		const std::u16string key(Name.begin(), Name.end());
+		return Ini::FindFirstValue(std::u16string_view(text), section, std::u16string_view(key));
+	});
 	return true;
 }
 

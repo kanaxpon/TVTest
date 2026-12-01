@@ -426,3 +426,8 @@ ColorSchemeFallback.hへ、Gradientの色1→欠落色2とNormal設定、ColorMa
 開始HEAD bf8f2a4d。AGENTS/PLAN/STATUS/関連資料、履歴・ブランチ/サブモジュールと前回CIを確認。79cecbedのWindowsは成功済み、macOS 46647248784は実行前失敗（注釈はランナー未確保を確認する）。既存未追跡.DS_Store/docsは保持する。
 GradientMap/BorderMapの全行・順序を共有.incへ分離し、元ソースとの一致を機械照合。グラデーション継承は色1の読込状態だけを条件に2色/塗り全体をコピーする。枠線型の継承ではBorderLoadedを立てず、色コピーは型と独立してLoadedFlagsを更新する。最終Dark/Light補完は有効で異なるLight既定値を持つ未読込色だけに適用する。
 Windowsの実行位置・型・フラグを維持し、共有メタデータを使う。独立10/10成功。色2だけ明示済みの場合の上書き、連鎖/明示色1保護、枠線型と色の独立性、両Baseの既定値と無変更範囲を検証。自己レビュー後に保存し、欠落/不正値を区別する設定入力へ進む。
+
+## 継続作業18回目: 課題B 欠落/不正値を区別するFill設定読込
+ColorSchemeSettings.hのLoadFillSettingsへ本家の既定値設定と欠落時だけの継承を共有化。Windowsは元のCSettings/127文字バッファ/lstrcmpiを渡し、Style/Typeを別名化しない。macOS ReadColorSchemeFillSettingsはColorScheme節を確認してから同じ処理を使い、欠落節/ファイル失敗時は出力不変。カラー等の無関係な値はリセットしない。
+初回統合テストはTitleBarIconのキーを誤って指定して失敗。本家メタデータの正しいTitleBarIconBackGradientへテストを修正し、不正値でNormalへ戻る3文字型の検証も追加。独立11/11、Debug/Release/ASan+UBSanのビルドとCTest各19/19成功。後半補完/設定/ファイルの静的解析は各0件。21本家テーマの設定読込、最初の節/キー、継承/空/不正/再読込、欠落節と失敗時保持を検証した。
+自己レビュー後に保存し、名前/Base入力へ進む。ファイル読込全体とGUI反映・保存は未完成と区別する。

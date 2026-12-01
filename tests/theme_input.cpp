@@ -114,6 +114,31 @@ bool FileColorFallbacks()
 		"File -> explicit colors -> ordered copy/mix fallback differs");
 }
 
+bool ResolvedFillInputs()
+{
+	namespace D = TVTest::ColorSchemeData;
+	namespace T = TVTest::Theme;
+	Fixture file;
+	std::array<T::FillStyle, D::NUM_GRADIENTS> fills;
+	file.Write("[ColorScheme]\nTitleBarBackGradient=glossy\nTitleBarBackGradientDirection=horizontal\nTitleBarIconBackGradient= bad\n[ColorScheme]\nTitleBarIconBackGradient=interlaced\n");
+	std::error_code error;
+	bool ok = Check(Mac::ReadColorSchemeFillSettings(file.Path, std::span(fills), error) && !error
+		&& fills[D::GRADIENT_TITLEBARBACK].Gradient.Type == T::GradientType::Glossy
+		&& fills[D::GRADIENT_TITLEBARICON].Gradient.Type == T::GradientType::Normal
+		&& fills[D::GRADIENT_TITLEBARICON].Gradient.Direction == T::GradientDirection::Horz,
+		"File -> resolved defaults/absence vs invalid/first-section differs");
+	const auto saved = fills;
+	ok &= Check(!Mac::ReadColorSchemeFillSettings(file.Directory / "missing", std::span(fills), error) && error && fills == saved,
+		"Failed resolved read changed fills");
+	file.Write("[Style]\nx=solid\n");
+	ok &= Check(!Mac::ReadColorSchemeFillSettings(file.Path, std::span(fills), error)
+		&& error == std::errc::invalid_argument && fills == saved, "Missing ColorScheme changed fills");
+	file.Write("[ColorScheme]\n");
+	ok &= Check(Mac::ReadColorSchemeFillSettings(file.Path, std::span(fills), error) && !error
+		&& fills[D::GRADIENT_TITLEBARBACK].Gradient.Type == T::GradientType::Normal, "Empty section did not reset original settings defaults");
+	return ok;
+}
+
 bool UpstreamThemes(const std::filesystem::path &directory)
 {
 	bool ok = true;
@@ -129,6 +154,8 @@ bool UpstreamThemes(const std::filesystem::path &directory)
 			if (entry.path().filename() == "Classic.httheme")
 				ok &= Check(color == Color(0xdd, 0xdd, 0xdd), "Original Classic color changed");
 		}, error) && calls == 1, "Original theme StatusBack input failed");
+		std::array<TVTest::Theme::FillStyle, TVTest::ColorSchemeData::NUM_GRADIENTS> fills;
+		ok &= Check(Mac::ReadColorSchemeFillSettings(entry.path(), std::span(fills), error), "Original theme resolved settings input failed");
 		++count;
 	}
 	return Check(count == 21, "Expected 21 fixed upstream themes") && ok;
@@ -188,7 +215,7 @@ int main(int argc, char **argv)
 {
 	try {
 		if (argc != 2) return 2;
-		bool ok = InputRules(); ok &= StyleInputs(); ok &= FileColorFallbacks(); ok &= UpstreamThemes(argv[1]); ok &= FileToPixels(argv[1]);
+		bool ok = InputRules(); ok &= StyleInputs(); ok &= FileColorFallbacks(); ok &= ResolvedFillInputs(); ok &= UpstreamThemes(argv[1]); ok &= FileToPixels(argv[1]);
 		return ok ? 0 : 1;
 	} catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }
