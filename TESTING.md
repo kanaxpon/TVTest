@@ -12,6 +12,8 @@
 | tvtest-tsinspect | 合成null TS、空/端数/破損/欠落ファイル、引数なし、空白と日本語のファイル名、ディレクトリ読込エラー、終了値 |
 | tvtest-theme-drawing (macOSのみ) | CoreGraphicsの1x/2x描画、4方向、鏡像の奇数幅、1論理ピクセルfallback、単色Alphaの旧挙動、clip/CTM/塗り色の保存、不正矩形/未対応スタイルの拒否、元の回転処理 |
 | tvtest-style-scaling | 本家のstatus-bar寸法を使う96/144/192 DPIのgolden値、pt/dp/px、正負の半整数丸め、int限界・オーバーフロー・無効DPI/単位 |
+| tvtest-color-scheme-data | 本家234/56/55件、キー/色参照/既定値/日本語名/packed順序、Windows RGB照合 |
+| tvtest-color-scheme-fallback | 欠落色2とNormal、明示先優先・連鎖コピー・混色・LoadedFlags・再適用、欠落源の無変更 |
 | tvtest-theme-parsing | 3文字型で塗り/Gradient/4方向/枠線の全列挙値、非trim・不正トークン・比較関数注入 |
 | tvtest-theme-input (macOSのみ) | 本家21テーマのStatusBack、最初の節/キー・引用符・7文字・部分hex・不正/欠落・読込失敗時無通知、Classic色から1x/2xの物理ピクセル描画 |
 | tvtest-settings-parsing | 3文字型のSettings bool・色、最初の節/キー・引用符・非trim・重複・部分hex/NUL |
@@ -103,3 +105,6 @@ Debug/Release/ASan+UBSanの全体CTest各14/14、独立構成7/7成功。Setting
 
 
 継続作業16回目: Debug/Release/ASan+UBSanの全体CTest各16/16、独立8/8成功。theme-parsing/theme-inputの静的解析は各diagnostics 0。型付き設定入力は最初の節/キー・不正な先頭重複・引用符・非trim・Style/Type非別名化・Style/Styles分離・欠落/読込失敗時の値保持を検証。色と読み込んだ塗り/Gradient/方向/枠線から背景を描き、1x/2xの同じ物理矩形・内側矩形と枠/内部色を検証する。Windowsの本家補完分岐はソースレビューし、全体ビルド/本家テストはCI結果をSTATUSへ記録する。
+
+
+継続作業17回目: ローカルDebug/Release/ASan+UBSanビルドとCTest各18/18成功。独立10/10成功。Windowsの独立メタデータ2ターゲットはMSVC /utf-8指定とし、本家アプリの既存/source-charset:utf-8は維持する。日本語表示名はUnicodeエスケープの期待値と照合する。メタデータ/補完/ファイル統合の静的解析3対象はdiagnostics 0。初回の混色テストは単純平均の期待値で失敗し、本家128:127の切捨て結果へ修正して成功。全体の補完順とGDI/GUI実画像は未検証。

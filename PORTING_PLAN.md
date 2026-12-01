@@ -157,3 +157,9 @@ ReadColorSchemeStylesは一回のファイル読込から、ColorSchemeStyleKeys
 色入力と同じ借用/例外/失敗時無通知契約とし、GUIスレッドで同期I/Oを呼ばない。読込{}Styleと保存{}Typeの違い、StyleとStyles節の違いを勝手に統一しない。既定値/継承/不足色補完・名前/Base・保存・GUIへの反映はmacOS未実装。
 
 次の補完移植で保つ順序: 明示色読込/LoadedFlagsリセット→色1から色2の補完とNormal設定→ColorMap→MixMap→塗り/Gradient/方向（欠落時継承）→GradientMap→枠線既定値/明示読込→BorderMap→Dark/Lightの未読込色補完。BorderMapの型継承ではBorderLoadedを立てず、色コピーではLoadedFlagsを立てる。Load冒頭に独自のSetDefaultを追加しない。ColorInfoの色/名前、GradientInfoの方向/2色、BorderInfoの型/色の本家メタデータを先に共有化する必要がある。今回は表や補完処理を変更していない。
+
+
+## テーマメタデータと初期補完（継続作業17回目）
+ColorSchemeData.hと共有.incへ本家の234色・56Gradient・55枠線の番号/名前/既定値/色参照とカスタム既定枠線を分離した。WindowsのCColorSchemeは元の公開匿名enumとCOLORREF型を保ち、同じ行を再利用する。共有.incは宣言内の断片で、複数のclass/namespace/配列で使うためガードを付けない。元データとの全行・順序一致を機械照合した。色の表はpacked COLORREF（0x00BBGGRR）と未指定Light色の0xffffffffを保ち、画素を扱う際は既存ThemeColorへ接続する。
+ColorSchemeFallback.hは本家の初期補完を共有する。ApplyGradientColorFallbacksで色1→欠落色2とNormal設定、その後ApplyColorFallbacksでColorMap→MixMapを適用する。明示値を上書きせず、設定したLoadedFlagsは後続行で利用する。Windowsは既存配列/bitsetと元のMixColorを使い、macOSは同じ処理へThemeColorを渡せる。混色は128:127・255除算切捨てを維持する。入力状態のリセットは行わない。
+後半のGradientMap/BorderMapとDark/Light補完・名前/Base・ファイルローダー全体・保存・GUI反映は未実装。これらを省いた入力/初期補完を完全なテーマ読込と呼ばない。

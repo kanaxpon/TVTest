@@ -31,6 +31,8 @@ RAII、所有権の明確化、型安全性、const、境界検証を徹底す�
 - `src/StyleLayout.h`: サイズは幅/高さを両方検索し、余白は共通値→左/上/右/下の順で上書きする。欠落時の値と単位を保持する。
 - `src/StyleParsing.h`: Windows/Mac共通の数値トークン解釈。ASCII/wideで符号・10進数・単位なし/px/pt/dpを一致させる。空白除去は呼び出し元の責務。int範囲外は拒否する。INI全体の読込完了と混同しない。
 - `src/StyleValue.h`, `src/StyleScaling.h`: 共有Style型と物理ピクセル変換。dpを一般的な1/96インチのDIPへ変更しない。Style変換後はDrawThemePixelsへ渡し、backing倍率を二重適用しない。
+- `src/ColorSchemeData.h`, `src/ColorScheme*.inc`: 本家234色/56Gradient/55枠線の番号・メタデータ。共有.incはclass/namespace両方で再利用するためガードを付けない。公開匿名enum、行順・日本語名、packed COLORREFと未指定Light色を維持する。
+- `src/ColorSchemeFallback.h`: 色1→欠落色2/Normal、ColorMap→MixMapの順とフラグ更新を維持する。明示先は上書きせず、リセットや後段補完を勝手に追加しない。
 - `src/ThemeParsing.h`: 本家の塗り/Gradient/方向/枠線の名前表と非trim解析。Windowsはlstrcmpiと保存語を維持する。欠落と不正値の補完分岐は解析外で保持する。
 - `src/Platform/macOS/ThemeInput.h`: 指定した色/型付き設定キーを読み、既定値/不足色補完は新設しない。枠線はStyle節、他はColorScheme節。Style/Type/Stylesを別名化しない。最初の節/キーと引用符規則を維持し、保持するcallback引数はコピーする。テーマ全体の移植完了と混同しない。
 - `src/Platform/macOS/IniInput.h/.cpp`: 読込専用INI入力。1MiB上限と短いファイル規則、既定CP932/明示UTF-8/UTF-16LE BOMを区別する。特殊ファイルを拒否し、失敗時は出力不変。同期APIをGUI作業中に呼ばない。
