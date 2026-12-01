@@ -370,3 +370,7 @@ CI中間確認: df5efcf0のmacOS Debug/Releaseはビルド・CTest各15/15・静
 
 15回目終了確認: 実装df5efcf0はmacOS Debug/Release、Windows本家基準/移植の全4ジョブ成功。WindowsはLibISDB・TVTest x64 Release全体ビルドと本家7ケース/85 assertions、独立7/7成功。ログはbuild/ci-theme-input-windows.logへ保存。macOSもCTest各15/15と静的解析成功。既知のLibISDB警告は維持し、新規コードの問題を示す警告/解析指摘は検出していない。
 今回の色入力2課題は完了し、次の塗り/方向/枠線と補完処理のソース調査まで進めた。次回はPLAN末尾の読込/保存キーと補完順序の注意点から再開し、既存CColorSchemeの責務を保って共有化する。CoreText/AppKit主窓・操作・保存・Windows実画像比較・視聴GUIは未実装/未検証のまま。資料のみの最終コミットは[skip ci]で保存する。
+
+## 継続作業16回目: 課題A テーマの名前/解析共有
+開始HEAD 0e1e1690。AGENTS/PLAN/STATUS/関連資料と直近コミット、ブランチ/サブモジュール、前回df5efcf0の両OS全CI成功を確認。既存未追跡.DS_Store/docsは保持する。
+ThemeParsing.hへ本家の塗り/Gradient/方向/枠線の名前表と解析を共有化し、Windows CColorSchemeの読込/保存も同じ表を利用する。lstrcmpi、固定バッファ、キー、不在/不正値の分岐、初期値・補完マップ・LoadedFlagsの順序を維持する。非trimと3文字型、全列挙値・不正トークン・比較関数の注入を独立8/8で検証。WindowsプロジェクトXMLと差分をレビュー済み。次はmacOSの型付き入力へ接続する。

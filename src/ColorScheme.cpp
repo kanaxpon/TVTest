@@ -24,6 +24,7 @@
 #include "AppMain.h"
 #include "ColorScheme.h"
 #include "Settings.h"
+#include "ThemeParsing.h"
 #include "ThemeManager.h"
 #include "resource.h"
 #include "Common/DebugDef.h"
@@ -34,33 +35,6 @@ namespace TVTest
 
 namespace
 {
-
-static const LPCTSTR GradientDirectionList[] = {
-	TEXT("horizontal"),
-	TEXT("vertical"),
-	TEXT("horizontal-mirror"),
-	TEXT("vertical-mirror"),
-};
-
-static const LPCTSTR GradientTypeNameList[] = {
-	TEXT("normal"),
-	TEXT("glossy"),
-	TEXT("interlaced"),
-};
-
-static const LPCTSTR FillTypeNameList[] = {
-	TEXT("none"),
-	TEXT("solid"),
-	TEXT("gradient"),
-};
-
-static const LPCTSTR BorderTypeNameList[] = {
-	TEXT("none"),
-	TEXT("solid"),
-	TEXT("sunken"),
-	TEXT("raised"),
-};
-
 
 constexpr COLORREF HEXRGB(DWORD hex) { return RGB(hex >> 16, (hex >> 8) & 0xFF, hex & 0xFF); }
 
@@ -627,6 +601,10 @@ void CColorScheme::SetName(LPCTSTR pszName)
 
 bool CColorScheme::Load(CSettings &Settings)
 {
+	const auto equals = [](std::wstring_view A, std::wstring_view B) {
+		// Settings buffer and shared token literals are NUL terminated.
+		return ::lstrcmpi(A.data(), B.data()) == 0;
+	};
 	TCHAR szText[MAX_COLORSCHEME_NAME];
 
 	if (!Settings.SetSection(TEXT("ColorScheme")))
@@ -756,23 +734,15 @@ bool CColorScheme::Load(CSettings &Settings)
 		StringFormat(szName, TEXT("{}Style"), m_GradientInfoList[i].pszText);
 		m_FillList[i].Type = Theme::FillType::Gradient;
 		if (Settings.Read(szName, szText, lengthof(szText))) {
-			for (int j = 0; j < lengthof(FillTypeNameList); j++) {
-				if (::lstrcmpi(szText, FillTypeNameList[j]) == 0) {
-					m_FillList[i].Type = static_cast<Theme::FillType>(j);
-					break;
-				}
-			}
+			if (const auto value = Theme::ParseFillType(std::wstring_view(szText), equals))
+				m_FillList[i].Type = *value;
 		}
 
 		StringFormat(szName, TEXT("{}Gradient"), m_GradientInfoList[i].pszText);
 		m_FillList[i].Gradient.Type = Theme::GradientType::Normal;
 		if (Settings.Read(szName, szText, lengthof(szText))) {
-			for (int j = 0; j < lengthof(GradientTypeNameList); j++) {
-				if (::lstrcmpi(szText, GradientTypeNameList[j]) == 0) {
-					m_FillList[i].Gradient.Type = static_cast<Theme::GradientType>(j);
-					break;
-				}
-			}
+			if (const auto value = Theme::ParseGradientType(std::wstring_view(szText), equals))
+				m_FillList[i].Gradient.Type = *value;
 		} else {
 			switch (i) {
 			case GRADIENT_TITLEBARICON:
@@ -787,12 +757,8 @@ bool CColorScheme::Load(CSettings &Settings)
 		StringFormat(szName, TEXT("{}GradientDirection"), m_GradientInfoList[i].pszText);
 		m_FillList[i].Gradient.Direction = m_GradientInfoList[i].Direction;
 		if (Settings.Read(szName, szText, lengthof(szText))) {
-			for (int j = 0; j < lengthof(GradientDirectionList); j++) {
-				if (::lstrcmpi(szText, GradientDirectionList[j]) == 0) {
-					m_FillList[i].Gradient.Direction = static_cast<Theme::GradientDirection>(j);
-					break;
-				}
-			}
+			if (const auto value = Theme::ParseGradientDirection(std::wstring_view(szText), equals))
+				m_FillList[i].Gradient.Direction = *value;
 		} else {
 			switch (i) {
 			case GRADIENT_TITLEBARICON:
@@ -853,15 +819,10 @@ bool CColorScheme::Load(CSettings &Settings)
 	if (Settings.SetSection(TEXT("Style"))) {
 		for (int i = 0; i < NUM_BORDERS; i++) {
 			if (Settings.Read(m_BorderInfoList[i].pszText, szText, lengthof(szText))) {
-				bool fLoaded = false;
-				for (int j = 0; j < lengthof(BorderTypeNameList); j++) {
-					if (::lstrcmpi(szText, BorderTypeNameList[j]) == 0) {
-						m_BorderList[i] = static_cast<Theme::BorderType>(j);
-						fLoaded = true;
-						break;
-					}
+				if (const auto value = Theme::ParseBorderType(std::wstring_view(szText), equals)) {
+					m_BorderList[i] = *value;
+					BorderLoaded[i] = true;
 				}
-				BorderLoaded[i] = fLoaded;
 			}
 		}
 	}
@@ -955,17 +916,17 @@ bool CColorScheme::Save(CSettings &Settings, SaveFlag Flags) const
 			TCHAR szName[128];
 
 			StringFormat(szName, TEXT("{}Type"), m_GradientInfoList[i].pszText);
-			Settings.Write(szName, FillTypeNameList[static_cast<int>(m_FillList[i].Type)]);
+			Settings.Write(szName, Theme::FillTypeNames[static_cast<int>(m_FillList[i].Type)]);
 			StringFormat(szName, TEXT("{}Gradient"), m_GradientInfoList[i].pszText);
-			Settings.Write(szName, GradientTypeNameList[static_cast<int>(m_FillList[i].Gradient.Type)]);
+			Settings.Write(szName, Theme::GradientTypeNames[static_cast<int>(m_FillList[i].Gradient.Type)]);
 			StringFormat(szName, TEXT("{}GradientDirection"), m_GradientInfoList[i].pszText);
-			Settings.Write(szName, GradientDirectionList[static_cast<int>(m_FillList[i].Gradient.Direction)]);
+			Settings.Write(szName, Theme::GradientDirectionNames[static_cast<int>(m_FillList[i].Gradient.Direction)]);
 		}
 	}
 
 	if (Settings.SetSection(TEXT("Style"))) {
 		for (int i = 0; i < NUM_BORDERS; i++)
-			Settings.Write(m_BorderInfoList[i].pszText, BorderTypeNameList[static_cast<int>(m_BorderList[i])]);
+			Settings.Write(m_BorderInfoList[i].pszText, Theme::BorderTypeNames[static_cast<int>(m_BorderList[i])]);
 	}
 
 	return true;

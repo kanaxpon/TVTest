@@ -668,6 +668,9 @@
     <ClInclude Include="ThemeBorder.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ThemeParsing.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="ThemeStyle.h">
       <Filter>Header Files</Filter>
     </ClInclude>
