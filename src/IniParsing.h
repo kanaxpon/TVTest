@@ -27,6 +27,23 @@
 
 namespace TVTest::Ini
 {
+// Case comparison for known ASCII INI names/tokens. No Unicode folding.
+struct AsciiCaseEqual
+{
+	template<typename CharT>
+	bool operator()(std::basic_string_view<CharT> A, std::basic_string_view<CharT> B) const
+	{
+		if (A.size() != B.size())
+			return false;
+		const auto lower = [](CharT c) { return c >= CharT('A') && c <= CharT('Z') ? CharT(c + ('a' - 'A')) : c; };
+		for (std::size_t i = 0; i < A.size(); ++i) {
+			if (lower(A[i]) != lower(B[i]))
+				return false;
+		}
+		return true;
+	}
+};
+
 // Text rules extracted from CIniFile::Parse / CEntry. Views borrow input;
 // callers retain ordering, duplicate entries, comments and unnamed lines.
 template<typename CharT>
@@ -83,6 +100,44 @@ void VisitLines(std::basic_string_view<CharT> Text, Visitor Visit)
 			++pos;
 	}
 }
+// First matching section, preserving duplicate keys in input order.
+template<typename CharT, typename Visitor, typename Equal = AsciiCaseEqual>
+bool VisitSectionEntries(std::basic_string_view<CharT> Text, std::basic_string_view<CharT> Section,
+	Visitor &&Visit, Equal Equals = {})
+{
+	if (Section.empty())
+		return false;
+	bool found = false, active = false;
+	VisitLines(Text, [&](std::basic_string_view<CharT> line) {
+		if (const auto name = GetSectionName(line)) {
+			active = !found && Equals(*name, Section);
+			found = found || active;
+		} else if (active) {
+			const auto entry = SplitEntry(line);
+			if (!entry.first.empty())
+				Visit(entry.first, entry.second);
+		}
+	});
+	return found;
+}
+
+// CIniFile::GetValue selects the FIRST key and removes exact outer quotes.
+// Unlike Style tokens, it does not trim the value. Views borrow Text.
+template<typename CharT, typename Equal = AsciiCaseEqual>
+std::optional<std::basic_string_view<CharT>> FindFirstValue(std::basic_string_view<CharT> Text,
+	std::basic_string_view<CharT> Section, std::basic_string_view<CharT> Key, Equal Equals = {})
+{
+	std::optional<std::basic_string_view<CharT>> result;
+	VisitSectionEntries(Text, Section, [&](auto name, auto value) {
+		if (!result && Equals(name, Key)) {
+			if (value.size() >= 2 && value.front() == CharT('"') && value.back() == CharT('"'))
+				value = value.substr(1, value.size() - 2);
+			result = value;
+		}
+	}, Equals);
+	return result;
+}
+
 }
 
 #endif

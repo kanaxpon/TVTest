@@ -83,6 +83,32 @@ bool Inputs(const std::filesystem::path &root, const char *upstream)
 				loadedPadding = TVTest::Style::ToPhysicalPixels(value, 192).value_or(-1);
 		}
 	}, error) && applied == 1 && loadedPadding == 8, "Read Style file -> typed setter/DPI failed");
+	Write(path, UTF16(u"[Styles]\npadding=4\nflag=TRUE\n[Settings]\nDPI=\"144\"\nDPI=192\nScaleFont=YES\nUseDarkMenu= true\nUseDarkMenu=no\nDarkDialog=\"NO\"\n[Settings]\nHandleDPIChanged=false\n"));
+	int configuredDPI = 96, configurationPadding = 0;
+	bool scale = false, dark = true, handle = true, useDark = true, styleFlag = true;
+	ok &= Check(Mac::ReadStyleConfiguration(path, [&](std::u16string_view name, const auto &value) {
+		if constexpr (std::is_same_v<std::decay_t<decltype(value)>, int>) {
+			if (name == u"DPI") configuredDPI = value;
+		} else {
+			if (name == u"ScaleFont") scale = value;
+			if (name == u"DarkDialog") dark = value;
+			if (name == u"UseDarkMenu") useDark = value;
+			if (name == u"HandleDPIChanged") handle = value;
+		}
+	}, [&](std::u16string_view name, const auto &value) {
+		if constexpr (std::is_same_v<std::decay_t<decltype(value)>, TVTest::Style::IntValue>) {
+			if (name == u"padding") configurationPadding = TVTest::Style::ToPhysicalPixels(value, configuredDPI).value_or(-1);
+		} else if constexpr (std::is_same_v<std::decay_t<decltype(value)>, bool>) {
+			if (name == u"flag") styleFlag = value;
+		}
+	}, error) && configuredDPI == 144 && configurationPadding == 6 && scale && !dark && handle && useDark && !styleFlag,
+		"Settings-first/first-key/bool/Style/DPI configuration pipeline differs");
+	for (const auto value : {u"0", u"-1", u"2147483648", u"192px", u"bad"}) {
+		const auto invalidDPI = std::u16string(u"[Settings]\nDPI=") + value + u"\nDPI=192\n";
+		int updates = 0;
+		Mac::ApplyStyleSettings(std::u16string_view(invalidDPI), [&](auto, const auto &) { ++updates; });
+		ok &= Check(updates == 0, "Invalid first DPI fell through to a duplicate");
+	}
 	const std::string cp932 = "[Styles]\nname=\x93\xfa\x96\x7b\x8c\xea\nextra=\x81\x60\x87\x40\xfa\x40\\\n";
 	Write(path, cp932);
 	ok &= Check(Mac::LoadIniText(path, &text, error) && text == u"[Styles]\nname=日本語\nextra=\uff5e\u2460\u2170\\\n", "Windows CP932/vendor character mapping differs");

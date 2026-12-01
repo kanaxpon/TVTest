@@ -21,6 +21,7 @@
 #include "stdafx.h"
 #include "TVTest.h"
 #include "Settings.h"
+#include "SettingsParsing.h"
 #include <utility>
 #include "Common/DebugDef.h"
 
@@ -232,16 +233,18 @@ bool CSettings::Write(LPCTSTR pszValueName, const String &Value)
 
 bool CSettings::Read(LPCTSTR pszValueName, bool *pfData)
 {
+	if (pfData == nullptr)
+		return false;
 	TCHAR szData[8];
-
 	if (!Read(pszValueName, szData, lengthof(szData)))
 		return false;
-	if (lstrcmpi(szData, TEXT("yes")) == 0 || lstrcmpi(szData, TEXT("true")) == 0)
-		*pfData = true;
-	else if (lstrcmpi(szData, TEXT("no")) == 0 || lstrcmpi(szData, TEXT("false")) == 0)
-		*pfData = false;
-	else
+	const auto value = SettingsParsing::ParseBool(std::wstring_view(szData), [](auto A, auto B) {
+		// Buffer and static token arrays are NUL terminated; retain lstrcmpi.
+		return ::lstrcmpi(A.data(), B.data()) == 0;
+	});
+	if (!value)
 		return false;
+	*pfData = *value;
 	return true;
 }
 

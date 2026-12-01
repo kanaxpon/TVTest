@@ -27,22 +27,7 @@
 
 namespace TVTest::Style
 {
-// Known Style tokens are ASCII. Windows can supply its existing comparer.
-struct AsciiCaseEqual
-{
-	template<typename CharT>
-	bool operator()(std::basic_string_view<CharT> A, std::basic_string_view<CharT> B) const
-	{
-		if (A.size() != B.size())
-			return false;
-		const auto lower = [](CharT c) { return c >= CharT('A') && c <= CharT('Z') ? CharT(c + ('a' - 'A')) : c; };
-		for (std::size_t i = 0; i < A.size(); ++i) {
-			if (lower(A[i]) != lower(B[i]))
-				return false;
-		}
-		return true;
-	}
-};
+using AsciiCaseEqual = Ini::AsciiCaseEqual;
 
 // Value dispatch extracted from CStyleManager::Load. Set receives IntValue,
 // bool or an owning string. Invalid/empty tokens do not call Set.
@@ -79,18 +64,9 @@ template<typename CharT, typename Setter, typename Equal = AsciiCaseEqual>
 void VisitEntries(std::basic_string_view<CharT> Text, Setter &&Set, Equal Equals = {})
 {
 	static constexpr CharT Styles[] = {'S', 't', 'y', 'l', 'e', 's', 0};
-	bool found = false, active = false;
-	Ini::VisitLines(Text, [&](std::basic_string_view<CharT> line) {
-		if (const auto section = Ini::GetSectionName(line)) {
-			active = !found && Equals(*section, std::basic_string_view<CharT>(Styles));
-			found = found || active;
-		} else if (active) {
-			const auto entry = Ini::SplitEntry(line);
-			if (!entry.first.empty()) {
-				ApplyValue(entry.second, [&](const auto &value) { Set(entry.first, value); }, Equals);
-			}
-		}
-	});
+	Ini::VisitSectionEntries(Text, std::basic_string_view<CharT>(Styles), [&](auto name, auto text) {
+		ApplyValue(text, [&](const auto &value) { Set(name, value); }, Equals);
+	}, Equals);
 }
 }
 

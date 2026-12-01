@@ -765,6 +765,7 @@
     <ClInclude Include="resource.h" />
     <ClInclude Include="RichEditUtil.h" />
     <ClInclude Include="Settings.h" />
+    <ClInclude Include="SettingsParsing.h" />
     <ClInclude Include="SideBar.h" />
     <ClInclude Include="SideBarOptions.h" />
     <ClInclude Include="StatusItems.h" />

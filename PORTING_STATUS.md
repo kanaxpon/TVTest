@@ -1,6 +1,6 @@
 # 移植状況 / Porting status
 
-更新: 2026-12-01（継続作業13回目）。Phase 0/1とPhase 2の型付きStyle項目読込境界。
+更新: 2026-12-01（継続作業14回目・複数課題を継続）。Phase 0/1とPhase 2の設定・レイアウト境界。
 **完成した視聴アプリではない。TVTest.appと配布ZIPは未生成。**
 
 ## リポジトリ
@@ -321,3 +321,8 @@ macOS接続/検証: src/Platform/macOS/StyleInput.h、tests/style_entries.cpp、
 描画・ファイルデコード・WindowsのSettings節と既存Set/Getは変更していない。
 
 今回の解析結果はbuild/style-entries.plistとbuild/style-input.plist、成功CIのログはbuild/ci-style-entries-windows.logとbuild/ci-style-entries-macos-debug.logへ保存し、コミットしない。最終記録はMarkdown資料だけと照合して[skip ci]で保存し、待機中のmacOS Release実行は継続する。
+
+## 継続作業14回目: 課題A Settings読込
+開始HEADは6762970b。AGENTS/PLAN/STATUS、既存コード/直近履歴とCIを確認し、35758427のmacOS Release待機が解消して両OS全ジョブ成功したことを確認。既存の未追跡.DS_Store/docsと固定サブモジュールは保持する。
+INIの最初の節/キー取得と引用符規則を共有化し、CSettingsのbool解釈をSettingsParsing.hへ共有化。Windowsは元の比較・固定バッファを維持する。macOSのReadStyleConfigurationは一回のファイル入力からSettingsのDPI/4フラグを先に、Styles項目を後にsetterへ渡す。既定値を新設せず、欠落/無効値では呼出し側の値を保つ。DPIは15文字までの厳密な正整数とし、WindowsのStrToIntによる不正値の部分解釈は模倣しない。
+独立テスト6/6とmacOSファイル統合テスト成功。boolのyes/noと大小文字、値の非trim、最初の空/不正キーでの後続重複無視、引用符、Settings先行のDPI変換を検証。自己レビュー後に課題Aを保存し、課題Bのサイズ/余白取得へ継続する。全体3構成/CIの結果と変更ファイル一覧はセッション終了時に追記する。
