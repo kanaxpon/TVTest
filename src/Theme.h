@@ -26,6 +26,7 @@
 #include "Style.h"
 #include "ThemeGradient.h"
 #include "ThemeBorder.h"
+#include "ThemeStyle.h"
 
 
 namespace TVTest
@@ -37,60 +38,6 @@ namespace TVTest
 		typedef DrawUtil::CMonoColorBitmap ThemeBitmap;
 		typedef DrawUtil::CMonoColorIconList IconList;
 
-		enum class FillType {
-			None,
-			Solid,
-			Gradient,
-		};
-
-		struct FillStyle
-		{
-			FillType Type = FillType::None;
-			SolidStyle Solid;
-			GradientStyle Gradient;
-
-			FillStyle() = default;
-			FillStyle(const SolidStyle &solid) : Type(FillType::Solid), Solid(solid) {}
-			FillStyle(const GradientStyle &gradient) : Type(FillType::Gradient), Gradient(gradient) {}
-
-			bool operator==(const FillStyle &Op) const noexcept = default;
-
-			ThemeColor GetSolidColor() const;
-		};
-
-		struct BackgroundStyle
-		{
-			FillStyle Fill;
-			BorderStyle Border;
-
-			BackgroundStyle() = default;
-			BackgroundStyle(const FillStyle &fill, const BorderStyle &border) : Fill(fill), Border(border) {}
-			BackgroundStyle(const FillStyle &fill) : Fill(fill) {}
-
-			bool operator==(const BackgroundStyle &Op) const noexcept = default;
-		};
-
-		struct ForegroundStyle
-		{
-			FillStyle Fill;
-
-			ForegroundStyle() = default;
-			ForegroundStyle(const FillStyle &fill) : Fill(fill) {}
-
-			bool operator==(const ForegroundStyle &Op) const noexcept = default;
-		};
-
-		struct Style
-		{
-			BackgroundStyle Back;
-			ForegroundStyle Fore;
-
-			Style() = default;
-			Style(const BackgroundStyle &back, const ForegroundStyle &fore) : Back(back), Fore(fore) {}
-
-			bool operator==(const Style &Op) const noexcept = default;
-		};
-
 		bool Draw(HDC hdc, const RECT &Rect, const SolidStyle &Style);
 		bool Draw(HDC hdc, const RECT &Rect, const GradientStyle &Style);
 		bool Draw(HDC hdc, const RECT &Rect, const FillStyle &Style);
@@ -98,7 +45,6 @@ namespace TVTest
 		bool Draw(HDC hdc, const RECT &Rect, const ForegroundStyle &Style, LPCTSTR pszText, UINT Flags);
 		bool Draw(HDC hdc, const RECT &Rect, const BorderStyle &Style);
 		bool Draw(HDC hdc, RECT *pRect, const BorderStyle &Style);
-		FillStyle MixStyle(const FillStyle &Style1, const FillStyle &Style2, BYTE Ratio = 128);
 		bool AddBorderRect(const BorderStyle &Style, RECT *pRect);
 		bool SubtractBorderRect(const BorderStyle &Style, RECT *pRect);
 		bool GetBorderWidths(const BorderStyle &Style, RECT *pRect);

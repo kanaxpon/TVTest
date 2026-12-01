@@ -38,22 +38,6 @@ namespace Theme
 
 
 
-ThemeColor FillStyle::GetSolidColor() const
-{
-	switch (Type) {
-	case FillType::Solid:
-		return Solid.Color;
-
-	case FillType::Gradient:
-		return MixColor(Gradient.Color1, Gradient.Color2);
-	}
-
-	return ThemeColor();
-}
-
-
-
-
 bool Draw(HDC hdc, const RECT &Rect, const SolidStyle &Style)
 {
 	if (hdc == nullptr)
@@ -264,49 +248,6 @@ bool Draw(HDC hdc, RECT *pRect, const BorderStyle &Style)
 	SubtractBorderRect(Style, pRect);
 
 	return true;
-}
-
-
-FillStyle MixStyle(const FillStyle &Style1, const FillStyle &Style2, BYTE Ratio)
-{
-	if (Ratio == 0 || Style1.Type == FillType::None)
-		return Style2;
-	if (Ratio == 255 || Style2.Type == FillType::None)
-		return Style1;
-
-	if (Style1.Type == Style2.Type) {
-		switch (Style1.Type) {
-		case FillType::Solid:
-			return FillStyle(SolidStyle(MixColor(Style1.Solid.Color, Style2.Solid.Color, Ratio)));
-
-		case FillType::Gradient:
-			if (Style1.Gradient.Type == Style2.Gradient.Type
-					&& Style1.Gradient.Direction == Style2.Gradient.Direction) {
-				return FillStyle(
-					GradientStyle(
-						Style1.Gradient.Type,
-						Style1.Gradient.Direction,
-						MixColor(Style1.Gradient.Color1, Style2.Gradient.Color1, Ratio),
-						MixColor(Style1.Gradient.Color2, Style2.Gradient.Color2, Ratio)));
-			}
-			break;
-		}
-	}
-
-	if (Style1.Type == FillType::Gradient && Style2.Type == FillType::Solid) {
-		FillStyle Style(Style1);
-		Style.Gradient.Color1 = MixColor(Style1.Gradient.Color1, Style2.Solid.Color, Ratio);
-		Style.Gradient.Color2 = MixColor(Style1.Gradient.Color2, Style2.Solid.Color, Ratio);
-		return Style;
-	}
-	if (Style1.Type == FillType::Solid && Style2.Type == FillType::Gradient) {
-		FillStyle Style(Style2);
-		Style.Gradient.Color1 = MixColor(Style1.Solid.Color, Style2.Gradient.Color1, Ratio);
-		Style.Gradient.Color2 = MixColor(Style1.Solid.Color, Style2.Gradient.Color2, Ratio);
-		return Style;
-	}
-
-	return FillStyle(SolidStyle(MixColor(Style1.GetSolidColor(), Style2.GetSolidColor(), Ratio)));
 }
 
 
