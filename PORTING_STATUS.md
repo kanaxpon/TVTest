@@ -1,6 +1,6 @@
 # 移植状況 / Porting status
 
-更新: 2026-12-01（継続作業12回目）。Phase 0/1とPhase 2のmacOS INI入力境界。
+更新: 2026-12-01（継続作業13回目）。Phase 0/1とPhase 2の型付きStyle項目読込境界。
 **完成した視聴アプリではない。TVTest.appと配布ZIPは未生成。**
 
 ## リポジトリ
@@ -150,6 +150,18 @@ macOSのファイル読込・文字コード変換・セクション検索/設�
 
 不正入力をWindowsの置換文字処理や奇数UTF-16末尾のパディングと同じ扱いにはしない。CP932全マッピングのWindows比較、読込中の同時更新/切詰め・EINTR・close失敗は未検証。セクション/設定値の適用と保存、CoreText/AppKit主窓、Windows実画像比較は残る。
 
+## 継続作業13回目の実施内容
+1. AGENTS/PLAN/STATUS/関連資料、直近コミットと固定サブモジュールを確認。開始HEADは6a3875e8。前回実装0097bae3のmacOS Debug待機が解消し、両OS全ジョブ成功したことを確認した。既存の未追跡.DS_Store/docsは保持した。
+2. StyleEntries.hへCStyleManager::Loadの値振分けを共有化。数値は既存ParseIntValue、boolは元の比較と先頭小文字t判定、文字列は外側の引用符だけを除き、既存のSetへ渡す。Windows側は元の大小文字比較を使い、StyleInfo・既存MapとSet/Getを置き換えない。
+3. 共有VisitEntriesは最初のStyles節のみを順次列挙し、キーの大小文字を保持。不正値はスキップして前値を消さず、有効値の重複/型変更はsetterへ順番に渡す。macOSの既知節名/予約語はASCII比較とする。
+4. macOSのReadStyleEntriesで既存のファイル入力からtyped setterへ接続。I/O/デコード失敗時はsetterを呼ばない。保持するデータはsetterがコピーし、戻り値は無視、例外は伝播し先行更新を巻き戻さない。項目ゼロでも読込成功となる。
+5. char/wchar_t/char16_tで数値/bool/文字列、引用符内の空白・記号と空文字列、重複・型変更・不正値、最初の節と空の最初の節、キーの大小文字、欠落節/NULを検証。macOSではファイル→項目→setter→DPI変換と読込失敗時の無適用も確認した。
+6. Debug/Release/ASan+UBSanで各12/12成功、独立構成は5/5成功。Style項目/入力テストTUの静的解析はdiagnostics 0、新規警告・未解決のテスト失敗なし。YAML/VS XMLと差分検査も成功。
+7. 自己レビューと元ソース照合でSettings節のDPI/フラグ、既存Set/Get・単位変換が非変更と確認。DEBUGの不正トークンTRACEは残し、数値解釈失敗も表示する。view/一時値の寿命と既存Setへのコピーを確認した。
+8. 本家の著作権/GPLを共有ヘッダへ保持し、新規コードはGPL-2.0-or-later。新規依存・別の設定モデル・サブモジュール変更・秘密情報・実放送素材・正式Release・有料サービスはない。実装35758427の[Windows CI](https://github.com/kanaxpon/TVTest/actions/runs/46600024571)は本家基準/移植ともビルド・本家7ケース/85 assertionsに成功し、独立テストも5/5成功。[macOS CI](https://github.com/kanaxpon/TVTest/actions/runs/46600024554)はDebug各12テストと解析が成功。Releaseはランナー待機中で、全体成功とは報告しない。
+
+Style項目のboolでTRUE/Trueがfalseになる既存挙動は互換性のため維持し、欠陥の修正は分けて検討する。macOSのSettings節DPI/表示フラグ、GUI状態への適用、保存、CoreText/AppKit主窓と実画像比較は残る。
+
 ## 実行環境と検証
 Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 (clang-2100.4.1.1)、SDK 27.2、CMake 3.31.6。
 フルXcodeは未導入、Command Line Toolsを使用。診断CLIのLC_BUILD_VERSION minosは13.3。
@@ -157,18 +169,18 @@ Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 
 
 | 検証 | 結果 |
 |---|---|
-| arm64 Debugビルド + CTest | 成功、11/11。DebugではLibISDBのDEBUG定義も有効 |
-| arm64 Releaseビルド + CTest | 成功、11/11 |
-| Debug ASan + UBSan + CTest | 成功、11/11。実行範囲で指摘なし |
+| arm64 Debugビルド + CTest | 成功、12/12。DebugではLibISDBのDEBUG定義も有効 |
+| arm64 Releaseビルド + CTest | 成功、12/12 |
+| Debug ASan + UBSan + CTest | 成功、12/12。実行範囲で指摘なし |
 | 本家LibISDB単体テスト | 7ケース、85 assertions成功（CTestの1項目） |
-| 追加の移植/CLI/描画テスト | 10 CTest項目成功。内容はTESTING.md |
-| Style/テーマ独立構成 | Mac/e03bf034のWindows CIともINI解析を加え4/4成功 |
+| 追加の移植/CLI/描画テスト | 11 CTest項目成功。内容はTESTING.md |
+| Style/テーマ独立構成 | Mac/35758427のWindows CIとも型付きStyle項目を含む5/5成功 |
 | clang静的解析 | CLI/POSIX/ThemeDraw/Style単位/テーマ値/Style数値解釈/INI解析テストTUとINI入力でdiagnostics 0。全体解析ではない |
 | Mach-O/動的依存 | 診断CLIはarm64、libc++.1.dylib/libSystem.B.dylibのみ。描画ライブラリはシステムCoreGraphicsを使用 |
 | CMake再構成/再ビルド | パッチ再適用と増分ビルド成功 |
 | Workflow YAML / WindowsプロジェクトXML | 既存の構文確認に加え、53ed30a3のmacOSワークフローとWindows独立ステップ実行成功 |
-| Windows変更前/変更後ビルド | 0097bae3のCIで本家基準/移植双方のLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
-| GitHub Actions | 0097bae3のWindows全ジョブとmacOS Release成功。macOS Debugはランナー待機中。ローカル3構成は各11/11成功 |
+| Windows変更前/変更後ビルド | 35758427の本家基準/移植ともLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
+| GitHub Actions | 35758427のWindows全ジョブ・macOS Debug成功。macOS Releaseはランナー待機中。ローカル3構成は各12/12成功 |
 
 ビルドログはローカル`build/debug/build.log`、`build/release/build.log`、`build/sanitize/build.log`、CTestは各`Testing/Temporary/LastTest.log`。
 診断結果は`build/tsinspect.plist`と`build/file-stream-posix.plist`。個人の絶対パスを含むローカルログはコミットしない。
@@ -179,6 +191,7 @@ CIは公開標準ランナーの無料条件を公式資料で確認し、非公
 macOS側は追加の依存バイナリ取得が不要なので、初期段階ではキャッシュを設けていない。
 
 ## 部分実装・未実装
+Style項目の型付き読込は実装済み。最初のStyles節を数値/bool/引用符文字列としてsetterへ渡せる。macOSのSettings節とGUI反映・保存は未実装。
 macOSの読込専用INI入力は実装済み。1MiB上限内のregular fileをCP932/明示UTF-8/UTF-16LE BOMからUTF-16文字列へ変換し、共有INI/Style処理へ接続できる。設定値の適用と保存は未実装。
 共通ライブラリはコンパイル済み。TS→PAT/PMT/SDT/EIT/TOTの基本同期フィルタ接続は合成データで検証済み。EPGDatabaseへの蓄積、字幕/RecorderFilterの統合、視聴アプリへの接続は未実装。
 テーマ描画は単色/通常（不透明・半透明）/光沢/縞グラデーションとNone/Solid/Sunken/Raised枠線を部分実装。AppKitの窓・イベント接続やテーマファイル読込は未実装。
@@ -300,3 +313,11 @@ Windowsコード・サブモジュール・CI設定の変更、新規依存・�
 Windowsコード・サブモジュール・描画処理は変更していない。CoreFoundationはシステムframeworkとして使用し、追加パッケージを導入しない。
 
 12回目の最終記録はMarkdown資料だけと照合して[skip ci]で保存する。同一実装の再実行を増やさず、実装0097bae3のmacOS Debug CIは待機状態を維持する。
+
+## 13回目の変更ファイル
+共有化/Windows接続: src/StyleEntries.h、src/Style.cpp、src/TVTest.vcxproj/.filters。
+macOS接続/検証: src/Platform/macOS/StyleInput.h、tests/style_entries.cpp、tests/ini_input.cpp、tests/style-scaling/CMakeLists.txt、CMakeLists.txt、.github/workflows/macos.yml。
+資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
+描画・ファイルデコード・WindowsのSettings節と既存Set/Getは変更していない。
+
+今回の解析結果はbuild/style-entries.plistとbuild/style-input.plist、成功CIのログはbuild/ci-style-entries-windows.logとbuild/ci-style-entries-macos-debug.logへ保存し、コミットしない。最終記録はMarkdown資料だけと照合して[skip ci]で保存し、待機中のmacOS Release実行は継続する。

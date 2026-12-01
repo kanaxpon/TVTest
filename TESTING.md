@@ -14,6 +14,7 @@
 | tvtest-style-scaling | 本家のstatus-bar寸法を使う96/144/192 DPIのgolden値、pt/dp/px、正負の半整数丸め、int限界・オーバーフロー・無効DPI/単位 |
 | tvtest-ini-input (macOSのみ) | UTF-16LE/CP932/明示UTF-8、日本語パス・拡張文字・サロゲート、共有INI/Style/DPI接続、本家CP932ファイル、サイズ境界・短いファイル・欠落/特殊ファイル/不正文字列、失敗時出力不変 |
 | tvtest-ini-parsing | char/wchar_t/char16_tの改行/終端NUL、セクション認識、コメント/空白/引用符/重複順序、本家Styleの有効項目0件と数値例301件、Unicode保持 |
+| tvtest-style-entries | char/wchar_t/char16_tの型振分け、値の空白・引用符、重複と型変更、不正値のスキップ、最初のStyles節、キーの大小文字、既存bool判定、欠落節・NUL |
 | tvtest-style-parsing | ASCII/wideの符号・単位なし/px/pt/dp・大文字小文字、int上下限/範囲外、不正単位/空白/NUL、本家Styleの数値例301件、DPI変換への接続 |
 | tvtest-theme-values | CoreGraphicsを使わずGetSolidColor/MixStyle、None/合成端点、背景型の既定値を検証。WindowsのみCOLORREF変換も確認する |
 
@@ -72,7 +73,7 @@ cmake --build build-style --config Release
 ctest --test-dir build-style -C Release --output-on-failure
 ```
 
-独立構成はMacでも-Aを省いてビルドできる。INIテキスト解析テスト追加後はMacで4/4成功。e03bf034のWindows CIでも4/4と全体ビルドが成功した。
+独立構成はMacでも-Aを省いてビルドできる。Style項目テスト追加後はMacで5/5成功。35758427のWindows CIでも5/5と全体ビルドが成功した。
 
 ## 今後の統合・実機検証
 - TS/EPG: 基本PAT/PMT/SDT/EIT/TOTとCRC拒否/復帰の同期フィルタ接続は検証済み。今後は複数サービス/複数セクション、descriptor境界長、PMT更新、EIT schedule/EPGDatabaseを拡張する。

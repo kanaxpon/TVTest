@@ -64,6 +64,11 @@ Platform/macOS/IniInputのLoadIniTextはregular fileを読み、所有するu16s
 本家CIniFileの1MiB上限と2バイト以下を空として扱う規則を維持する。サイズ取得時点の長さだけ読み、短いreadは蓄積し、途中EOF/システムエラーは返す。内部の無制限再試行は設けず、同期APIをGUI作業へ接続しない。失敗時は出力不変、成功時にだけ置き換えて古いerror_codeを消す。
 macOSにはCP_ACPがないため、既定をWindows日本語CP932と明示する。CoreFoundationのDOSJapanese（Windows 932）で変換し、UTF-8は明示指定する。UTF-16LE BOMは優先する。UTF-8 BOMもUTF-8指定時だけ処理し、UTF-16BEや不正文字列・不正サロゲートは拒否する。Windowsの置換文字処理/奇数UTF-16末尾パディングと不正入力時まで同一とはしない。設定適用/保存や同時更新への完全なスナップショット保証は今回の範囲に含めない。
 
+## 型付きStyle項目の適用境界
+StyleEntries.hのApplyValueはCStyleManager::Loadのtrim・数値/bool/引用符文字列の振分けを共有する。Windowsは元の大小文字比較を渡し、既存Setへ委譲する。既存StyleInfo/MapやSet/Get/単位変換の実装は置き換えない。不正値はsetterを呼ばず、後の有効値だけが順次適用される。
+VisitEntriesは共有INI走査で最初のStyles節だけを列挙し、キーを正規化せず順番どおりtyped setterへ渡す。Macの既知予約語/節名比較はASCII範囲に限定する。boolは比較が大小文字無視でも先頭が小文字tの時だけtrueになる本家の挙動を維持する。
+macOSのReadStyleEntriesは既存LoadIniTextの成功後に列挙する。I/O/デコード失敗時はsetterを呼ばない。setterは保持する名前/値をコピーする。戻り値はファイル読込成功を表し、項目ゼロでも成功する。setterの戻り値は元のLoadと同じく無視し、例外は伝播する。先行したsetter更新の巻戻しは提供しない。Settings節のDPI/フラグやGUI反映・保存は含めない。
+
 ## 移植後に目指す境界（主窓接続は未実装）
 既存AppCore/Command/Channel/Theme/Style/GUIロジックを基準とし、OSハンドルを利用する箇所から切り離す。
 
