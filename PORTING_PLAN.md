@@ -53,7 +53,7 @@ TVTestは`stdcpplatest`、LibISDB共通CMakeはC++20。別のLibISDB.slnとLibIS
 |---|---|---|
 | 0 調査 | コミット/ライセンス/OS依存を記録し、Windows基準とGUI方式を実証 | 初期調査済み。Windows基準CI成功。GUI実証は未完 |
 | 1 基盤 | arm64 Debug/Release、共通LibISDB、異常系テスト、CI実行成功 | ローカル3構成と53ed30a3のmacOS/Windows CI成功 |
-| 2 最小GUI | 本家レイアウト/資産/コマンドで主窓・ステータス・メニューを比較 | 共通描画型とCoreGraphicsの単色/通常/光沢/縞・枠線・背景境界を部分実装。主窓は未着手 |
+| 2 最小GUI | 本家レイアウト/資産/コマンドで主窓・ステータス・メニューを比較 | 共通描画型とCoreGraphicsの単色/通常（半透明を含む）/光沢/縞・枠線・背景境界を部分実装。主窓は未着手 |
 | 3 TS再生 | 許諾TSでデコード/音声/同期/1080i→59.94pを実測 | 診断CLIのみ。再生未実装 |
 | 4 ネットワーク | 公式Mirakurun APIとHTTP/TCP/UDP、取消/再接続/切替のモック試験 | 未着手 |
 | 5 GUI機能 | EPG/OSD/字幕/設定/テーマ/操作を同条件比較 | 未着手 |
@@ -110,3 +110,8 @@ CoreGraphicsなしの共有値テストを独立構成にも追加し、Windows 
 53ed30a3のmacOS Debug/Release CI成功とWindows本家基準/移植ビルド・本家テスト・共有テーマ値/MulDiv検証成功を確認した。
 本家FillInterlacedGradientの色/位相/1px fallbackをCoreGraphicsへ移植。相対int64計算と可視行/列だけの反復で巨大矩形の不要な描画を避ける。WindowsのGDIコードは変更しない。
 固定RGB・1x/2x・4方向・クリップ・背景・座標異常をローカル検証。GUI主窓、Windows画像比較、Style/テーマ読込、半透明Normal、CoreTextは残る。
+
+## 継続作業 (2026-12-01、9回目)
+00e28d5cのmacOS/Windows全ジョブ成功とNode 20非推奨警告の解消を確認した。
+通常グラデーションの半透明経路を追加。元のRGB/Alphaの分離、端点Alpha整数補間、1px平均、鏡像の分割/反転を維持する。CGGradientと既存RAII、可視行/列だけの反復を使い、新規バッファ/依存は追加しない。
+ローカル3構成で単体/背景/状態復元/異常入力を検証。Windows実画像の補間・合成丸めとの比較、Style/テーマ読込、CoreText、AppKit主窓は残る。

@@ -26,7 +26,7 @@ RAII、所有権の明確化、型安全性、const、境界検証を徹底す�
 - `src/ThemeBorder.h`: 本家の枠線型と色計算。辺の描画順と1px枠の四隅の色を維持する。内側矩形が反転しうる契約を確認する。
 - `src/ThemeStyle.h`: 本家のFill/Background/Foreground/Style型と合成処理。背景はDPI変換した枠→内側の塗りつぶしの順で描画し、未対応スタイルを先に拒否する。
 - `src/StyleValue.h`, `src/StyleScaling.h`: 共有Style型と物理ピクセル変換。dpを一般的な1/96インチのDIPへ変更しない。Style変換後はDrawThemePixelsへ渡し、backing倍率を二重適用しない。
-- `src/Platform/macOS/`: CoreGraphics等のOS描画境界。対応外のスタイルを成功扱いしない。Glossyは本家の白混合比96/48、符号付き整数分割、Alpha無視を保ち、Normalの1px処理と区別する。Interlacedは原点基準の縞位相・黒/48・交差軸も含む1px fallbackを維持し、int64計算と可視領域だけの反復を使う。
+- `src/Platform/macOS/`: CoreGraphics等のOS描画境界。対応外のスタイルを成功扱いしない。Glossyは本家の白混合比96/48、符号付き整数分割、Alpha無視を保ち、Normalの1px処理と区別する。Interlacedは原点基準の縞位相・黒/48・交差軸も含む1px fallbackを維持し、int64計算と可視領域だけの反復を使う。半透明NormalはRGBとAlphaの補間を分け、行/列ごとの端点Alpha、1px平均と鏡像の色反転を維持する。
 - `CMakeLists.txt`, `.github/workflows/`: macOS基盤、Windows回帰確認。
 将来のAppKit/Objective-C++はOS境界に集約し、TS/EPG/ARIBを再実装しない。
 

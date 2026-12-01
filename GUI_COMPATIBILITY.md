@@ -17,11 +17,11 @@ Windows専用フォントの無断同梱は禁止。TVTest.style.iniの既存キ
 CoreGraphics境界で単色、不透明NormalのHorz/Vert/HorzMirror/VertMirrorを部分実装した。元の単色Fillと同じくAlphaを無視し、通常グラデーションの1論理ピクセル幅では元のMixColor式を使う。
 Glossyの4方向も部分実装済み。本家FillGlossyGradientの整数分割、白の混合比96/48、通常/鏡像の中央色・終端色、COLORREF変換によるAlpha無視を維持する。1ピクセル幅でもNormalの全体midpointへ置き換えず、有効な半領域を描く。
 Interlacedも本家の整数補間・黒48の奇数行/列・原点基準の縞位相・Alpha無視を維持する。どちらかの寸法が1なら全体を元の中間色で塗る。整数のGDI範囲内の矩形を要求し、クリップから見える行/列だけ反復する。
-半透明Normalグラデーションは未対応でfalseを返す。文字、テーマファイル読込、AppKit窓、メニュー、EPG、字幕、OSD、設定、全画面、録画表示は未実装。
+半透明NormalはRGBの通常補間と別に、元のBlendAlphaの整数式で各行/列のAlphaを計算しsource-overで合成する。1px幅はAlphaの平均を使い、鏡像は整数分割した各半領域で色/Alphaを反転する。縞と同じ整数座標/寸法の制約を設ける。文字、テーマファイル読込、AppKit窓、メニュー、EPG、字幕、OSD、設定、全画面、録画表示は未実装。
 枠線はNone/Solid/Sunken/RaisedをDrawThemeBorderPixelsで部分実装した。BorderWidth/BorderStyleと明暗色・MixColorの式を本家から共有化し、各辺の幅をDPI変換する。
 FillStyle/BackgroundStyle/ForegroundStyle/StyleとGetSolidColor/MixStyleをThemeStyle.hへ共有化した。Windows側も同じ型と合成ロジックを参照する。
 DrawThemePixels(FillStyle)はNone/単色/対応する通常・光沢・縞グラデーションを選択し、DrawThemeBackgroundPixelsはCThemeDrawと同じ枠→内側の順に描く。背景は枠を上書きしない。
-未対応の半透明Normal・不正方向や縞の不正矩形などを描画前に拒否し、スタイル不正時は枠だけを残さず出力矩形も変更しない。成功時だけ内側矩形を返す。Graphics資源確保失敗後の部分描画を巻き戻す処理は未実装。
+未知種別・不正方向や縞/半透明Normalの不正矩形などを描画前に拒否し、スタイル不正時は枠だけを残さず出力矩形も変更しない。成功時だけ内側矩形を返す。Graphics資源確保失敗後の部分描画を巻き戻す処理は未実装。
 枠幅により内側が空・反転した場合、Mac側は枠だけの無描画領域として成功し、その内側矩形を返す。この戻り値はWindowsの空領域への塗りつぶし結果との一致を保証しない。
 上→下→左→右の描画順、1px GDI経路の四隅の色、単色枠のAlpha無視を保つ。内側矩形は成功時のみ更新し、幅が外形を超える場合は本家SubtractBorderRectと同じ反転した寸法を返す。画素描画は外形へクリップする。
 Noneと0幅は無描画。不正種別、負幅、不明単位、変換オーバーフロー等は出力を変更せず失敗する。負幅の受理など本家の不正入力時の挙動は互換性の保証対象にしていない。
@@ -37,6 +37,8 @@ Windows実MulDivとの480,024通りの比較は53ed30a3のCIで成功。GDIの�
 Glossyの1x/2x・4方向・1/2/3/7/8ピクセル幅・負の原点・Alpha無視・枠との合成・clip/CTM/塗り色復元を検証した。色の期待値は本家ソースから導出し、通常グラデーションによる二分割描画とも照合した。Windowsの補間・実画像をgoldenにした比較は未実施。
 
 Interlacedは1x/2xの固定RGB期待値、4方向、偶数/奇数/1px・交差軸1px、負の原点・途中クリップ、int上限幅のクリップ、背景・状態復元を検証した。Windows実画像の取得・比較は今後必要。
+
+半透明Normalは4方向・1/2/4/5幅・1x/2x・固定Alpha端点・RGB/Alphaの独立補間・透明部分・途中クリップ・枠付き背景・global Alpha/合成モード/clip/CTM/塗り色復元・int上限幅を検証した。CoreGraphicsのRGB合成丸めはテストで1階調まで許容するが、これはWindows実画像との許容差を決定したものではない。WindowsのGdiAlphaBlendと補間/丸めの一致は未検証。
 
 ## 比較方法
 同じ本家コミット、設定、内容、クライアント領域寸法、倍率でWindows/macOSの画像を取得する。

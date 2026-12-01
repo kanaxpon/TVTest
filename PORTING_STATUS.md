@@ -1,6 +1,6 @@
 # 移植状況 / Porting status
 
-更新: 2026-12-01（継続作業8回目）。Phase 0/1とPhase 2の縞・背景描画境界。
+更新: 2026-12-01（継続作業9回目）。Phase 0/1とPhase 2の半透明・背景描画境界。
 **完成した視聴アプリではない。TVTest.appと配布ZIPは未生成。**
 
 ## リポジトリ
@@ -9,7 +9,7 @@
 - LibISDB `b8e4cbbec01a8131982b79374e4f6910f84eff2c`と再帰fdk-aacコミットは元のまま。サブモジュール作業ツリーも変更なし。
 - 本家remoteは`upstream`、push URLは`DISABLED`として誤送信を防止。公開Fork [kanaxpon/TVTest](https://github.com/kanaxpon/TVTest)を作成し、`origin`へ登録済み。
 - 基盤・CI・資料は機能別のローカルコミットとして保存。初回コミットには未設定時の端末由来情報が残る。現在の作成者は指定されたkanaxponとGitHub noreplyアドレス。ユーザーの「過去の履歴も含めて」の指定に従い、初回4件の作成者情報も含めて履歴を書き換えず送信した。
-- GitHub CLIでkanaxponへの認証を確認し、全本家ブランチを含むForkを作成。`macos-port`を追跡pushし、既存タグも確認済み。PR・マージ・正式Releaseは作成していない。53ed30a3のmacOS CIはDebug/Release成功。Windowsも本家基準/移植双方のビルド・本家テストと、独立テーマ/単位テストに成功。
+- GitHub CLIでkanaxponへの認証を確認し、全本家ブランチを含むForkを作成。`macos-port`を追跡pushし、既存タグも確認済み。PR・マージ・正式Releaseは作成していない。00e28d5cのmacOS CIはDebug/Release成功。Windowsも本家基準/移植双方のビルド・本家テストと、独立テーマ/単位テストに成功。
 - 2回目開始時のHEADは`e89315c6`。その時点で前回4コミットとCI定義をレビューし、既存3テストの成功を再確認してから変更した。
 - 2回目終了時点では作成者が未設定で変更を未コミットで保持した。その後ユーザー指定のkanaxponとGitHub noreplyアドレスをリポジトリ内に設定済み。3回目開始時に再検証し、前回分を保存する。初回コミットの履歴書換・外部公開は行っていない。
 - 前回分は5テストの再成功を確認して`fe7cfc9d`へ保存済み。作成者は指定済みのkanaxpon。当時の作業は機能別のローカルコミットへ保存し、後日ユーザー指定によりForkへpushした。
@@ -103,6 +103,16 @@ CIの取得ログはbuild/ci-macos-53ed30a3.logとbuild/ci-windows-53ed30a3.log�
 
 縞のWindows実画像比較、AppKit/CoreText/主窓との接続、半透明Normalは引き続き未実装または未検証。広い可視領域の描画時間は可視行/列数に比例する。資源確保失敗後の背景部分描画のロールバックは引き続き未対応。
 
+## 継続作業9回目の実施内容
+1. AGENTS/PLAN/STATUS/関連資料、直近3コミットと固定サブモジュールを確認。開始HEADは00e28d5c。既存の未追跡.DS_Store/docsは変更・コミットしていない。
+2. 00e28d5cの[macOS CI](https://github.com/kanaxpon/TVTest/actions/runs/46589206860)と[Windows CI](https://github.com/kanaxpon/TVTest/actions/runs/46589206839)は全ジョブ成功。公式Actions更新後のNode 20非推奨警告は解消し、macOSにはランナー混雑のnoticeだけ残る。
+3. 本家DrawUtil.cppのRGBA FillGradient/BlendAlphaを照合し、CoreGraphicsのNormal半透明描画を追加。RGB補間とAlpha補間を分け、端点を含む行/列ごとの整数Alpha、1px時の平均、鏡像分割後の色/Alpha反転を保つ。
+4. RGBのCGGradientを一度確保して可視行/列だけ描き、追加メモリO(1)。int64のAlpha計算と整数座標の事前検証を使う。縞とクリップ範囲/矩形検証、通常描画とGradient確保を共有し、全矩形サイズの一時ビットマップや新しい抽象クラスを追加しない。
+5. Alpha 0は描画せず、source-overの合成を指定する。clip/CTM/塗り色に加え、global Alphaと合成モードをRAIIで復元する。背景入口では枠を描く前に半透明の座標制約も検証し、不正入力で枠だけ残さない。
+6. 4方向・1/2/4/5幅の固定Alpha列、1x/2x、透明部分、RGB/Alphaの独立補間、1px平均/鏡像・負の原点、途中クリップ、枠付き背景、global Alpha/合成モード復元、int上限幅の小ビットマップへのクリップ、不正矩形を検証した。RGBの合成丸めはCoreGraphics単体で±1階調、Alphaは固定値で照合する。
+7. Debug/Release/ASan+UBSanのビルドと各8/8テスト、ThemeDrawの静的解析を実施。全構成で各8/8成功、静的解析diagnostics 0、新規コードのコンパイラ警告と未解決のテスト失敗はない。自己レビューでは通常不透明/光沢/縞の既存経路、Alpha数値変換、資源寿命、状態復元を確認した。Windowsコード・共有型・サブモジュールは変更していない。
+8. GPL表記と元コードの出典を維持し、新規依存・秘密情報・実放送素材は追加していない。主窓・文字描画やWindows画像比較は未実装/未検証。GDIとの補間・合成丸めの一致は保証しない。資源確保失敗後の部分描画のロールバックは引き続き未対応。
+
 ## 実行環境と検証
 Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 (clang-2100.4.1.1)、SDK 27.2、CMake 3.31.6。
 フルXcodeは未導入、Command Line Toolsを使用。診断CLIのLC_BUILD_VERSION minosは13.3。
@@ -121,7 +131,7 @@ Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 
 | CMake再構成/再ビルド | パッチ再適用と増分ビルド成功 |
 | Workflow YAML / WindowsプロジェクトXML | 既存の構文確認に加え、53ed30a3のmacOSワークフローとWindows独立ステップ実行成功 |
 | Windows変更前/変更後ビルド | 53ed30a3のCIで本家基準/移植双方のLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
-| GitHub Actions | 53ed30a3のmacOS Debug/Release・Windows本家基準/移植全ジョブ成功。今回の縞描画はローカル3構成で検証 |
+| GitHub Actions | 00e28d5cのmacOS Debug/Release・Windows本家基準/移植全ジョブ成功。今回の半透明描画はローカル3構成で各8/8成功 |
 
 ビルドログはローカル`build/debug/build.log`、`build/release/build.log`、`build/sanitize/build.log`、CTestは各`Testing/Temporary/LastTest.log`。
 診断結果は`build/tsinspect.plist`と`build/file-stream-posix.plist`。個人の絶対パスを含むローカルログはコミットしない。
@@ -133,7 +143,7 @@ macOS側は追加の依存バイナリ取得が不要なので、初期段階で
 
 ## 部分実装・未実装
 共通ライブラリはコンパイル済み。TS→PAT/PMT/SDT/EIT/TOTの基本同期フィルタ接続は合成データで検証済み。EPGDatabaseへの蓄積、字幕/RecorderFilterの統合、視聴アプリへの接続は未実装。
-テーマ描画は単色/不透明通常/光沢/縞グラデーションとNone/Solid/Sunken/Raised枠線を部分実装。AppKitの窓・イベント接続やテーマファイル読込は未実装。
+テーマ描画は単色/通常（不透明・半透明）/光沢/縞グラデーションとNone/Solid/Sunken/Raised枠線を部分実装。AppKitの窓・イベント接続やテーマファイル読込は未実装。
 枠と背景の合成、塗りの振り分け、共有型の色合成は実装済み。前景型は共有したが文字の表示は未実装。
 Style単位の数値変換と物理ピクセル描画経路は実装済み。Styleファイル全体の読込、UI倍率方針、複数画面のDPI変更処理は未実装。
 以下はすべて未実装: 主窓/ステータス/メニュー/パネル/EPG/OSD/字幕GUI、映像音声デコード・同期・レンダリング、
@@ -162,7 +172,7 @@ GPL-2.0-or-laterを維持。今回macOSビルドではQt/FFmpeg/FDK等をリン�
 
 ## 次に優先する作業
 1. 53ed30a3のmacOS/Windows CIは成功。以後の移植差分でもCIを確認し、Windows画像比較を整備する。
-2. Windowsの参照画像を取得する。AppKitのUI倍率選択・Style読込、半透明Normal・CoreTextへ描画範囲を広げる。
+2. Windowsの参照画像を取得する。AppKitのUI倍率選択・Style読込、CoreTextへ描画範囲を広げる。
 3. 主窓・ステータス・メニューを本家の寸法/コマンド/資産で移植し、同条件比較を行う。
 4. 基本解析統合は検証済み。複数サービス・複数セクション・PMT更新・descriptor境界・EIT schedule/EPGDatabase、ファイル異常系の残りを拡張する。その後、固定構成のデコーダとTSファイル再生へ進む。
 
@@ -226,3 +236,8 @@ Windowsコード・サブモジュール・CI設定の変更、新規依存・�
 成功ジョブの注釈は旧公式ActionsのNode.js 20非推奨警告とmacOS arm64ランナーの混雑通知だった。警告を失敗と混同しないが、非推奨設定は更新する。
 公式リリース・action.ymlを確認し、macOS/Windows両workflowのcheckoutをv7.0.1（3d3c42e5aac5ba805825da76410c181273ba90b1）、upload-artifactをv7.0.2（cf430e030ddbb5b0abf93d22962f4752f3646cd9）へSHA固定で更新した。どちらもNode 24を宣言し、使用中の入力が引き続き存在することを確認。checkoutの新しい制限は未使用のpull_request_target/workflow_runに関するもので、現行トリガーを変更する必要はない。
 権限・認証の非永続化・無料の公開標準ランナー限定・7日保存を維持。YAML構文/差分を検証した。アプリコード変更がないため再ビルドは行わず、実際のActions互換性は次の実行で検証する。混雑通知はGitHub側の待ち時間の案内で、コード修正対象ではない。
+
+## 9回目の変更ファイル
+実装/検証: src/Platform/macOS/ThemeDraw.h/.cpp、tests/theme_drawing.cpp。
+資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
+公開Forkのmacos-portへ保存する。Windows描画・サブモジュール・CI設定の変更、正式Release公開、有料サービス利用はない。
