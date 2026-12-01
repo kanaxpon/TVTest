@@ -1,6 +1,6 @@
 # 移植状況 / Porting status
 
-更新: 2026-12-01（継続作業6回目）。Phase 0/1とPhase 2の枠線・背景合成境界。
+更新: 2026-12-01（継続作業7回目）。Phase 0/1とPhase 2の光沢・背景描画境界。
 **完成した視聴アプリではない。TVTest.appと配布ZIPは未生成。**
 
 ## リポジトリ
@@ -79,6 +79,17 @@ GUI/フォント/設定読込やAppKitのDPI選択は未実装で、Windowsの�
 新たな描画クラスを設けず、元の型/合成処理と既存の枠・塗り描画を組み合わせた。資源所有権とContextの借用・保存復元の境界を維持する。
 Windowsの空領域での戻り値・実画像やAppKit/主窓との統合は未検証。前景型の共有化は文字描画の実装完了を意味しない。
 
+## 継続作業7回目の実施内容
+1. AGENTS/PLAN/STATUS/関連資料と直近3コミットを確認。開始HEADは106e4f14。LibISDBと再帰サブモジュールは固定コミット・無変更。既存の未追跡.DS_Store/docs配下は保持した。
+2. GitHub連携のリポジトリ一覧は空、remoteはupstreamのみで、この移植のActions結果は取得できていない。ユーザーからリポジトリ作成の依頼を受けたが、連携に作成APIがなく、gh/Homebrewも未導入。公式手順を案内し、ユーザーのインストール・認証待ち。Fork作成/push/CIはまだ実施していない。
+3. 本家DrawUtil.cpp/DrawUtil.h/Theme.cppのGlossyを確認し、CoreGraphicsの4方向へ移植。白混合比96/48、鏡像と通常の中央色/終端色、符号付き整数分割、COLORREF経路のAlpha無視を保った。Normal/Windows側の描画は維持する。
+4. GlossyはNormalと異なり、1ピクセル時にも二分割後の有効な半領域を描く。負の原点でも元のゼロ方向への丸めを維持する。FillStyleとBackgroundStyleの既存入口から使える。
+5. 描画テストに4方向・1/2/3/7/8物理ピクセル幅・1x/2x・負の原点・Alpha無視を追加。独立に算出した赤/青の色fixture、通常描画を使った分割照合、狭い幅の固定期待値を検証する。枠付き背景・clip/CTM/塗り色の復元、縞/未知種別/半透明Normalの無描画も確認した。
+6. Debug/Release/ASan+UBSanをビルドし、各8/8成功。ThemeDrawのclang静的解析はdiagnostics 0。新規変更のコンパイラ警告・最終テスト失敗はない。自己レビューで元ソースの比率・分割・Alpha変換と対応範囲の表記を照合した。
+7. 実装・テスト・資料を更新。既存の通常描画、GraphicsState/資源RAIIを利用し、新しい抽象クラス・バッファ・第三者依存は追加していない。GPL表記と本家の出典を維持する。
+
+Windows実画像の補間比較、AppKit/主窓・CoreText、縞/半透明Normalは未実装または未検証。資源確保失敗後の部分描画のロールバックも引き続き未対応。
+
 ## 実行環境と検証
 Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 (clang-2100.4.1.1)、SDK 27.2、CMake 3.31.6。
 フルXcodeは未導入、Command Line Toolsを使用。診断CLIのLC_BUILD_VERSION minosは13.3。
@@ -109,7 +120,7 @@ macOS側は追加の依存バイナリ取得が不要なので、初期段階で
 
 ## 部分実装・未実装
 共通ライブラリはコンパイル済み。TS→PAT/PMT/SDT/EIT/TOTの基本同期フィルタ接続は合成データで検証済み。EPGDatabaseへの蓄積、字幕/RecorderFilterの統合、視聴アプリへの接続は未実装。
-テーマ描画は単色/不透明通常グラデーションとNone/Solid/Sunken/Raised枠線のみ部分実装。AppKitの窓・イベント接続やテーマファイル読込は未実装。
+テーマ描画は単色/不透明通常/光沢グラデーションとNone/Solid/Sunken/Raised枠線を部分実装。AppKitの窓・イベント接続やテーマファイル読込は未実装。
 枠と背景の合成、塗りの振り分け、共有型の色合成は実装済み。前景型は共有したが文字の表示は未実装。
 Style単位の数値変換と物理ピクセル描画経路は実装済み。Styleファイル全体の読込、UI倍率方針、複数画面のDPI変更処理は未実装。
 以下はすべて未実装: 主窓/ステータス/メニュー/パネル/EPG/OSD/字幕GUI、映像音声デコード・同期・レンダリング、
@@ -138,7 +149,7 @@ GPL-2.0-or-laterを維持。今回macOSビルドではQt/FFmpeg/FDK等をリン�
 
 ## 次に優先する作業
 1. GitHubへログインした環境で本家developを含む公開Forkを準備し、移植ブランチをpush。macOS/Windows CIの実結果を取得する。
-2. WindowsのMulDiv/共有テーマ値のCIと参照画像を取得する。AppKitのUI倍率選択・Style読込、光沢/縞/半透明・CoreTextへ描画範囲を広げる。
+2. WindowsのMulDiv/共有テーマ値のCIと参照画像を取得する。AppKitのUI倍率選択・Style読込、縞/半透明Normal・CoreTextへ描画範囲を広げる。
 3. 主窓・ステータス・メニューを本家の寸法/コマンド/資産で移植し、同条件比較を行う。
 4. 基本解析統合は検証済み。複数サービス・複数セクション・PMT更新・descriptor境界・EIT schedule/EPGDatabase、ファイル異常系の残りを拡張する。その後、固定構成のデコーダとTSファイル再生へ進む。
 
@@ -181,3 +192,8 @@ CI: `.github/workflows/macos.yml`, `.github/workflows/windows.yml`。
 実装/検証: src/Platform/macOS/ThemeDraw.h/.cpp、tests/theme_drawing.cpp、tests/theme_values.cpp、tests/style-scaling/CMakeLists.txt、CMakeLists.txt、.github/workflows/windows.yml、.github/workflows/macos.yml。
 資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
 共有ヘッダに本家の著作権/GPL表記、新規テストにGPL-2.0-or-laterを維持。新しい第三者素材・依存・秘密情報は追加していない。
+
+## 7回目の変更ファイル
+実装/検証: src/Platform/macOS/ThemeDraw.h/.cpp、tests/theme_drawing.cpp。
+資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
+Windowsコード・サブモジュール・CI設定は変更していない。認証情報や実放送素材を追加せず、公開操作・有料サービス利用も行っていない。

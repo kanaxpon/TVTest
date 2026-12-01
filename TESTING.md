@@ -16,7 +16,8 @@
 
 描画テストはDrawThemePixelsで1x/2xの同じ物理矩形を画素比較し、1物理画素の幅、奇数幅鏡像、Style変換後の倍率二重適用、CTM復元、不正なpixel contextの拒否も確認する。
 枠線テストはNone/Solid/Sunken/Raised、1pxと辺ごとの幅、DPI変換、四隅、内側矩形、過大な幅、状態保存、無効入力時の出力不変を同じCTest項目内で確認する。
-背景テストは1x/2xで枠と単色/通常グラデーションを合成し、枠の保持、内側への配置、枠のみ/塗りのみ/None、clip/CTM/塗り色復元、空内部、不正スタイルの事前拒否を確認する。
+背景テストは1x/2xで枠と単色/通常/光沢グラデーションを合成し、枠の保持、内側への配置、枠のみ/塗りのみ/None、clip/CTM/塗り色復元、空内部、不正スタイルの事前拒否を確認する。
+Glossyは4方向×1/2/3/7/8物理ピクセル幅の1x/2x比較、元の比率から独立に算出した赤/青の色fixtureと通常描画による分割照合、狭い矩形の固定期待値、負の原点、Alpha無視、枠付き背景・状態復元を検証する。Windows画像を取得したgoldenではない。縞と未知種別、半透明Normalは引き続き描画前に拒否される。
 期待する1px枠の角はsrc/Theme.cppと[LineToの終点を含まない仕様](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-lineto)から導いた。Windowsの実描画結果を取得したgoldenではなく、極小矩形も含めたGDI比較は未検証。
 単位定義はsrc/Style.cppとdata/TVTest.style.iniに従う。整数丸めは[MicrosoftのMulDiv仕様](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-muldiv)に従う。Mac上のgoldenテストとWindowsの実API比較は区別する。
 

@@ -31,7 +31,7 @@ GradientStyle::Rotateは元の処理をinline化して共有し、Theme.cppの�
 Windowsのプロジェクトには新しい共有ヘッダを登録した。クラス名、enum順序、コンストラクタと既定値を維持する。Windowsの実ビルドは未検証。
 
 Platform/macOS/ThemeDrawは元のSolidStyle/GradientStyleを受け、CoreGraphicsへ描画する。Contextは借用、色空間/gradientはRAIIで所有する。
-呼び出し元のclip/CTM/塗り色を保存復元する。単色と不透明Normalの4方向だけ対応し、光沢/縞/半透明はfalseで未対応を通知する。
+呼び出し元のclip/CTM/塗り色を保存復元する。単色、不透明Normal、Glossyの4方向に対応し、縞/半透明Normalはfalseで未対応を通知する。Glossyは本家COLORREF経路と同じくAlphaを無視する。
 低水準DrawThemeは現在のcontext単位で描画する。Style値の入力には新しいDrawThemePixelsを使用する。
 StyleValue.hは元のUnitType/IntValue/Size/Marginsを共有する。StyleScaling.hのToPhysicalPixelsは96/72/160の係数と整数演算で変換し、失敗をoptionalで返す。WindowsのCStyleScalingは元のMulDiv経路を維持する。
 DrawThemePixelsはStyle変換済みの物理矩形とbacking倍率を受け、contextの等方y-down変換・整数平行移動を検証してから逆倍率を一時適用する。contextのclip/CTMは元に戻す。
@@ -42,8 +42,10 @@ DrawThemeBorderPixelsは単位/DPIの検証を全辺で終えてから描画し�
 Contextは借用し、clip/変換/塗り色を保存復元する。成功後にだけ内側矩形を更新する。過大な枠幅では内側の幅/高さが負になるため、後続の背景・文字描画は空領域を判定する必要がある。
 
 ThemeStyle.hは本家のFillStyle/BackgroundStyle/ForegroundStyle/StyleとGetSolidColor/MixStyleを共有する。Noneを明示したswitch分岐以外は元の合成処理を維持する。
-CoreGraphicsのFillStyle入口は既存の単色/通常グラデーションへ振り分ける。背景入口は塗りの対応可否を先に確認し、枠幅をDPI変換して描画した後、正の内側領域だけを塗る。
+CoreGraphicsのFillStyle入口は既存の単色/通常/光沢グラデーションへ振り分ける。背景入口は塗りの対応可否を先に確認し、枠幅をDPI変換して描画した後、正の内側領域だけを塗る。
 背景の出力矩形は成功時にだけ更新する。空・反転した内側は塗らず枠の成功を返す。資源確保の失敗で生じる部分描画のロールバックは対応範囲に含めていない。
+
+GlossyはDrawUtil.cppの矩形二分割を通常のDrawNormalで描く。鏡像以外でも二分割し、前半だけ白を96/48で混合する。新規の描画抽象・画像バッファ・依存を増やさず、既存のGraphicsStateと資源RAIIを利用する。整数の負座標ではゼロ方向への丸めを保ち、幅1でも有効な半領域を描く。Windows側のDrawUtil/Themeコードは変更しない。
 
 ## 移植後に目指す境界（主窓接続は未実装）
 既存AppCore/Command/Channel/Theme/Style/GUIロジックを基準とし、OSハンドルを利用する箇所から切り離す。

@@ -100,3 +100,9 @@ Windows画像比較は未検証で、極小矩形のGDI挙動との一致を保�
 未対応塗りを先に拒否し、成功時だけ内側矩形を返す。空の内側は無描画で枠の成功を返し、Windowsの戻り値との一致は未保証。
 CoreGraphicsなしの共有値テストを独立構成にも追加し、Windows CIでの共有ヘッダ/COLORREF検証を用意した。Windows実行・画像比較は未検証。
 次はStyle/テーマの読込、光沢/縞/半透明、CoreText、AppKitの主窓とイベント接続へ進む。
+
+## 継続作業 (2026-12-01、7回目)
+本家FillGlossyGradientの4方向、白の混合比、整数分割とCOLORREFのAlpha無視をCoreGraphicsへ移植した。
+既存の通常グラデーション描画とRAIIを利用し、低水準/物理ピクセル/背景の各入口で扱う。Windowsの描画コードは変更しない。
+1x/2x、狭い/奇数幅、負の原点、色fixture、背景統合を検証。Windows画像の補間一致、AppKit GUIとの接続は未検証。
+次はFork作成とCI、Style/テーマ読込、縞/半透明Normal、CoreText、主窓とイベント接続へ進む。
