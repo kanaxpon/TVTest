@@ -3,6 +3,7 @@
 #define TVTEST_MACOS_THEME_DRAW_H
 
 #include "../../ThemeGradient.h"
+#include "../../ThemeBorder.h"
 #include <CoreGraphics/CoreGraphics.h>
 
 namespace TVTest::MacOS
@@ -18,6 +19,11 @@ namespace TVTest::MacOS
 	// keeps mirror division and one-pixel fallback on the physical pixel grid.
 	bool DrawThemePixels(CGContextRef Context, CGRect PixelRect, CGFloat BackingScale, const Theme::SolidStyle &Style);
 	bool DrawThemePixels(CGContextRef Context, CGRect PixelRect, CGFloat BackingScale, const Theme::GradientStyle &Style);
+	// Resolve each border width using DPI. Update PixelRect to the remaining
+	// interior only on success; it may be inverted if widths exceed the extent,
+	// as in the original SubtractBorderRect. None leaves it unchanged.
+	bool DrawThemeBorderPixels(CGContextRef Context, CGRect *PixelRect, CGFloat BackingScale,
+		const Theme::BorderStyle &Style, int DPI);
 }
 
 #endif

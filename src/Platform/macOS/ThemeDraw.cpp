@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Border geometry adapted from Theme.cpp, Copyright(c) 2008-2020 DBCTRADO.
 #include "ThemeDraw.h"
+#include "../../StyleScaling.h"
 #include <cmath>
 #include <memory>
 #include <type_traits>
@@ -149,6 +151,82 @@ bool DrawThemePixels(CGContextRef Context, CGRect PixelRect, CGFloat BackingScal
 	GraphicsState state(Context);
 	CGContextScaleCTM(Context, 1 / BackingScale, 1 / BackingScale);
 	return DrawTheme(Context, PixelRect, Style);
+}
+
+bool DrawThemeBorderPixels(CGContextRef Context, CGRect *PixelRect, CGFloat BackingScale,
+	const Theme::BorderStyle &Style, int DPI)
+{
+	using Type = Theme::BorderType;
+	if (!PixelRect || !ValidPixelContext(Context, *PixelRect, BackingScale))
+		return false;
+	if (Style.Type == Type::None)
+		return true;
+	if (Style.Type != Type::Solid && Style.Type != Type::Sunken && Style.Type != Type::Raised)
+		return false;
+	const auto left = TVTest::Style::ToPhysicalPixels(Style.Width.Left, DPI);
+	const auto top = TVTest::Style::ToPhysicalPixels(Style.Width.Top, DPI);
+	const auto right = TVTest::Style::ToPhysicalPixels(Style.Width.Right, DPI);
+	const auto bottom = TVTest::Style::ToPhysicalPixels(Style.Width.Bottom, DPI);
+	if (!left || !top || !right || !bottom || *left < 0 || *top < 0 || *right < 0 || *bottom < 0)
+		return false;
+	if (*left == 0 && *top == 0 && *right == 0 && *bottom == 0)
+		return true;
+	const auto outer = *PixelRect;
+	auto color1 = Style.Color, color2 = Style.Color;
+	if (Style.Type == Type::Sunken) {
+		color1 = Theme::GetShadowColor(Style.Color);
+		color2 = Theme::GetHighlightColor(Style.Color);
+	} else if (Style.Type == Type::Raised) {
+		color1 = Theme::GetHighlightColor(Style.Color);
+		color2 = Theme::GetShadowColor(Style.Color);
+	}
+	ColorSpacePtr colorSpace(CGColorSpaceCreateWithName(kCGColorSpaceSRGB), CGColorSpaceRelease);
+	if (!colorSpace)
+		return false;
+	GraphicsState state(Context);
+	CGContextScaleCTM(Context, 1 / BackingScale, 1 / BackingScale);
+	CGContextClipToRect(Context, outer);
+	CGContextSetFillColorSpace(Context, colorSpace.get());
+	// Follow Theme.cpp's FillBorder clipping and top/bottom/left/right order.
+	const auto fill = [&](CGRect area, CGRect stripe, const Theme::ThemeColor &color) {
+		if (area.size.width <= 0 || area.size.height <= 0)
+			return;
+		const auto clipped = CGRectIntersection(area, stripe);
+		if (CGRectIsNull(clipped) || CGRectIsEmpty(clipped))
+			return;
+		const CGFloat components[] = {color.Red / 255.0, color.Green / 255.0, color.Blue / 255.0, 1};
+		CGContextSetFillColor(Context, components);
+		CGContextFillRect(Context, clipped);
+	};
+	auto area = outer;
+	if (*top > 0) {
+		fill(area, CGRectMake(area.origin.x, area.origin.y, area.size.width, *top), color1);
+		area.origin.y += *top;
+		area.size.height -= *top;
+	}
+	if (*bottom > 0) {
+		fill(area, CGRectMake(area.origin.x, area.origin.y + area.size.height - *bottom,
+			area.size.width, *bottom), color2);
+		area.size.height -= *bottom;
+	}
+	if (*left > 0) {
+		fill(area, CGRectMake(area.origin.x, area.origin.y, *left, area.size.height), color1);
+		area.origin.x += *left;
+		area.size.width -= *left;
+	}
+	if (*right > 0)
+		fill(area, CGRectMake(area.origin.x + area.size.width - *right, area.origin.y, *right, area.size.height), color2);
+	// The original 1px GDI polyline fast path assigns one corner differently
+	// from its wider-border fill path. Preserve that ownership on the pixel grid.
+	if (*left == 1 && *top == 1 && *right == 1 && *bottom == 1) {
+		if (Style.Type == Type::Sunken)
+			fill(outer, CGRectMake(outer.origin.x, CGRectGetMaxY(outer) - 1, 1, 1), color1);
+		else if (Style.Type == Type::Raised)
+			fill(outer, CGRectMake(CGRectGetMaxX(outer) - 1, outer.origin.y, 1, 1), color2);
+	}
+	*PixelRect = CGRectMake(outer.origin.x + *left, outer.origin.y + *top,
+		outer.size.width - *left - *right, outer.size.height - *top - *bottom);
+	return true;
 }
 
 }

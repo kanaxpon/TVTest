@@ -163,6 +163,115 @@ bool PhysicalPixels()
 	return ok;
 }
 
+bool BorderDrawing()
+{
+	using Type = Theme::BorderType;
+	bool ok = true;
+	const Color base(128, 128, 128, 0), highlight(172, 172, 172), shadow(80, 80, 80);
+	ok &= Check(Theme::RGBIntensity(Color(255, 0, 0)) == 76
+		&& Theme::GetHighlightColor(Color(255, 0, 0)) == Color(255, 73, 73)
+		&& Theme::GetShadowColor(Color(255, 0, 0)) == Color(134, 0, 0), "Original border color formula differs");
+	for (auto type : {Type::Solid, Type::Sunken, Type::Raised}) {
+		Theme::BorderStyle style(type, base);
+		Bitmap one(16, 16, 1), two(16, 16, 2);
+		auto first = CGRectMake(2, 2, 7, 6), second = first;
+		const auto transform = CGContextGetCTM(two.Context());
+		ok &= Check(MacOS::DrawThemeBorderPixels(one.Context(), &first, 1, style, 96)
+			&& MacOS::DrawThemeBorderPixels(two.Context(), &second, 2, style, 96), "1px border rejected");
+		ok &= Check(CGRectEqualToRect(first, CGRectMake(3, 3, 5, 4)) && CGRectEqualToRect(first, second),
+			"Border interior differs");
+		for (int y = 0; y < 12; ++y)
+			for (int x = 0; x < 12; ++x)
+				ok &= Check(one.DevicePixel(x, y) == two.DevicePixel(x, y), "Border changed with backing scale");
+		const Color plain(128, 128, 128);
+		const auto topLeft = type == Type::Solid ? plain : type == Type::Sunken ? shadow : highlight;
+		const auto bottomRight = type == Type::Solid ? plain : type == Type::Sunken ? highlight : shadow;
+		ok &= Check(one.DevicePixel(2, 2) == topLeft && one.DevicePixel(8, 7) == bottomRight,
+			"Border bevel colors differ");
+		ok &= Check(one.DevicePixel(8, 2) == (type == Type::Solid ? plain : shadow)
+			&& one.DevicePixel(2, 7) == (type == Type::Solid ? plain : shadow), "1px GDI corner ownership differs");
+		ok &= Check(one.DevicePixel(3, 3).Alpha == 0 && one.DevicePixel(1, 1).Alpha == 0,
+			"Border overwrote interior or outside area");
+		ok &= Check(CGAffineTransformEqualToTransform(transform, CGContextGetCTM(two.Context())), "Border leaked CTM");
+	}
+	for (int scale : {1, 2}) {
+		Bitmap wide(16, 16, scale);
+		Theme::BorderStyle style(Type::Raised, base);
+		using Value = TVTest::Style::IntValue;
+		using Unit = TVTest::Style::UnitType;
+		style.Width.Left = Value(2, Unit::PhysicalPixel);
+		style.Width.Top = Value(1, Unit::PhysicalPixel);
+		style.Width.Right = Value(3, Unit::PhysicalPixel);
+		style.Width.Bottom = Value(2, Unit::PhysicalPixel);
+		auto rect = CGRectMake(2, 2, 10, 8);
+		CGContextSetRGBFillColor(wide.Context(), 0, 1, 0, 1);
+		CGContextClipToRect(wide.Context(), CGRectMake(0, 0, 14, 14));
+		const auto clip = CGContextGetClipBoundingBox(wide.Context());
+		ok &= Check(MacOS::DrawThemeBorderPixels(wide.Context(), &rect, scale, style, 192)
+			&& CGRectEqualToRect(rect, CGRectMake(4, 3, 5, 5)), "Mixed physical widths were scaled again");
+		ok &= Check(wide.DevicePixel(11, 2) == highlight && wide.DevicePixel(2, 9) == shadow
+			&& wide.DevicePixel(2, 4) == highlight && wide.DevicePixel(11, 4) == shadow,
+			"Variable border order/corners differ");
+		ok &= Check(wide.DevicePixel(5, 4).Alpha == 0, "Wide border filled interior");
+		ok &= Check(CGRectEqualToRect(clip, CGContextGetClipBoundingBox(wide.Context())), "Border leaked clipping");
+		CGContextFillRect(wide.Context(), CGRectMake(0, 0, 1, 1));
+		ok &= Check(wide.DevicePixel(0, 0) == Color(0, 255, 0), "Border leaked fill state");
+		Bitmap scaled(16, 16, scale);
+		style.Width = Theme::BorderWidth(1);
+		rect = CGRectMake(2, 2, 10, 8);
+		ok &= Check(MacOS::DrawThemeBorderPixels(scaled.Context(), &rect, scale, style, 192)
+			&& CGRectEqualToRect(rect, CGRectMake(4, 4, 6, 4)), "Logical border DPI conversion differs");
+		ok &= Check(scaled.DevicePixel(3, 4) == highlight && scaled.DevicePixel(4, 4).Alpha == 0,
+			"Logical border DPI/backing scale applied twice");
+	}
+	return ok;
+}
+
+bool BorderValidation()
+{
+	using Type = Theme::BorderType;
+	using Value = TVTest::Style::IntValue;
+	using Unit = TVTest::Style::UnitType;
+	bool ok = true;
+	Bitmap bitmap(12, 12, 2);
+	const auto original = bitmap.Bytes();
+	const auto outer = CGRectMake(2, 2, 4, 3);
+	auto rect = outer;
+	Theme::BorderStyle style(Type::None, Color(128, 128, 128));
+	ok &= Check(MacOS::DrawThemeBorderPixels(bitmap.Context(), &rect, 2, style, 0)
+		&& CGRectEqualToRect(rect, outer) && bitmap.Bytes() == original, "None border is not a no-op");
+	style.Type = Type::Solid;
+	ok &= Check(!MacOS::DrawThemeBorderPixels(bitmap.Context(), nullptr, 2, style, 96)
+		&& !MacOS::DrawThemeBorderPixels(nullptr, &rect, 2, style, 96), "Null border target accepted");
+	style.Width = Theme::BorderWidth(0);
+	ok &= Check(MacOS::DrawThemeBorderPixels(bitmap.Context(), &rect, 2, style, 96)
+		&& CGRectEqualToRect(rect, outer) && bitmap.Bytes() == original, "Zero-width border modified output");
+	style.Width.Left = Value(-1);
+	ok &= Check(!MacOS::DrawThemeBorderPixels(bitmap.Context(), &rect, 2, style, 96), "Negative border accepted");
+	style.Width.Left = Value{};
+	ok &= Check(!MacOS::DrawThemeBorderPixels(bitmap.Context(), &rect, 2, style, 96), "Undefined width unit accepted");
+	style.Width.Left = Value((std::numeric_limits<int>::max)());
+	ok &= Check(!MacOS::DrawThemeBorderPixels(bitmap.Context(), &rect, 2, style, (std::numeric_limits<int>::max)()),
+		"Border scaling overflow accepted");
+	style.Width = Theme::BorderWidth(1);
+	ok &= Check(!MacOS::DrawThemeBorderPixels(bitmap.Context(), &rect, 2, style, 0), "Invalid border DPI accepted");
+	ok &= Check(!MacOS::DrawThemeBorderPixels(bitmap.Context(), &rect, 1, style, 96), "Wrong border backing scale accepted");
+	style.Type = static_cast<Type>(99);
+	ok &= Check(!MacOS::DrawThemeBorderPixels(bitmap.Context(), &rect, 2, style, 96), "Unknown border type accepted");
+	ok &= Check(CGRectEqualToRect(rect, outer) && bitmap.Bytes() == original, "Rejected border changed output");
+	style.Type = Type::Sunken;
+	style.Width.Left = Value(3, Unit::PhysicalPixel);
+	style.Width.Top = Value(5, Unit::PhysicalPixel);
+	style.Width.Right = Value(6, Unit::PhysicalPixel);
+	style.Width.Bottom = Value(4, Unit::PhysicalPixel);
+	ok &= Check(MacOS::DrawThemeBorderPixels(bitmap.Context(), &rect, 2, style, 96), "Oversized border rejected");
+	ok &= Check(rect.origin.x == 5 && rect.origin.y == 7 && rect.size.width == -5 && rect.size.height == -6,
+		"Oversized border did not preserve SubtractBorderRect interior");
+	ok &= Check(bitmap.DevicePixel(2, 2) == Color(80, 80, 80) && bitmap.DevicePixel(1, 2).Alpha == 0
+		&& bitmap.DevicePixel(6, 2).Alpha == 0, "Oversized border escaped outer rectangle");
+	return ok;
+}
+
 bool RejectionAndRotation()
 {
 	bool ok = true;
@@ -203,6 +312,8 @@ int main()
 		ok &= DrawingAtScale(2);
 		ok &= RejectionAndRotation();
 		ok &= PhysicalPixels();
+		ok &= BorderDrawing();
+		ok &= BorderValidation();
 		return ok ? 0 : 1;
 	} catch (const std::exception &error) {
 		std::cerr << error.what() << '\n';
