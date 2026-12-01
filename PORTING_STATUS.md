@@ -374,3 +374,8 @@ CI中間確認: df5efcf0のmacOS Debug/Releaseはビルド・CTest各15/15・静
 ## 継続作業16回目: 課題A テーマの名前/解析共有
 開始HEAD 0e1e1690。AGENTS/PLAN/STATUS/関連資料と直近コミット、ブランチ/サブモジュール、前回df5efcf0の両OS全CI成功を確認。既存未追跡.DS_Store/docsは保持する。
 ThemeParsing.hへ本家の塗り/Gradient/方向/枠線の名前表と解析を共有化し、Windows CColorSchemeの読込/保存も同じ表を利用する。lstrcmpi、固定バッファ、キー、不在/不正値の分岐、初期値・補完マップ・LoadedFlagsの順序を維持する。非trimと3文字型、全列挙値・不正トークン・比較関数の注入を独立8/8で検証。WindowsプロジェクトXMLと差分をレビュー済み。次はmacOSの型付き入力へ接続する。
+
+## 継続作業16回目: 課題B 型付きテーマ設定入力
+ReadColorSchemeStylesとColorSchemeStyleKeysを追加し、指定した塗り/Gradient/方向キーはColorScheme節、枠線キーはStyle節から共有パーサーで読み、型付きsetterへ通知する。最初の節/キー、外側引用符、127文字バッファ境界、非trimと不正値スキップを維持する。Style/Typeキーの別名化やStyles節への置換は行わない。色APIと同じ借用/例外/失敗時無通知契約とする。
+これは有効な明示値の入力だけであり、既定値リセット/継承/LoadedFlags/補完マップを模倣しない。完全なローダーはFindFirstValueで欠落と不正を区別する必要がある。
+Debug/Release/ASan+UBSanの全体ビルド・CTest各16/16成功。独立8/8成功。theme-parsing/theme-inputの静的解析は各0件。型別入力・検索順/節・重複/不正値・Style/Type非別名化・欠落/失敗時の保持、ファイル→背景の塗り/Gradient/方向/枠線→1x/2x同一物理矩形と内側/枠の色を検証した。自己レビュー後に保存する。Windows全体/CI結果と資料は終了時に追記する。

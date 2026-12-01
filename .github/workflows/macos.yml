@@ -44,6 +44,7 @@ jobs:
           xcrun clang++ --analyze -std=c++20 -Isrc tests/style_entries.cpp -o build/style-entries.plist
           xcrun clang++ --analyze -std=c++20 -Isrc tests/settings_parsing.cpp -o build/settings-parsing.plist
           xcrun clang++ --analyze -std=c++20 -Isrc tests/style_layout.cpp -o build/style-layout.plist
+          xcrun clang++ --analyze -std=c++20 -Isrc tests/theme_parsing.cpp -o build/theme-parsing.plist
           xcrun clang++ --analyze -std=c++20 -Isrc tests/theme_input.cpp -o build/theme-input.plist
           xcrun clang++ --analyze -std=c++20 -Isrc tests/ini_input.cpp -o build/style-input.plist
           xcrun clang++ --analyze -std=c++20 -Isrc src/Platform/macOS/IniInput.cpp -o build/ini-input.plist
@@ -68,5 +69,6 @@ jobs:
             build/style-layout.plist
             build/style-input.plist
             build/theme-input.plist
+            build/theme-parsing.plist
             build/ini-input.plist
           retention-days: 7

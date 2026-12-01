@@ -9,6 +9,8 @@
 #include <memory>
 #include <stdexcept>
 #include <unistd.h>
+#include <type_traits>
+#include <vector>
 
 namespace {
 namespace Mac = TVTest::MacOS;
@@ -58,6 +60,40 @@ bool InputRules()
 	return ok;
 }
 
+bool StyleInputs()
+{
+	namespace T = TVTest::Theme;
+	Fixture file;
+	file.Write("[ColorScheme]\nFillStyle=\"SoLiD\"\nFillType=gradient\nBadStyle= solid\nGradient=invalid\nGradient=glossy\nDirection=VERTICAL-MIRROR\nEdge=none\n[Styles]\nEdge=solid\n[Style]\nEdge=RAISED\nEdge=sunken\n");
+	const std::u16string_view fills[] = {u"FillStyle", u"BadStyle", u"Missing"};
+	const std::u16string_view gradients[] = {u"Gradient"}, directions[] = {u"Direction"}, borders[] = {u"Edge"};
+	const Mac::ColorSchemeStyleKeys keys{fills, gradients, directions, borders};
+	T::FillType fill = T::FillType::None;
+	T::GradientType gradient = T::GradientType::Interlaced;
+	T::GradientDirection direction = T::GradientDirection::Horz;
+	T::BorderType border = T::BorderType::None;
+	std::vector<std::u16string> order;
+	const auto set = [&](auto name, auto value) {
+		order.emplace_back(name);
+		using V = decltype(value);
+		if constexpr (std::is_same_v<V, T::FillType>) fill = value;
+		else if constexpr (std::is_same_v<V, T::GradientType>) gradient = value;
+		else if constexpr (std::is_same_v<V, T::GradientDirection>) direction = value;
+		else if constexpr (std::is_same_v<V, T::BorderType>) border = value;
+	};
+	std::error_code error = std::make_error_code(std::errc::io_error);
+	bool ok = Check(Mac::ReadColorSchemeStyles(file.Path, keys, set, error) && !error
+		&& fill == T::FillType::Solid && gradient == T::GradientType::Interlaced
+		&& direction == T::GradientDirection::VertMirror && border == T::BorderType::Raised
+		&& order == std::vector<std::u16string>{u"FillStyle", u"Direction", u"Edge"},
+		"Typed style first-key/quotes/order/section/default rules differ");
+	order.clear();
+	file.Write("[ColorScheme]\nFillType=solid\n");
+	ok &= Check(Mac::ReadColorSchemeStyles(file.Path, keys, set, error) && order.empty(), "Type key aliased to Style or missing value emitted");
+	ok &= Check(!Mac::ReadColorSchemeStyles(file.Directory / "missing", keys, set, error) && error && order.empty(), "Failed read emitted styles");
+	return ok;
+}
+
 bool UpstreamThemes(const std::filesystem::path &directory)
 {
 	bool ok = true;
@@ -85,6 +121,23 @@ bool FileToPixels(const std::filesystem::path &directory)
 	const std::u16string_view names[] = {u"StatusBack"};
 	if (!Mac::ReadColorSchemeColors(directory / "Classic.httheme", names, [&](auto, const auto &value) { color = value; }, error))
 		return Check(false, "Classic theme read failed");
+	namespace T = TVTest::Theme;
+	Fixture styleFile;
+	styleFile.Write("[ColorScheme]\nFillStyle=gradient\nGradient=normal\nDirection=vertical-mirror\n[Style]\nEdge=solid\n");
+	const std::u16string_view fills[] = {u"FillStyle"}, gradients[] = {u"Gradient"}, directions[] = {u"Direction"}, borders[] = {u"Edge"};
+	T::BackgroundStyle background;
+	background.Fill.Gradient.Color1 = background.Fill.Gradient.Color2 = color;
+	background.Border.Color = Color(255, 0, 0);
+	int calls = 0;
+	if (!Mac::ReadColorSchemeStyles(styleFile.Path, {fills, gradients, directions, borders}, [&](auto, auto value) {
+		++calls;
+		using V = decltype(value);
+		if constexpr (std::is_same_v<V, T::FillType>) background.Fill.Type = value;
+		else if constexpr (std::is_same_v<V, T::GradientType>) background.Fill.Gradient.Type = value;
+		else if constexpr (std::is_same_v<V, T::GradientDirection>) background.Fill.Gradient.Direction = value;
+		else if constexpr (std::is_same_v<V, T::BorderType>) background.Border.Type = value;
+	}, error) || calls != 4)
+		return Check(false, "Background style file read failed");
 	bool ok = true;
 	for (int scale : {1, 2}) {
 		std::array<unsigned char, 8 * 8 * 4> pixels{};
@@ -101,6 +154,12 @@ bool FileToPixels(const std::filesystem::path &directory)
 		const auto offset = (1 * (4 * scale) + 1) * 4;
 		ok &= Check(pixels[offset] == 0xdd && pixels[offset + 1] == 0xdd && pixels[offset + 2] == 0xdd
 			&& pixels[offset + 3] == 255 && pixels[3] == 0, "File -> theme -> physical pixel color/extent differs");
+		CGRect rect = CGRectMake(0, 0, 4, 4);
+		ok &= Check(Mac::DrawThemeBackgroundPixels(context, &rect, scale, background, 96)
+			&& CGRectEqualToRect(rect, CGRectMake(1, 1, 2, 2)), "Loaded fill/gradient/direction/border background failed");
+		ok &= Check(pixels[0] == 255 && pixels[1] == 0 && pixels[2] == 0 && pixels[3] == 255
+			&& pixels[offset] == 0xdd && pixels[offset + 1] == 0xdd && pixels[offset + 2] == 0xdd,
+			"File styles -> background -> physical pixel border/fill differs");
 	}
 	return ok;
 }
@@ -109,7 +168,7 @@ int main(int argc, char **argv)
 {
 	try {
 		if (argc != 2) return 2;
-		bool ok = InputRules(); ok &= UpstreamThemes(argv[1]); ok &= FileToPixels(argv[1]);
+		bool ok = InputRules(); ok &= StyleInputs(); ok &= UpstreamThemes(argv[1]); ok &= FileToPixels(argv[1]);
 		return ok ? 0 : 1;
 	} catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }
