@@ -1,0 +1,64 @@
+# macOSビルド
+
+現在作れるのはLibISDB共通ライブラリ、移植テスト、TS診断CLI。TVTest.appは未実装。
+最低デプロイターゲットは暫定macOS 13.3、必須対象はApple Silicon arm64。
+最低OSでの実行は未検証。実機確認環境は`PORTING_STATUS.md`参照。
+
+必要なもの: Git、Apple ClangとmacOS SDK（Xcode/Command Line Tools 15.3以降が目安）、CMake 3.24以上、Python 3。
+今回の検証はCMake 3.31.6。本家LibISDBに合わせC++20を使用する。
+
+## 取得
+Fork作成後はそのURLを利用する。本家を直接取得する場合:
+
+```sh
+git clone --branch develop --recurse-submodules https://github.com/DBCTRADO/TVTest.git TVTest
+cd TVTest
+git switch -c macos-port
+```
+
+上記だけではこの移植差分は含まれない。移植差分のコミット/パッチが別途必要。
+この作業ディレクトリは既にmacos-portを準備済み。
+固定コミットは`PORTING_PLAN.md`参照。サブモジュール取得には`git submodule update --init --recursive`を使う。
+
+## 構成・ビルド・テスト
+
+```sh
+cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug -DCMAKE_OSX_ARCHITECTURES=arm64
+cmake --build build/debug --parallel 4
+ctest --test-dir build/debug --output-on-failure
+cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
+cmake --build build/release --parallel 4
+ctest --test-dir build/release --output-on-failure
+```
+
+CMake未導入の場合はHomebrew等、またはプロジェクト内だけの仮想環境を使用できる:
+
+```sh
+python3 -m venv .tools/venv
+.tools/venv/bin/python -m pip install cmake==3.31.6
+```
+
+その場合`cmake`/`ctest`を`.tools/venv/bin/cmake`/`.tools/venv/bin/ctest`に読み替える。環境はGit管理対象外。
+
+## 診断ツール
+
+```sh
+build/debug/tvtest-tsinspect /path/to/authorized.ts
+file build/debug/tvtest-tsinspect
+otool -L build/debug/tvtest-tsinspect
+```
+
+188バイト整列したTSのパケット数と形式/連続性等のエラー数を表示する。終了値0=検査成功、1=不正/空/端数データ、2=引数/入出力エラー。
+デコード、EPG表示、再生を行うツールではない。連続性判定は本家TSPacketの挙動（重複パケットをエラーと扱う等）をそのまま用いる。
+
+## .app・配布・署名
+現段階では.app、インストーラー、配布ZIPは生成しない。GUI実装後にMACOSX_BUNDLE、資産、依存ライブラリ同梱、rpathを検証する。
+開発版はアドホック署名、正式配布はDeveloper IDと公証を区別する。正式署名/公証は未実施。
+Gatekeeperを無効化する手順は提供しない。正式Release公開には管理者の明示承認が必要。
+
+## トラブルシューティング
+- LibISDBがない: サブモジュール初期化を実行。
+- パッチ適用失敗: 固定コミットとパッチを照合。失敗を無視したりビルドツリーを手編集しない。
+- `<format>`/concepts関連エラー: C++20対応Clang/libc++とSDKを確認。
+- `char_traits<unsigned char>`エラー: 新しいlibc++で本家ARIBStringが使う非標準特殊化が削除されている可能性がある。現在は非推奨警告として残る。適合コンテナへの移行を別途検討し、無条件に警告抑制しない。
+- Xcode未導入でもCLTとSDKがあれば本基盤はビルドできる。WindowsのMSBuildはmacOSでは実行できない。

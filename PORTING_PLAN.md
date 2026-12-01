@@ -1,0 +1,73 @@
+# TVTest macOS移植計画
+
+## 調査基準 (2026-12-01)
+空の作業ディレクトリから、本家 https://github.com/DBCTRADO/TVTest のdevelopを履歴を省略せず取得。
+TVTest: `7e8551454fc718a68ef4e8cc4060b194c1862581`。
+LibISDB: `b8e4cbbec01a8131982b79374e4f6910f84eff2c`。
+再帰サブモジュールfdk-aac: `c41c3c7516ea8d0d78a53b96b30bed3a29745cc6`。
+ブランチはdevelop/master、本作業ではdevelopからmacos-portを作成。ユーザーのForkはまだない。
+本家への書き込みは行わない。既存READMEとライセンスは維持する。
+
+## 実ソース調査による分類
+「再利用可能」はmacOSアプリへの接続まで完成しているという意味ではない。
+
+| 分類 | 対象・根拠 | 方針 |
+|---|---|---|
+| 1 変更なしで再利用 | LibISDB `TS/Tables`, `PSITable`, `Descriptors`, `PIDMap`, `PESPacket`, `EPG/EPGDatabase`, `MediaParsers/*` | 本家共通CMakeのライブラリを使用。PAT/PMT/NIT/SDT/EIT/TOT等の解析を再実装しない |
+| 1 変更なしで再利用 | LibISDB `Filters/AnalyzerFilter`, `EPGDatabaseFilter`, `TSPacketParserFilter`, `TSPacketCounterFilter`, `RecorderFilter` | 共通ターゲットでコンパイル。個別の統合・異常入力検証は今後必要 |
+| 2 軽微な修正 | `LibISDBBase.hpp`のIntel限定macOS判定、`Base/FileStreamPOSIX.cpp`のoff64_tとlseek、`Base/ARIBString.hpp`のUTF-8型 | ビルド時パッチ。元サブモジュールは不変 |
+| 3 抽象化 | TVTest `BasicWindow`, `MainWindow`, `AppMain`, `AppCore`, `Command`, `Accelerator` | HWND/WndProc/WM_COMMANDからウィンドウ・入力境界を分離し、コマンドと状態遷移を残す |
+| 3 抽象化 | `Theme`, `ThemeDraw`, `Style`, `StyleUtil`, `ColorScheme`, `DPIUtil` | 色・寸法・テーマキーは維持。Win32 RECT/HDC、DPI取得を境界へ |
+| 3 抽象化 | `Settings`, `IniFile`, `ChannelList`, `ChannelManager` | 既存形式/順序を維持。IniFileのCreateFile、UTF-16、Windowsパスを個別移植 |
+| 3 既存分岐活用 | LibISDB `Utilities/Thread`, `Lock`, `ConditionVariable`, `Base/FileStream*` | 標準スレッド/同期とPOSIX経路を再利用。GUIタイマーはMainWindowのSetTimerを分離 |
+| 4 OS代替 | `DrawUtil`のGDI FillRect/GdiGradientFill、`Graphics`のGDI+、`DirectWrite`のD2D/COM | CoreGraphics/CoreText境界へ。描画命令、寸法、文字配置の意味を維持 |
+| 4 OS代替 | `CoreEngine`が生成するBonDriverSourceFilter/ViewerFilter、LibISDB `Windows/Viewer/DirectShow`とレンダラー群 | TS解析とは分離し、入力・デコーダ・映像音声出力のみmacOS実装 |
+| 4 OS代替 | `TVTest.rc`, `resource.h`, `Resource/*`, `Dialog`, `Options`と各設定ダイアログ | 同じID・項目順序・アイコンを参照する資産変換とメニュー/設定UIの移植 |
+| 5 バイナリ互換困難 | TVTest `Plugin.cpp`のLoadLibrary、SDKのWin32型、LibISDB `Windows/Base/BonDriver` | Windows DLLの直接実行は非対応。将来ネイティブABIを別途検討 |
+
+`ProgramGuide.cpp`はWM_PAINT/WM_COMMAND、`StatusView`、`PanelForm`、`SideBar`、`ControlPanel`もWin32 UIに結合している。
+GUIクラス全体を無修正でコンパイルできる状況ではない。GUIロジックの抽出範囲は段階ごとに精査する。
+字幕はCaptionParser/CaptionFilterのコンパイルまで。ARIB字幕の描画・DRCS・タイミングは別の移植課題。
+
+## Windows基準
+`src/TVTest.sln`はWin32/x64、Debug/Release/Release_MD。`Common.props`はVS2019 v142/VS2022 v143、Windows SDK 10.0。
+TVTestは`stdcpplatest`、LibISDB共通CMakeはC++20。別のLibISDB.slnとLibISDBWindows.lib、DirectShow BaseClasses、AAC等が必要。
+macOSにはMSVC/Windows SDKがなく、変更前のWindowsビルドは未実行。CIは固定本家コミットと移植ブランチを別ジョブで比較する。
+既存問題と回帰の判断はその実行結果を得るまで保留。
+
+## 技術比較・判断
+| 候補 | 親和性・GUI再現性・保守性 | コスト・性能・依存・テスト | 判断 |
+|---|---|---|---|
+| AppKit + Objective-C++ + CoreGraphics/CoreText | C++を維持し、OS窓/入力と既存描画モデルを接続できる。文字メトリクスは要比較 | macOS専用の実装は必要。システム依存のみ。GUI比較が不可欠 | GUI境界の第一候補。実証前の暫定判断 |
+| Qt 6カスタム描画 | C++親和性は高い。標準Widgetへの置換は互換性を損ねるため不可 | 再現には個別実装が必要。配布サイズ、追加依存、モジュール別ライセンス確認 | 今回は追加しない。AppKit実証後に比較再評価 |
+| Win32限定互換層 | 呼出構造を残しやすい | GDI/COM/ダイアログ/リソース/メッセージの広範囲な模倣は高コスト。見かけの型だけのスタブは禁止 | 小さな値型/描画境界だけ検討。汎用Win32実装は採用しない |
+| FFmpeg | TS入力後のMPEG-2/AVC/HEVC/AACとbwdifの候補 | VideoToolboxとの接続、A/V同期、ビルド構成別ライセンスが必要 | Phase 3で構成を固定して導入検証。現時点では未リンク |
+| VideoToolbox + Metal + CoreAudio/AudioToolbox | OSのデコード/描画/出力境界に限定できる | コーデックごとのHW可用性、SWフォールバック、同期の検証が必要 | 段階導入候補。MPEG-2 HW対応を仮定しない |
+| 標準C++/POSIX | 既存LibISDB分岐と親和性が高くテスト可能 | 追加の実行時依存が少ない | 今回採用 |
+
+最低デプロイターゲットは暫定macOS 13.3（libc++ std::formatのランタイム境界を考慮）。最低OSでの実行保証は未検証。
+ツールチェーンはXcode/CLT 15.3以降を目安とし、実際の検証版はSTATUS参照。C++20はLibISDBのconcepts/bit/formatに合わせる。
+長期保守とOSのセキュリティ更新状況を踏まえ、正式配布前に最低OSを再決定する。
+
+## フェーズと終了条件
+| Phase | 終了条件 | 現在 |
+|---|---|---|
+| 0 調査 | コミット/ライセンス/OS依存を記録し、Windows基準とGUI方式を実証 | 初期調査済み。Windows基準実行とGUI実証は未完 |
+| 1 基盤 | arm64 Debug/Release、共通LibISDB、異常系テスト、CI実行成功 | ローカル検証中。CI未実行 |
+| 2 最小GUI | 本家レイアウト/資産/コマンドで主窓・ステータス・メニューを比較 | 未着手 |
+| 3 TS再生 | 許諾TSでデコード/音声/同期/1080i→59.94pを実測 | 診断CLIのみ。再生未実装 |
+| 4 ネットワーク | 公式Mirakurun APIとHTTP/TCP/UDP、取消/再接続/切替のモック試験 | 未着手 |
+| 5 GUI機能 | EPG/OSD/字幕/設定/テーマ/操作を同条件比較 | 未着手 |
+| 6 録画等 | 録画・キャプチャ・設定互換を異常系含め検証 | 未着手 |
+| 7 安定化 | 長時間/A-V同期/CPU/メモリ/通信復旧/画質を実測 | 未着手 |
+| 8 配布 | .app/依存同梱/ライセンス/署名区分/ZIP/対応ソースを検証 | 未着手 |
+
+次はAppKit描画境界で既存Theme/Styleの再利用を実証し、GUIの独自再設計を避ける。
+Mirakurunは接続先未提供・未実装。API確認は実装時に公式仕様で行う。
+
+## 参照
+- https://developer.apple.com/xcode/cpp/ （C++ツールチェーン機能）
+- https://docs.github.com/en/actions/reference/runners/github-hosted-runners （公開標準ランナーは無料、macos-15 arm64）
+- https://doc.qt.io/qt-6/licensing.html （モジュール別GPL/LGPL/商用）
+- https://ffmpeg.org/legal.html （LGPL基盤と構成によるGPL等）
+具体的な第三者ライセンスは`THIRD_PARTY_LICENSES.md`。採用前に公式ソースと実際のビルド構成を照合する。

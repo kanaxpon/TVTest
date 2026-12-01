@@ -1,0 +1,38 @@
+# Architecture
+
+## 現在実装されている構成
+`tools/tsinspect.cpp` → 本家LibISDB `TSPacket` → パケットヘッダ・形式・連続性の診断。
+CLIは同期的な単一スレッド。ファイルを188バイトずつ読み、8,192 PID分の固定カウンタを保持する。
+時間計算量O(ファイルサイズ)、追加メモリはO(PID数)でファイル長に依存しない。
+読み込みはifstreamのRAII、パケット領域はLibISDB所有。完全な188バイトを確保してからパーサーへ渡す。
+先頭から188バイト整列したTSのみ。192/204バイト、再同期、PESデコード、視聴には対応しない。
+
+CMakeは本家LibISDBの共通CMakeをそのまま使う。ビルドツリーの`vendor/LibISDB`にソースをコピーし、
+`patches/libisdb/0001-macos-portability.patch`を適用する。ソースツリー、固定サブモジュール、Windowsプロジェクトは変更しない。
+本家更新時はパッチ適用失敗をエラーとし、コピー側を手修正して解決しない。
+UTF-8は既存の`std::string` APIを維持し、char8_tリテラルの表現バイトをchar経由で参照する。
+macOS判定とDarwinの64-bit POSIXオフセットを修正し、シーク成功判定を`lseek >= 0`にする。
+
+## 移植後に目指す境界（未実装）
+既存AppCore/Command/Channel/Theme/Style/GUIロジックを基準とし、OSハンドルを利用する箇所から切り離す。
+
+```
+MainWindow/Panel/EPG/Settings + 既存コマンド・テーマ・資産
+    ↕ UI状態・入力・描画命令
+AppKit / CoreGraphics / CoreText 境界（Objective-C++候補）
+    ↕ アプリケーションの状態遷移
+Mirakurun/HTTP/TCP/UDP/ファイル入力
+    → LibISDBのTS解析・サービス選択・EPG・字幕解析
+    ├→ 録画（TSを再エンコードせず保存）
+    └→ 映像/音声デコード → 同期 → Metal/CoreAudio候補
+```
+
+`CoreEngine`のDirectShow ViewerFilterとBonDriver生成はWindowsに残す。共通解析へCOMを持ち込まない。
+設定のパースと保存先選択、テーマの意味と描画API、字幕解析と文字描画は別の責務として扱う。
+
+## 並行処理・所有権の設計条件（未実装）
+UI操作はメインスレッド、入力・解析・デコード・音声・録画は必要な責務ごとに配置する。
+キューには容量と破棄方針を設定し、録画中のデータ損失は通知する。A/Vには共通の時間軸と音声クロックを検討する。
+チャンネル切替は入力をキャンセルしてワーカーを停止し、世代ID等で古いフレームを排除する。
+停止のロック中にjoinやUIコールバックを行わない。バッファの所有権は移動または明示した共有所有で受け渡す。
+これらの実装・計測・ThreadSanitizer検証は今後の作業であり、現時点の保証ではない。

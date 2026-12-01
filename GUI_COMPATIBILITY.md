@@ -1,0 +1,25 @@
+# GUI互換性
+
+## 基準となる本家構造
+`MainWindow`/`BasicWindow`のウィンドウとメッセージ処理、`StatusView`/`StatusItems`、`SideBar`、`PanelForm`、
+`ControlPanel`、`ChannelPanel`/`ChannelDisplay`、`ProgramGuide`、`OSD`関連、`Options`と各設定ダイアログを基準とする。
+`DrawUtil`はGDI、`Graphics`はGDI+、`DirectWrite`はD2D/DirectWrite。`ThemeDraw`、`Style`、`ColorScheme`が外観の意味を持つ。
+`TVTest.rc`/`resource.h`、`src/Resource`、`data/TVTest.style.ini`、`data/Themes`は移植資産として保持する。
+
+## 再現方針
+AppKitは窓とイベントの境界、CoreGraphics/CoreTextは既存描画の実行先の候補とする。
+標準macOS部品の見た目へ全面変更しない。メニュー階層、コマンドID、設定順序、右クリック操作、ショートカットを維持する。
+スタイルの論理寸法とRetinaバックバッファ倍率を分離し、フォントはライセンス確認後に文字幅・行高を比較する。
+Windows専用フォントの無断同梱は禁止。TVTest.style.iniの既存キーの意味を変えない。
+
+## 現在の対応状況
+再現済み項目はない。GUIソースと資産は変更せず保存した。AppKit窓、メニュー、EPG、字幕、OSD、設定、全画面、録画表示、テーマ適用はすべて未実装。
+既存GUIの削除や簡略版への置換は行っていない。macOSの不可避な差異も現時点では実証できていない。
+
+## 比較方法
+同じ本家コミット、設定、内容、クライアント領域寸法、倍率でWindows/macOSの画像を取得する。
+主窓、ステータス/サイドバー、パネル、メニュー、設定全ページ、EPG、OSD、字幕、録画、ダークテーマを比較する。
+配色・アイコン・余白・文字サイズ・文字送り・表示順をチェックし、マウス/キー操作を同一手順で再現する。
+Retina 1x/2x、複数画面、リサイズ、全画面遷移も対象。許容差は比較実験に基づいて決める。
+Windows実機/参照スクリーンショット未取得のため、現在すべて未検証。
+差異の理由・影響・代替実装をここに追記してから互換性を評価する。
