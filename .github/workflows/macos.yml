@@ -32,10 +32,11 @@ jobs:
           cmake --build build --parallel 3 2>&1 | tee build/build.log
       - name: Test
         run: ctest --test-dir build --output-on-failure
-      - name: Analyze diagnostic tool and POSIX file backend
+      - name: Analyze diagnostic tool, POSIX backend and theme drawing
         run: |
           xcrun clang++ --analyze -std=c++20 -DLIBISDB_CHAR_IS_UTF8 -Ibuild/vendor/LibISDB tools/tsinspect.cpp -o build/tsinspect.plist
           xcrun clang++ --analyze -std=c++20 -DLIBISDB_CHAR_IS_UTF8 -Ibuild/vendor/LibISDB build/vendor/LibISDB/LibISDB/Base/FileStreamPOSIX.cpp -o build/file-stream-posix.plist
+          xcrun clang++ --analyze -std=c++20 -Isrc src/Platform/macOS/ThemeDraw.cpp -o build/theme-draw.plist
       - name: Upload development diagnostics and logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -47,4 +48,5 @@ jobs:
             build/tvtest-tsinspect
             build/tsinspect.plist
             build/file-stream-posix.plist
+            build/theme-draw.plist
           retention-days: 7
