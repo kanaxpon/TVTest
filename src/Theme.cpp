@@ -34,20 +34,6 @@ namespace Theme
 {
 
 
-void GradientStyle::Rotate(RotateType Rotate)
-{
-	if (Rotate == RotateType::Left || Rotate == RotateType::Right) {
-		switch (Direction) {
-		case GradientDirection::Horz:       Direction = GradientDirection::Vert;       break;
-		case GradientDirection::Vert:       Direction = GradientDirection::Horz;       break;
-		case GradientDirection::HorzMirror: Direction = GradientDirection::VertMirror; break;
-		case GradientDirection::VertMirror: Direction = GradientDirection::HorzMirror; break;
-		}
-	}
-	if ((Rotate == RotateType::Left || Rotate == RotateType::OneEighty)
-			&& (Direction == GradientDirection::Horz || Direction == GradientDirection::Vert))
-		std::swap(Color1, Color2);
-}
 
 
 

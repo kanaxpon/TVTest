@@ -515,6 +515,9 @@
     <ClInclude Include="DrawUtil.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="DrawColor.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="DriverManager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -654,6 +657,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Theme.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ThemeGradient.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="TitleBar.h">

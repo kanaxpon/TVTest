@@ -707,6 +707,7 @@
     <ClInclude Include="Dialog.h" />
     <ClInclude Include="DialogUtil.h" />
     <ClInclude Include="ChannelDisplay.h" />
+    <ClInclude Include="DrawColor.h" />
     <ClInclude Include="DrawUtil.h" />
     <ClInclude Include="DriverManager.h" />
     <ClInclude Include="DriverOptions.h" />
@@ -774,6 +775,7 @@
     <ClInclude Include="Style.h" />
     <ClInclude Include="Taskbar.h" />
     <ClInclude Include="Theme.h" />
+    <ClInclude Include="ThemeGradient.h" />
     <ClInclude Include="ThemeManager.h" />
     <ClInclude Include="TitleBar.h" />
     <ClInclude Include="Tooltip.h" />

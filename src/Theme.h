@@ -24,6 +24,7 @@
 
 #include "DrawUtil.h"
 #include "Style.h"
+#include "ThemeGradient.h"
 
 
 namespace TVTest
@@ -32,62 +33,8 @@ namespace TVTest
 	namespace Theme
 	{
 
-		typedef DrawUtil::RGBA ThemeColor;
 		typedef DrawUtil::CMonoColorBitmap ThemeBitmap;
 		typedef DrawUtil::CMonoColorIconList IconList;
-
-		struct SolidStyle
-		{
-			ThemeColor Color;
-
-			SolidStyle() = default;
-			SolidStyle(const ThemeColor &color) : Color(color) {}
-
-			bool operator==(const SolidStyle &Op) const noexcept = default;
-		};
-
-		enum class GradientType {
-			Normal,
-			Glossy,
-			Interlaced,
-		};
-
-		enum class GradientDirection {
-			Horz,
-			Vert,
-			HorzMirror,
-			VertMirror,
-		};
-
-		struct GradientStyle
-		{
-			enum class RotateType {
-				Left,
-				Right,
-				OneEighty,
-			};
-
-			GradientType Type = GradientType::Normal;
-			GradientDirection Direction = GradientDirection::Horz;
-			ThemeColor Color1;
-			ThemeColor Color2;
-
-			GradientStyle() = default;
-			GradientStyle(
-				GradientType type, GradientDirection dir,
-				const ThemeColor &color1, const ThemeColor &color2)
-				: Type(type)
-				, Direction(dir)
-				, Color1(color1)
-				, Color2(color2)
-			{
-			}
-
-			bool operator==(const GradientStyle &Op) const noexcept = default;
-
-			bool IsSolid() const { return Type == GradientType::Normal && Color1 == Color2; }
-			void Rotate(RotateType Rotate);
-		};
 
 		enum class FillType {
 			None,

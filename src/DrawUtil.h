@@ -21,6 +21,8 @@
 #ifndef TVTEST_DRAW_UTIL_H
 #define TVTEST_DRAW_UTIL_H
 
+#include "DrawColor.h"
+
 
 namespace TVTest
 {
@@ -28,32 +30,6 @@ namespace TVTest
 	namespace DrawUtil
 	{
 
-		struct RGBA
-		{
-			BYTE Red   = 0;
-			BYTE Green = 0;
-			BYTE Blue  = 0;
-			BYTE Alpha = 0;
-
-			RGBA() = default;
-			RGBA(BYTE r, BYTE g, BYTE b, BYTE a = 255) : Red(r), Green(g), Blue(b), Alpha(a) {}
-			RGBA(COLORREF c) : Red(GetRValue(c)), Green(GetGValue(c)), Blue(GetBValue(c)), Alpha(255) {}
-
-			bool operator==(const RGBA &op) const noexcept = default;
-
-			operator COLORREF() const { return GetCOLORREF(); }
-
-			void Set(BYTE r, BYTE g, BYTE b, BYTE a = 255) { Red = r; Green = g; Blue = b; Alpha = a; }
-			COLORREF GetCOLORREF() const { return RGB(Red, Green, Blue); }
-		};
-
-		// 塗りつぶしの方向
-		enum class FillDirection {
-			Horz,       // 水平方向
-			Vert,       // 垂直方向
-			HorzMirror, // 左右対称
-			VertMirror, // 上下対称
-		};
 
 		bool Fill(HDC hdc, const RECT *pRect, COLORREF Color);
 		bool FillGradient(
