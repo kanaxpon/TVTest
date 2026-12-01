@@ -22,6 +22,16 @@ jobs:
           ref: ${{ matrix.revision == 'upstream' && '7e8551454fc718a68ef4e8cc4060b194c1862581' || github.sha }}
           submodules: recursive
           persist-credentials: false
+      - name: Compare style scaling with native MulDiv
+        if: matrix.revision == 'port'
+        shell: pwsh
+        run: |
+          cmake -S tests/style-scaling -B build-style -A x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-style --config Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --test-dir build-style -C Release --output-on-failure
+          exit $LASTEXITCODE
       - name: Build existing Visual Studio projects
         shell: pwsh
         run: |
@@ -39,5 +49,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows-${{ matrix.revision }}-logs
-          path: '*.binlog'
+          path: |
+            *.binlog
+            build-style/Testing/Temporary/
           retention-days: 7

@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.24)
+project(TVTestStyleScalingValidation LANGUAGES CXX)
+enable_testing()
+add_executable(style-scaling-test ../style_scaling.cpp)
+target_compile_features(style-scaling-test PRIVATE cxx_std_20)
+target_include_directories(style-scaling-test PRIVATE ../../src)
+add_test(NAME style-scaling-native COMMAND style-scaling-test)
+set_tests_properties(style-scaling-native PROPERTIES TIMEOUT 20)

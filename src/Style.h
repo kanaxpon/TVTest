@@ -23,6 +23,7 @@
 
 
 #include <unordered_map>
+#include "StyleValue.h"
 
 
 namespace TVTest
@@ -38,14 +39,6 @@ namespace TVTest
 			String,
 		};
 
-		enum class UnitType {
-			Undefined,
-			LogicalPixel,
-			PhysicalPixel,
-			Point,
-			DIP,
-		};
-
 		struct StyleInfo
 		{
 			String Name;
@@ -58,57 +51,6 @@ namespace TVTest
 				String String;
 			} Value;
 			UnitType Unit = UnitType::Undefined;
-		};
-
-		template<typename T> struct ValueTemplate
-		{
-			T Value {};
-			UnitType Unit = UnitType::Undefined;
-
-			ValueTemplate() = default;
-			ValueTemplate(T v, UnitType u = UnitType::LogicalPixel) : Value(v), Unit(u) {}
-
-			operator T() const { return Value; }
-			ValueTemplate<T> &operator=(T v) { Value = v; return *this; }
-
-			bool operator==(const ValueTemplate<T> &o) const = default;
-			bool operator==(T v) const { return Value == v; }
-			bool operator!=(T v) const { return Value != v; }
-		};
-
-		typedef ValueTemplate<int> IntValue;
-
-		struct Size
-		{
-			IntValue Width;
-			IntValue Height;
-
-			Size() = default;
-			Size(int w, int h, UnitType u = UnitType::LogicalPixel) : Width(w, u), Height(h, u) {}
-			Size(int w, UnitType wu, int h, UnitType hu) : Width(w, wu), Height(h, hu) {}
-
-			bool operator==(const Size &o) const noexcept = default;
-		};
-
-		struct Margins
-		{
-			IntValue Left;
-			IntValue Top;
-			IntValue Right;
-			IntValue Bottom;
-
-			Margins() = default;
-			Margins(int l, int t, int r, int b, UnitType u = UnitType::LogicalPixel)
-				: Left(l, u), Top(t, u), Right(r, u), Bottom(b, u) {}
-			Margins(int l, UnitType lu, int t, UnitType tu, int r, UnitType ru, int b, UnitType bu)
-				: Left(l, lu), Top(t, tu), Right(r, ru), Bottom(b, bu) {}
-			Margins(int m, UnitType u = UnitType::LogicalPixel)
-				: Left(m, u), Top(m, u), Right(m, u), Bottom(m, u) {}
-
-			bool operator==(const Margins &o) const noexcept = default;
-
-			int Horz() const { return Left + Right; }
-			int Vert() const { return Top + Bottom; }
 		};
 
 		struct Font

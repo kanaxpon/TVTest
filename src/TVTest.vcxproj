@@ -773,6 +773,8 @@
     <ClInclude Include="StreamInfo.h" />
     <ClInclude Include="StringUtility.h" />
     <ClInclude Include="Style.h" />
+    <ClInclude Include="StyleValue.h" />
+    <ClInclude Include="StyleScaling.h" />
     <ClInclude Include="Taskbar.h" />
     <ClInclude Include="Theme.h" />
     <ClInclude Include="ThemeGradient.h" />

@@ -37,6 +37,7 @@ jobs:
           xcrun clang++ --analyze -std=c++20 -DLIBISDB_CHAR_IS_UTF8 -Ibuild/vendor/LibISDB tools/tsinspect.cpp -o build/tsinspect.plist
           xcrun clang++ --analyze -std=c++20 -DLIBISDB_CHAR_IS_UTF8 -Ibuild/vendor/LibISDB build/vendor/LibISDB/LibISDB/Base/FileStreamPOSIX.cpp -o build/file-stream-posix.plist
           xcrun clang++ --analyze -std=c++20 -Isrc src/Platform/macOS/ThemeDraw.cpp -o build/theme-draw.plist
+          xcrun clang++ --analyze -std=c++20 -Isrc tests/style_scaling.cpp -o build/style-scaling.plist
       - name: Upload development diagnostics and logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -49,4 +50,5 @@ jobs:
             build/tsinspect.plist
             build/file-stream-posix.plist
             build/theme-draw.plist
+            build/style-scaling.plist
           retention-days: 7
