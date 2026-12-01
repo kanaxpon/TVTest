@@ -12,8 +12,9 @@ namespace TVTest::MacOS
 	// Low-level rectangles use the current context's units and y-down axes.
 	// For resolved Style values use DrawThemePixels. Context is borrowed.
 	bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::SolidStyle &Style);
-	// Initial backend: opaque Normal gradients only. Unsupported styles return
-	// false without drawing, so callers cannot mistake a fallback for fidelity.
+	// Normal requires opaque colors. Glossy follows the original COLORREF
+	// path and ignores alpha. Interlaced and unknown styles return false
+	// without drawing; integer half division matches DrawUtil.cpp.
 	bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::GradientStyle &Style);
 	// Resolved Style values are integer physical pixels. The borrowed context
 	// must have a pixel-aligned, y-down CTM matching BackingScale. This adapter

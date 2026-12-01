@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Border geometry adapted from Theme.cpp, Copyright(c) 2008-2020 DBCTRADO.
+// Border and gradient geometry adapted from Theme.cpp / DrawUtil.cpp,
+// Copyright(c) 2008-2020 DBCTRADO.
 #include "ThemeDraw.h"
 #include "../../StyleScaling.h"
 #include <cmath>
@@ -44,7 +45,8 @@ Theme::ThemeColor MidpointColor(const Theme::ThemeColor &First, const Theme::The
 bool SupportedGradient(const Theme::GradientStyle &Style)
 {
 	using Direction = Theme::GradientDirection;
-	return Style.Type == Theme::GradientType::Normal && Style.Color1.Alpha == 255 && Style.Color2.Alpha == 255
+	return ((Style.Type == Theme::GradientType::Normal && Style.Color1.Alpha == 255 && Style.Color2.Alpha == 255)
+			|| Style.Type == Theme::GradientType::Glossy)
 		&& (Style.Direction == Direction::Horz || Style.Direction == Direction::Vert
 			|| Style.Direction == Direction::HorzMirror || Style.Direction == Direction::VertMirror);
 }
@@ -128,12 +130,13 @@ bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::GradientStyle &St
 		return false;
 	const bool horizontal = Style.Direction == Direction::Horz || Style.Direction == Direction::HorzMirror;
 	const bool mirrored = Style.Direction == Direction::HorzMirror || Style.Direction == Direction::VertMirror;
-	if (!mirrored)
+	const bool glossy = Style.Type == Theme::GradientType::Glossy;
+	if (!glossy && !mirrored)
 		return DrawNormal(Context, Rect, Style.Color1, Style.Color2, horizontal);
-	if ((horizontal ? Rect.size.width : Rect.size.height) == 1)
+	if (!glossy && (horizontal ? Rect.size.width : Rect.size.height) == 1)
 		return DrawTheme(Context, Rect, Theme::SolidStyle(MidpointColor(Style.Color1, Style.Color2)));
 
-	// DrawUtil divides mirror gradients at an integer coordinate. The pixel
+	// DrawUtil divides mirror and glossy gradients at an integer coordinate. The pixel
 	// adapter makes this coordinate a physical pixel, including odd sizes.
 	CGRect first = Rect, second = Rect;
 	if (horizontal) {
@@ -146,6 +149,21 @@ bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::GradientStyle &St
 		first.size.height = middle - Rect.origin.y;
 		second.origin.y = middle;
 		second.size.height = CGRectGetMaxY(Rect) - middle;
+	}
+	if (glossy) {
+		// FillGlossyGradient uses the same integer split even for non-mirrored
+		// directions. Unlike Normal, its one-pixel case is handled by the
+		// nonempty half; do not replace the entire style with a midpoint fill.
+		if (first.size.width < 0 || first.size.height < 0 || second.size.width < 0 || second.size.height < 0)
+			return false;
+		const auto center = mirrored ? Style.Color2 : MidpointColor(Style.Color1, Style.Color2);
+		const auto end = mirrored ? Style.Color1 : Style.Color2;
+		const Theme::ThemeColor white(255, 255, 255);
+		// Theme.cpp calls DrawUtil's default gloss ratios (96 and 48).
+		// That COLORREF path ignores both input alphas.
+		return (!ValidRect(first) || DrawNormal(Context, first,
+			Theme::MixColor(white, Style.Color1, 96), Theme::MixColor(white, center, 48), horizontal))
+			&& (!ValidRect(second) || DrawNormal(Context, second, center, end, horizontal));
 	}
 	if (!ValidRect(first) || !ValidRect(second))
 		return false;

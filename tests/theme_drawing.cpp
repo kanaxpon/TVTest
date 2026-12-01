@@ -334,7 +334,7 @@ bool BackgroundValidation()
 		&& bitmap.Bytes() == empty && CGRectEqualToRect(rect, outer), "Empty background is not a no-op");
 	style.Border = Theme::BorderStyle(Theme::BorderType::Solid, Color(128, 128, 128));
 	style.Fill = Theme::FillStyle(Theme::GradientStyle(Kind::Glossy, Direction::Horz, Color(255, 0, 0), Color(0, 0, 255)));
-	for (auto type : {Kind::Glossy, Kind::Interlaced}) {
+	for (auto type : {Kind::Interlaced, static_cast<Kind>(99)}) {
 		style.Fill.Gradient.Type = type;
 		ok &= Check(!MacOS::DrawThemeBackgroundPixels(bitmap.Context(), &rect, 2, style, 96), "Unsupported background falsely succeeded");
 	}
@@ -359,13 +359,101 @@ bool BackgroundValidation()
 	return ok;
 }
 
+bool GlossyDrawing()
+{
+	bool ok = true;
+	const Color red(255, 0, 0), blue(0, 0, 255);
+	for (auto direction : {Direction::Horz, Direction::Vert, Direction::HorzMirror, Direction::VertMirror}) {
+		const bool horizontal = direction == Direction::Horz || direction == Direction::HorzMirror;
+		const bool mirror = direction == Direction::HorzMirror || direction == Direction::VertMirror;
+		const Theme::GradientStyle style(Kind::Glossy, direction, red, blue);
+		for (int extent : {1, 2, 3, 7, 8}) {
+			Bitmap one(16, 16, 1), two(16, 16, 2), reference(16, 16, 1);
+			const auto rect = CGRectMake(2, 2, horizontal ? extent : 4, horizontal ? 4 : extent);
+			ok &= Check(MacOS::DrawThemePixels(one.Context(), rect, 1, style)
+				&& MacOS::DrawThemePixels(two.Context(), rect, 2, style), "Glossy pixel gradient rejected");
+			// Independent red/blue fixtures for the default white highlights.
+			// Test geometry against existing Normal drawing, not a GDI golden image.
+			const Color highlightStart(255, 96, 96);
+			const Color highlightEnd = mirror ? Color(48, 48, 255) : Color(151, 48, 151);
+			const Color center = mirror ? blue : Color(128, 0, 127);
+			const Color end = mirror ? red : blue;
+			auto first = rect, second = rect;
+			const int firstSize = extent / 2;
+			if (horizontal) {
+				first.size.width = firstSize;
+				second.origin.x += firstSize;
+				second.size.width -= firstSize;
+			} else {
+				first.size.height = firstSize;
+				second.origin.y += firstSize;
+				second.size.height -= firstSize;
+			}
+			const auto plain = horizontal ? Direction::Horz : Direction::Vert;
+			if (firstSize > 0)
+				ok &= Check(MacOS::DrawThemePixels(reference.Context(), first, 1,
+					Theme::GradientStyle(Kind::Normal, plain, highlightStart, highlightEnd)), "Glossy reference first half failed");
+			ok &= Check(MacOS::DrawThemePixels(reference.Context(), second, 1,
+				Theme::GradientStyle(Kind::Normal, plain, center, end)), "Glossy reference second half failed");
+			ok &= Check(one.Bytes() == reference.Bytes(), "Glossy half geometry or highlight colors differ");
+			for (int y = 0; y < 16; ++y)
+				for (int x = 0; x < 16; ++x)
+					ok &= Check(one.DevicePixel(x, y) == two.DevicePixel(x, y), "Glossy changed with backing scale");
+			if (extent <= 2) {
+				const auto sample = one.DevicePixel(horizontal ? 2 + extent - 1 : 3, horizontal ? 3 : 2 + extent - 1);
+				ok &= Check(sample == (mirror ? Color(127, 0, 128) : Color(64, 0, 190)),
+					"Glossy narrow second-half midpoint differs");
+				if (extent == 2)
+					ok &= Check(one.DevicePixel(2, 2) == (mirror ? Color(151, 72, 175) : Color(203, 72, 123)),
+						"Glossy narrow highlight midpoint differs");
+			}
+			Bitmap alpha(16, 16, 1);
+			auto transparent = style;
+			transparent.Color1.Alpha = 0;
+			transparent.Color2.Alpha = 128;
+			ok &= Check(MacOS::DrawThemePixels(alpha.Context(), rect, 1, transparent)
+				&& alpha.Bytes() == one.Bytes(), "Glossy must ignore input alpha like the COLORREF path");
+		}
+		for (int scale : {1, 2}) {
+			Bitmap negative(16, 16, scale);
+			CGContextTranslateCTM(negative.Context(), 6.0 / scale, 6.0 / scale);
+			// (-1 + 0) / 2 truncates toward zero: the single pixel is in the
+			// highlighted first half, unlike a positive-origin narrow rectangle.
+			ok &= Check(MacOS::DrawThemePixels(negative.Context(), CGRectMake(-1, -1, 1, 1), scale, style),
+				"Negative-origin glossy rejected");
+			ok &= Check(negative.DevicePixel(5, 5) == (mirror ? Color(151, 72, 175) : Color(203, 72, 123)),
+				"Glossy split lost signed integer division");
+		}
+	}
+	for (int scale : {1, 2}) {
+		Bitmap bitmap(16, 16, scale), reference(16, 16, scale);
+		Theme::BackgroundStyle style(Theme::FillStyle(Theme::GradientStyle(Kind::Glossy, Direction::Vert,
+			red, blue)), Theme::BorderStyle(Theme::BorderType::Raised, Color(128, 128, 128)));
+		auto rect = CGRectMake(2, 2, 10, 9), inner = rect;
+		CGContextSetRGBFillColor(bitmap.Context(), 0, 1, 0, 1);
+		CGContextClipToRect(bitmap.Context(), CGRectMake(0, 0, 6, 12));
+		CGContextClipToRect(reference.Context(), CGRectMake(0, 0, 6, 12));
+		const auto transform = CGContextGetCTM(bitmap.Context());
+		const auto clip = CGContextGetClipBoundingBox(bitmap.Context());
+		ok &= Check(MacOS::DrawThemeBackgroundPixels(bitmap.Context(), &rect, scale, style, 96), "Glossy background rejected");
+		ok &= Check(MacOS::DrawThemeBorderPixels(reference.Context(), &inner, scale, style.Border, 96)
+			&& MacOS::DrawThemePixels(reference.Context(), inner, scale, style.Fill.Gradient)
+			&& CGRectEqualToRect(rect, inner) && bitmap.Bytes() == reference.Bytes(), "Glossy background damaged border or clip");
+		ok &= Check(CGAffineTransformEqualToTransform(transform, CGContextGetCTM(bitmap.Context()))
+			&& CGRectEqualToRect(clip, CGContextGetClipBoundingBox(bitmap.Context())), "Glossy leaked graphics state");
+		CGContextFillRect(bitmap.Context(), CGRectMake(0, 0, 1, 1));
+		ok &= Check(bitmap.DevicePixel(0, 0) == Color(0, 255, 0), "Glossy leaked fill color");
+	}
+	return ok;
+}
+
 bool RejectionAndRotation()
 {
 	bool ok = true;
 	Bitmap bitmap(8, 8, 1);
 	const auto empty = bitmap.Bytes();
-	Theme::GradientStyle gradient(Kind::Glossy, Direction::Horz, Color(255, 0, 0), Color(0, 0, 255));
-	ok &= Check(!MacOS::DrawTheme(bitmap.Context(), CGRectMake(0, 0, 8, 8), gradient), "Glossy falsely supported");
+	Theme::GradientStyle gradient(static_cast<Kind>(99), Direction::Horz, Color(255, 0, 0), Color(0, 0, 255));
+	ok &= Check(!MacOS::DrawTheme(bitmap.Context(), CGRectMake(0, 0, 8, 8), gradient), "Unknown gradient kind accepted");
 	gradient.Type = Kind::Interlaced;
 	ok &= Check(!MacOS::DrawTheme(bitmap.Context(), CGRectMake(0, 0, 8, 8), gradient), "Interlaced falsely supported");
 	gradient.Type = Kind::Normal;
@@ -403,6 +491,7 @@ int main()
 		ok &= BorderValidation();
 		ok &= BackgroundDrawing();
 		ok &= BackgroundValidation();
+		ok &= GlossyDrawing();
 		return ok ? 0 : 1;
 	} catch (const std::exception &error) {
 		std::cerr << error.what() << '\n';
