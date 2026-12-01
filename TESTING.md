@@ -14,6 +14,8 @@
 | tvtest-style-scaling | 本家のstatus-bar寸法を使う96/144/192 DPIのgolden値、pt/dp/px、正負の半整数丸め、int限界・オーバーフロー・無効DPI/単位 |
 
 描画テストはDrawThemePixelsで1x/2xの同じ物理矩形を画素比較し、1物理画素の幅、奇数幅鏡像、Style変換後の倍率二重適用、CTM復元、不正なpixel contextの拒否も確認する。
+枠線テストはNone/Solid/Sunken/Raised、1pxと辺ごとの幅、DPI変換、四隅、内側矩形、過大な幅、状態保存、無効入力時の出力不変を同じCTest項目内で確認する。
+期待する1px枠の角はsrc/Theme.cppと[LineToの終点を含まない仕様](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-lineto)から導いた。Windowsの実描画結果を取得したgoldenではなく、極小矩形も含めたGDI比較は未検証。
 単位定義はsrc/Style.cppとdata/TVTest.style.iniに従う。整数丸めは[MicrosoftのMulDiv仕様](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-muldiv)に従う。Mac上のgoldenテストとWindowsの実API比較は区別する。
 
 全データはプログラム生成。放送データを保存・コミットしない。

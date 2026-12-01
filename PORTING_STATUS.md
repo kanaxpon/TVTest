@@ -1,6 +1,6 @@
 # 移植状況 / Porting status
 
-更新: 2026-12-01（継続作業4回目）。Phase 0/1とPhase 2のStyle単位・物理ピクセル描画境界。
+更新: 2026-12-01（継続作業5回目）。Phase 0/1とPhase 2のテーマ枠線・物理ピクセル描画境界。
 **完成した視聴アプリではない。TVTest.appと配布ZIPは未生成。**
 
 ## リポジトリ
@@ -57,6 +57,16 @@
 初回ビルドではテスト内のStyle名がCoreGraphics由来の型と曖昧になったため、TVTest::Styleで修飾して修正した。最終ビルドでは解消している。
 GUI/フォント/設定読込やAppKitのDPI選択は未実装で、Windowsの画像一致は未検証。今回の成果は物理画素経路と数値変換の検証まで。
 
+## 継続作業5回目の実施内容
+1. AGENTS/PLAN/STATUS、前回コミットと残課題を確認。開始HEADはe37f46ba。GitHub連携のリポジトリ一覧は今回も空で、対象Fork/CIの実行結果は未確認。開始時からある.DS_Storeとdocs配下の未追跡ファイルは変更・コミットしない。
+2. 本家のBorderType/BorderWidth/BorderStyleをThemeBorder.hへ分離。MixColorと明暗色の計算も共有ヘッダへ移し、元の式、型名、既定値を維持した。WindowsのGDI描画関数は変更していない。
+3. DrawThemeBorderPixelsを実装。None/Solid/Sunken/Raised、各辺のDPI変換、上→下→左→右の描画順、1px経路の角の色、成功後の内側矩形更新に対応した。幅が外形を超えた場合も本家SubtractBorderRectと同じ反転した寸法を返し、実描画は外形へクリップする。
+4. 描画テストへ1x/2x、3種の実描画枠、辺ごとの幅、Logical/Physical単位、DPI、0幅/None、角、内側/外側の無描画、過大な幅、clip/CTM/塗り色の復元を追加。不正種別・負幅・不明単位・変換オーバーフロー等で描画と出力矩形が変化しないことも確認した。
+5. 自己レビュー、静的解析、元コードとの共有宣言・計算式の照合と資料更新を実施。関数境界の抽出スクリプトは一度マーカー不一致で中断したが、元コミットから対象を再取得して修正し、最終ビルドは成功した。
+
+新しい描画抽象クラスは追加せず、既存の型・単位変換・GraphicsState RAIIを利用した。色空間は枠線全体で一度確保し、借用Contextの状態を復元する。
+1px枠の角の期待値は本家ソースとGDI仕様から導いた。Windows実画像や極小矩形のGDI挙動との一致は未検証であり、GUI互換性完成を意味しない。
+
 ## 実行環境と検証
 Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 (clang-2100.4.1.1)、SDK 27.2、CMake 3.31.6。
 フルXcodeは未導入、Command Line Toolsを使用。診断CLIのLC_BUILD_VERSION minosは13.3。
@@ -86,7 +96,7 @@ macOS側は追加の依存バイナリ取得が不要なので、初期段階で
 
 ## 部分実装・未実装
 共通ライブラリはコンパイル済み。TS→PAT/PMT/SDT/EIT/TOTの基本同期フィルタ接続は合成データで検証済み。EPGDatabaseへの蓄積、字幕/RecorderFilterの統合、視聴アプリへの接続は未実装。
-テーマ描画は上記の単色/不透明通常グラデーションのみ部分実装。AppKitの窓・イベント接続やテーマファイル読込は未実装。
+テーマ描画は単色/不透明通常グラデーションとNone/Solid/Sunken/Raised枠線のみ部分実装。AppKitの窓・イベント接続やテーマファイル読込は未実装。
 Style単位の数値変換と物理ピクセル描画経路は実装済み。Styleファイル全体の読込、UI倍率方針、複数画面のDPI変更処理は未実装。
 以下はすべて未実装: 主窓/ステータス/メニュー/パネル/EPG/OSD/字幕GUI、映像音声デコード・同期・レンダリング、
 1080i/59.94p、VideoToolbox/Metal/CoreAudio、Mirakurun/HTTP/TCP/UDP入力、チャンネル切替、視聴中録画、キャプチャ、
@@ -104,6 +114,7 @@ TS診断CLIは再生機能ではない。Windows用DLLをmacOSで動かす実装
 - 外部TSの包括的安全性をこの小規模なテストだけでは保証しない。
 - 低水準DrawThemeはcontext単位で動く。Style変換済み値にはDrawThemePixelsを使用し、鏡像分割と1ピクセル処理を物理画素へ揃える。Macの1x/2x比較は成功したが、Windowsの実MulDiv/GDI画像・補間や実ディスプレイとの比較は未検証。
 - 共有型の分離によりWindows側のヘッダ/Rotate定義/プロジェクトにも小変更がある。Windows APIを維持する意図だが、Windowsビルド・回帰確認は未実施。
+- 枠線もWindows画像との比較は未実施。負幅などの無効入力はMac側で明示的に拒否する。反転した内側矩形を使う後続処理では、非正の幅/高さを空領域として扱う必要がある。
 
 ## ライセンス・セキュリティ
 GPL-2.0-or-laterを維持。今回macOSビルドではQt/FFmpeg/FDK等をリンクしていない。
@@ -113,7 +124,7 @@ GPL-2.0-or-laterを維持。今回macOSビルドではQt/FFmpeg/FDK等をリン�
 
 ## 次に優先する作業
 1. GitHubへログインした環境で本家developを含む公開Forkを準備し、移植ブランチをpush。macOS/Windows CIの実結果を取得する。
-2. WindowsのMulDiv比較CIと参照画像を取得する。AppKitのUI倍率選択・Style読込を接続し、光沢/縞/半透明/枠線・CoreTextへ描画範囲を広げる。
+2. WindowsのMulDiv比較CIと参照画像を取得する。AppKitのUI倍率選択・Style読込、枠と背景の統合、光沢/縞/半透明・CoreTextへ描画範囲を広げる。
 3. 主窓・ステータス・メニューを本家の寸法/コマンド/資産で移植し、同条件比較を行う。
 4. 基本解析統合は検証済み。複数サービス・複数セクション・PMT更新・descriptor境界・EIT schedule/EPGDatabase、ファイル異常系の残りを拡張する。その後、固定構成のデコーダとTSファイル再生へ進む。
 
@@ -144,3 +155,9 @@ CI: `.github/workflows/macos.yml`, `.github/workflows/windows.yml`。
 検証/CI: tests/style_scaling.cpp、tests/style-scaling/CMakeLists.txt、tests/theme_drawing.cpp、CMakeLists.txt、.github/workflows/macos.yml、.github/workflows/windows.yml。
 資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
 元のStyle値型のコードと著作権/GPL表記を維持し、新規コードはGPL-2.0-or-later。追加の依存ライブラリ、秘密情報、放送素材、正式配布物はない。
+
+## 5回目の変更ファイル
+共有化: src/ThemeBorder.h、src/Theme.h、src/Theme.cpp、src/ThemeGradient.h、src/TVTest.vcxproj/.filters。
+実装/検証: src/Platform/macOS/ThemeDraw.h/.cpp、tests/theme_drawing.cpp。
+資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
+共有ヘッダで本家の著作権/GPL表記を保持し、CoreGraphicsの派生コードにも出典を明記。新規依存、秘密情報、再配布不可素材、公開操作はない。

@@ -89,3 +89,8 @@ Styleの単位/値型を共有化し、本家の単位係数とMulDiv仕様に�
 CoreGraphicsのDrawThemePixelsで変換済み物理矩形を受け、1x/2xの画素比較とDPI/backing倍率の二重適用防止を検証する。
 Windows既存CStyleScalingは維持し、実MulDivと照合する独立テストをCIへ追加した。Windows実行は未検証。
 Styleファイルの読込、UI倍率選択、CoreText、AppKit主窓、Windowsの画像比較は残る。
+
+## 継続作業 (2026-12-01、5回目)
+本家のBorderType/BorderWidth/BorderStyleとMixColor/明暗色計算を共有化し、CoreGraphicsへ枠線描画を追加した。
+描画順、DPIによる各辺の幅、1px枠の角、描画後の内側矩形をテストする。元のGDI描画は保持する。
+Windows画像比較は未検証で、極小矩形のGDI挙動との一致を保証しない。Style読込、背景との統合、CoreText、AppKit主窓は今後の作業。

@@ -15,7 +15,11 @@ Windows専用フォントの無断同梱は禁止。TVTest.style.iniの既存キ
 ## 現在の対応状況
 画面全体の再現済み項目はまだない。RGBA/単色/グラデーション型と回転処理をDrawColor.h/ThemeGradient.hへ分離し、Windows側も同じ定義を参照する。
 CoreGraphics境界で単色、不透明NormalのHorz/Vert/HorzMirror/VertMirrorを部分実装した。元の単色Fillと同じくAlphaを無視し、通常グラデーションの1論理ピクセル幅では元のMixColor式を使う。
-光沢、縞、半透明グラデーションは未対応でfalseを返す。枠線、文字、テーマファイル読込、AppKit窓、メニュー、EPG、字幕、OSD、設定、全画面、録画表示は未実装。
+光沢、縞、半透明グラデーションは未対応でfalseを返す。文字、テーマファイル読込、AppKit窓、メニュー、EPG、字幕、OSD、設定、全画面、録画表示は未実装。
+枠線はNone/Solid/Sunken/RaisedをDrawThemeBorderPixelsで部分実装した。BorderWidth/BorderStyleと明暗色・MixColorの式を本家から共有化し、各辺の幅をDPI変換する。
+上→下→左→右の描画順、1px GDI経路の四隅の色、単色枠のAlpha無視を保つ。内側矩形は成功時のみ更新し、幅が外形を超える場合は本家SubtractBorderRectと同じ反転した寸法を返す。画素描画は外形へクリップする。
+Noneと0幅は無描画。不正種別、負幅、不明単位、変換オーバーフロー等は出力を変更せず失敗する。負幅の受理など本家の不正入力時の挙動は互換性の保証対象にしていない。
+1x/2x、辺ごとの幅、DPI、四隅、内側/外側の無描画、過大な幅とclip/CTM/塗り色の復元をビットマップで検証した。GDIの実画像、特に極小矩形との一致は未検証。
 1x/2xのメモリビットマップで方向、奇数幅の鏡像分割、描画範囲、クリップ・CTM・塗り色の復元、対応外入力の無描画を確認した。Windows画像との比較ではない。
 StyleのUnitType/IntValue/Size/MarginsをStyleValue.hへ分離した。ToPhysicalPixelsは本家と同じ96/72/160の単位係数を使い、MulDivの仕様に沿った整数丸めで変換する。無効単位・DPI・オーバーフローはnulloptで区別する。Windows既存CStyleScalingの実装は変更しない。
 新しいDrawThemePixelsは変換済みの整数物理ピクセル矩形を受ける。呼び出し元のy-down/等方backing倍率を検証してから倍率を打ち消し、鏡像の分割と1ピクセルfallbackを物理画素上で行う。

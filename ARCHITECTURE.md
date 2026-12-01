@@ -37,6 +37,10 @@ StyleValue.hは元のUnitType/IntValue/Size/Marginsを共有する。StyleScalin
 DrawThemePixelsはStyle変換済みの物理矩形とbacking倍率を受け、contextの等方y-down変換・整数平行移動を検証してから逆倍率を一時適用する。contextのclip/CTMは元に戻す。
 これにより元の鏡像分割や1ピクセル処理を物理画素へ適用できる。DPIの選択、AppKit接続、Windowsの実描画との互換性は未検証。描画先Contextをスレッド間で共有する設計ではない。
 
+枠線はThemeBorder.hの本家型を使う。MixColorはThemeGradient.hへinline化し、明暗色の式も共有する。WindowsのGDIの描画処理は元のまま残す。
+DrawThemeBorderPixelsは単位/DPIの検証を全辺で終えてから描画し、色空間を一度確保して4辺を塗る。外形と逐次縮小した領域へクリップし、1px経路の角を補正する。
+Contextは借用し、clip/変換/塗り色を保存復元する。成功後にだけ内側矩形を更新する。過大な枠幅では内側の幅/高さが負になるため、後続の背景・文字描画は空領域を判定する必要がある。
+
 ## 移植後に目指す境界（主窓接続は未実装）
 既存AppCore/Command/Channel/Theme/Style/GUIロジックを基準とし、OSハンドルを利用する箇所から切り離す。
 

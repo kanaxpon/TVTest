@@ -5,6 +5,7 @@ macOSではシステムのCoreGraphics.frameworkをリンクする。追加パ�
 最低デプロイターゲットは暫定macOS 13.3、必須対象はApple Silicon arm64。
 最低OSでの実行は未検証。実機確認環境は`PORTING_STATUS.md`参照。
 Styleの単位変換と物理ピクセル描画もテスト対象。AppKitのウィンドウや画面倍率選択の実装があるという意味ではない。
+テーマ描画ライブラリには単色/通常グラデーションに加え、単色・凹み・浮き出し枠線の物理ピクセル描画を含む。新しい依存パッケージは不要。
 
 必要なもの: Git、Apple ClangとmacOS SDK（Xcode/Command Line Tools 15.3以降が目安）、CMake 3.24以上、Python 3。
 今回の検証はCMake 3.31.6。本家LibISDBに合わせC++20を使用する。
