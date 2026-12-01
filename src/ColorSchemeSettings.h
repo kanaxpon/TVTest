@@ -27,6 +27,17 @@
 
 namespace TVTest::ColorSchemeData
 {
+// Bool is an adapter to the caller's existing Dark/Light enum, not a new enum.
+template<typename CharT, typename Equal = Theme::Detail::AsciiThemeNameEqual>
+std::optional<bool> ParseLightBase(std::basic_string_view<CharT> Text, Equal Equals = {})
+{
+	if (Equals(Text, std::wstring_view(L"dark")))
+		return false;
+	if (Equals(Text, std::wstring_view(L"light")))
+		return true;
+	return std::nullopt;
+}
+
 // Caller has selected ColorScheme. Get(wstring key) returns an optional text
 // view (borrowed until the next Get), distinguishing absence from empty/invalid.
 // Reset only the original fill settings; retain colors and all unrelated state.

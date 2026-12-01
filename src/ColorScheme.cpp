@@ -213,10 +213,8 @@ bool CColorScheme::Load(CSettings &Settings)
 
 	TCHAR szBase[8];
 	if (Settings.Read(TEXT("Base"), szBase, lengthof(szBase))) {
-		if (::lstrcmpi(szBase, TEXT("dark")) == 0)
-			m_BaseScheme = BaseSchemeType::Dark;
-		else if (::lstrcmpi(szBase, TEXT("light")) == 0)
-			m_BaseScheme = BaseSchemeType::Light;
+		if (const auto light = ColorSchemeData::ParseLightBase(std::wstring_view(szBase), equals))
+			m_BaseScheme = *light ? BaseSchemeType::Light : BaseSchemeType::Dark;
 	}
 
 	m_LoadedFlags.reset();

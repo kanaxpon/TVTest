@@ -99,5 +99,35 @@ bool ReadColorSchemeFillSettings(const std::filesystem::path &Path,
 	return true;
 }
 
+
+// Header fields from CColorScheme::Load(CSettings&). Missing fields preserve
+// outputs, an explicit empty Name clears it. No filename-based name fallback,
+// path state, GUI application or saving. Missing section/I/O/decode leaves both
+// outputs unchanged. Parse first, then commit; allocation exceptions propagate.
+inline bool ReadColorSchemeHeader(const std::filesystem::path &Path,
+	std::u16string &Name, bool &Light, std::error_code &Error,
+	IniEncoding Encoding = IniEncoding::Windows932)
+{
+	std::u16string text;
+	if (!LoadIniText(Path, &text, Error, Encoding))
+		return false;
+	const auto section = std::u16string_view(u"ColorScheme");
+	if (!Ini::VisitSectionEntries(std::u16string_view(text), section, [](auto, auto) {})) {
+		Error = std::make_error_code(std::errc::invalid_argument);
+		return false;
+	}
+	std::optional<std::u16string> name;
+	if (const auto value = Ini::FindFirstValue(std::u16string_view(text), section, std::u16string_view(u"Name")))
+		name = std::u16string(value->substr(0, 127));
+	std::optional<bool> light;
+	if (const auto value = Ini::FindFirstValue(std::u16string_view(text), section, std::u16string_view(u"Base")))
+		light = ColorSchemeData::ParseLightBase(value->substr(0, 7));
+	if (name)
+		Name.swap(*name);
+	if (light)
+		Light = *light;
+	return true;
+}
+
 }
 #endif

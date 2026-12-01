@@ -139,6 +139,31 @@ bool ResolvedFillInputs()
 	return ok;
 }
 
+bool HeaderInputs()
+{
+	Fixture file;
+	file.Write("[ColorScheme]\nName=\" 日本語 テーマ \"\nNAME=ignored\nBase=LIGHT\nBase=dark\n");
+	std::u16string name = u"old";
+	bool light = false;
+	std::error_code error;
+	bool ok = Check(Mac::ReadColorSchemeHeader(file.Path, name, light, error, Mac::IniEncoding::UTF8)
+		&& !error && name == u" 日本語 テーマ " && light, "Theme header first-key/quoted-name/Base differs");
+	file.Write("[ColorScheme]\nBase= dark\nBase=dark\n");
+	ok &= Check(Mac::ReadColorSchemeHeader(file.Path, name, light, error) && light && name == u" 日本語 テーマ ", "Invalid/missing header overwrote defaults");
+	file.Write("[ColorScheme]\nName=\"\"\nBase=dark\n");
+	ok &= Check(Mac::ReadColorSchemeHeader(file.Path, name, light, error) && name.empty() && !light, "Empty name or dark base differs");
+	const auto longName = std::string("[ColorScheme]\nName=") + std::string(200, 'n') + "\n";
+	file.Write(longName.c_str());
+	ok &= Check(Mac::ReadColorSchemeHeader(file.Path, name, light, error) && name.size() == 127, "Original header name buffer limit differs");
+	const auto saved = name;
+	file.Write("[Styles]\nx=1\n");
+	ok &= Check(!Mac::ReadColorSchemeHeader(file.Path, name, light, error) && error == std::errc::invalid_argument && name == saved && !light,
+		"Missing ColorScheme header mutated outputs");
+	ok &= Check(!Mac::ReadColorSchemeHeader(file.Directory / "missing", name, light, error) && error && name == saved && !light,
+		"Failed header input mutated outputs");
+	return ok;
+}
+
 bool UpstreamThemes(const std::filesystem::path &directory)
 {
 	bool ok = true;
@@ -215,7 +240,7 @@ int main(int argc, char **argv)
 {
 	try {
 		if (argc != 2) return 2;
-		bool ok = InputRules(); ok &= StyleInputs(); ok &= FileColorFallbacks(); ok &= ResolvedFillInputs(); ok &= UpstreamThemes(argv[1]); ok &= FileToPixels(argv[1]);
+		bool ok = InputRules(); ok &= StyleInputs(); ok &= FileColorFallbacks(); ok &= ResolvedFillInputs(); ok &= HeaderInputs(); ok &= UpstreamThemes(argv[1]); ok &= FileToPixels(argv[1]);
 		return ok ? 0 : 1;
 	} catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }

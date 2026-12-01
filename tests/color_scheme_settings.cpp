@@ -11,6 +11,11 @@ bool Check(bool ok, const char *message) { if (!ok) std::cerr << message << '\n'
 template<typename C> std::basic_string<C> Text(const char *s) { std::basic_string<C> t; while (*s) t += C(*s++); return t; }
 template<typename C> bool Rules()
 {
+	using View = std::basic_string_view<C>;
+	bool baseOK = Check(D::ParseLightBase(View(Text<C>("DARK"))) == false
+		&& D::ParseLightBase(View(Text<C>("Light"))) == true
+		&& !D::ParseLightBase(View(Text<C>(" light"))) && !D::ParseLightBase(View(Text<C>("dark ")))
+		&& !D::ParseLightBase(View(Text<C>(""))), "Base token/whitespace rule differs");
 	std::array<T::FillStyle, D::NUM_GRADIENTS> fills;
 	for (auto &fill : fills) { fill.Type = T::FillType::None; fill.Gradient.Color1 = T::ThemeColor(1, 2, 3); }
 	std::map<std::wstring, std::basic_string<C>> values;
@@ -54,6 +59,6 @@ template<typename C> bool Rules()
 	D::LoadFillSettings(std::span(fills), get);
 	ok &= Check(fills[D::GRADIENT_TITLEBARBACK].Type == T::FillType::Gradient
 		&& fills[D::GRADIENT_TITLEBARICON].Gradient.Type == T::GradientType::Normal, "Second load retained stale settings");
-	return ok;
+	return ok && baseOK;
 }
 int main() { return Rules<char>() && Rules<wchar_t>() && Rules<char16_t>() ? 0 : 1; }

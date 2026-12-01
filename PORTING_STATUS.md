@@ -431,3 +431,7 @@ Windowsの実行位置・型・フラグを維持し、共有メタデータを�
 ColorSchemeSettings.hのLoadFillSettingsへ本家の既定値設定と欠落時だけの継承を共有化。Windowsは元のCSettings/127文字バッファ/lstrcmpiを渡し、Style/Typeを別名化しない。macOS ReadColorSchemeFillSettingsはColorScheme節を確認してから同じ処理を使い、欠落節/ファイル失敗時は出力不変。カラー等の無関係な値はリセットしない。
 初回統合テストはTitleBarIconのキーを誤って指定して失敗。本家メタデータの正しいTitleBarIconBackGradientへテストを修正し、不正値でNormalへ戻る3文字型の検証も追加。独立11/11、Debug/Release/ASan+UBSanのビルドとCTest各19/19成功。後半補完/設定/ファイルの静的解析は各0件。21本家テーマの設定読込、最初の節/キー、継承/空/不正/再読込、欠落節と失敗時保持を検証した。
 自己レビュー後に保存し、名前/Base入力へ進む。ファイル読込全体とGUI反映・保存は未完成と区別する。
+
+## 継続作業18回目: 課題C テーマ名/Base入力
+Baseのdark/light解析を共有化し、Windowsは元のenum・7文字バッファ・lstrcmpiを維持する。macOS ReadColorSchemeHeaderは日本語を含むNameとBaseを読み、最初の節/キー・引用符・127/7 UTF-16コード単位の上限・欠落/不正値の前値保持・明示空名の消去を維持する。ファイル/節の失敗時は両出力不変。ファイル名からの名前補完・保存先/GUI状態はこのAPIに含めない。
+テスト追加時の確認関数への誤置換でビルド失敗を検出し修正。独立11/11、ローカルDebug/Release/ASan+UBSanの最終ビルドと全体CTest各19/19成功。静的解析3対象は各0件。自己レビューでoptional<bool>のfalse・名前の所有権・失敗時出力不変・借用viewの寿命・キー/表の順序とWindows型を確認した。次はこれらの部品を一回のファイル読込で本家の全順序へ接続する段階。
