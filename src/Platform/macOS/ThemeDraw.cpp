@@ -48,15 +48,15 @@ Theme::ThemeColor MidpointColor(const Theme::ThemeColor &First, const Theme::The
 bool SupportedGradient(const Theme::GradientStyle &Style)
 {
 	using Direction = Theme::GradientDirection;
-	return ((Style.Type == Theme::GradientType::Normal && Style.Color1.Alpha == 255 && Style.Color2.Alpha == 255)
+	return (Style.Type == Theme::GradientType::Normal
 			|| Style.Type == Theme::GradientType::Glossy || Style.Type == Theme::GradientType::Interlaced)
 		&& (Style.Direction == Direction::Horz || Style.Direction == Direction::Vert
 			|| Style.Direction == Direction::HorzMirror || Style.Direction == Direction::VertMirror);
 }
 
-// Interlaced uses one integer-coordinate stripe per line, as in GDI.
+// Interlaced and alpha blending use integer-coordinate stripes, as in GDI.
 // Keep its coordinates and extents representable before converting to int.
-bool ValidInterlacedRect(CGRect Rect)
+bool ValidStripeRect(CGRect Rect)
 {
 	if (!ValidRect(Rect) || Rect.size.width > (std::numeric_limits<int>::max)()
 			|| Rect.size.height > (std::numeric_limits<int>::max)())
@@ -69,10 +69,15 @@ bool ValidInterlacedRect(CGRect Rect)
 	return true;
 }
 
+bool NeedsStripes(const Theme::GradientStyle &Style)
+{
+	return Style.Type == Theme::GradientType::Interlaced || (Style.Type == Theme::GradientType::Normal
+		&& (Style.Color1.Alpha != 255 || Style.Color2.Alpha != 255));
+}
+
 bool SupportedFillRect(CGRect Rect, const Theme::FillStyle &Style)
 {
-	return Style.Type != Theme::FillType::Gradient || Style.Gradient.Type != Theme::GradientType::Interlaced
-		|| ValidInterlacedRect(Rect);
+	return Style.Type != Theme::FillType::Gradient || !NeedsStripes(Style.Gradient) || ValidStripeRect(Rect);
 }
 
 bool SupportedFill(const Theme::FillStyle &Style)
@@ -87,22 +92,27 @@ bool SupportedFill(const Theme::FillStyle &Style)
 	return false;
 }
 
+GradientPtr CreateGradient(const Theme::ThemeColor &First, const Theme::ThemeColor &Second)
+{
+	ColorSpacePtr colorSpace(CGColorSpaceCreateWithName(kCGColorSpaceSRGB), CGColorSpaceRelease);
+	if (!colorSpace)
+		return GradientPtr(nullptr, CGGradientRelease);
+	const CGFloat components[] = {
+		First.Red / 255.0, First.Green / 255.0, First.Blue / 255.0, 1,
+		Second.Red / 255.0, Second.Green / 255.0, Second.Blue / 255.0, 1};
+	GradientPtr gradient(CGGradientCreateWithColorComponents(colorSpace.get(), components, nullptr, 2), CGGradientRelease);
+	return gradient;
+}
+
 bool DrawNormal(CGContextRef Context, CGRect Rect, const Theme::ThemeColor &First,
 	const Theme::ThemeColor &Second, bool Horizontal)
 {
 	if ((Horizontal ? Rect.size.width : Rect.size.height) == 1)
 		return DrawTheme(Context, Rect, Theme::SolidStyle(MidpointColor(First, Second)));
 
-	ColorSpacePtr colorSpace(CGColorSpaceCreateWithName(kCGColorSpaceSRGB), CGColorSpaceRelease);
-	if (!colorSpace)
-		return false;
-	const CGFloat components[] = {
-		First.Red / 255.0, First.Green / 255.0, First.Blue / 255.0, 1,
-		Second.Red / 255.0, Second.Green / 255.0, Second.Blue / 255.0, 1};
-	GradientPtr gradient(CGGradientCreateWithColorComponents(colorSpace.get(), components, nullptr, 2), CGGradientRelease);
+	const auto gradient = CreateGradient(First, Second);
 	if (!gradient)
 		return false;
-
 	GraphicsState state(Context);
 	CGContextClipToRect(Context, Rect);
 	const CGPoint start = Rect.origin;
@@ -112,13 +122,10 @@ bool DrawNormal(CGContextRef Context, CGRect Rect, const Theme::ThemeColor &Firs
 	return true;
 }
 
-bool DrawInterlaced(CGContextRef Context, CGRect Rect, const Theme::GradientStyle &Style, bool Horizontal, bool Mirrored)
+// Caller has validated integer stripe geometry. An empty clip is a no-op.
+bool GetVisibleStripes(CGContextRef Context, CGRect Rect, bool Horizontal, int &Begin, int &End)
 {
-	if (!ValidInterlacedRect(Rect))
-		return false;
-	// DrawUtil falls back if EITHER dimension is one, even the cross axis.
-	if (Rect.size.width == 1 || Rect.size.height == 1)
-		return DrawTheme(Context, Rect, Theme::SolidStyle(MidpointColor(Style.Color1, Style.Color2)));
+	Begin = End = 0;
 	const auto clipped = CGRectIntersection(Rect, CGContextGetClipBoundingBox(Context));
 	if (CGRectIsNull(clipped) || CGRectIsEmpty(clipped))
 		return true;
@@ -126,10 +133,72 @@ bool DrawInterlaced(CGContextRef Context, CGRect Rect, const Theme::GradientStyl
 		return false;
 	const int extent = static_cast<int>(Horizontal ? Rect.size.width : Rect.size.height);
 	const CGFloat origin = Horizontal ? Rect.origin.x : Rect.origin.y;
-	const int begin = static_cast<int>(std::clamp(std::floor((Horizontal ? CGRectGetMinX(clipped)
+	Begin = static_cast<int>(std::clamp(std::floor((Horizontal ? CGRectGetMinX(clipped)
 		: CGRectGetMinY(clipped)) - origin), CGFloat(0), CGFloat(extent)));
-	const int end = static_cast<int>(std::clamp(std::ceil((Horizontal ? CGRectGetMaxX(clipped)
+	End = static_cast<int>(std::clamp(std::ceil((Horizontal ? CGRectGetMaxX(clipped)
 		: CGRectGetMaxY(clipped)) - origin), CGFloat(0), CGFloat(extent)));
+	return true;
+}
+
+bool DrawAlphaNormal(CGContextRef Context, CGRect Rect, const Theme::ThemeColor &First,
+	const Theme::ThemeColor &Second, bool Horizontal)
+{
+	if (First.Alpha == 255 && Second.Alpha == 255)
+		return DrawNormal(Context, Rect, First, Second, Horizontal);
+	if (!ValidStripeRect(Rect))
+		return false;
+	if (First.Alpha == 0 && Second.Alpha == 0)
+		return true;
+	int begin = 0, end = 0;
+	if (!GetVisibleStripes(Context, Rect, Horizontal, begin, end))
+		return false;
+	if (begin == end)
+		return true;
+	const int extent = static_cast<int>(Horizontal ? Rect.size.width : Rect.size.height);
+	const auto gradient = CreateGradient(First, Second);
+	if (!gradient)
+		return false;
+	GraphicsState state(Context);
+	CGContextClipToRect(Context, Rect);
+	CGContextSetBlendMode(Context, kCGBlendModeNormal);
+	const CGPoint start = Rect.origin;
+	const CGPoint finish = Horizontal ? CGPointMake(CGRectGetMaxX(Rect), Rect.origin.y)
+		: CGPointMake(Rect.origin.x, CGRectGetMaxY(Rect));
+	for (int pos = begin; pos < end; ++pos) {
+		// DrawUtil::BlendAlpha uses both endpoints, with a mean for one pixel.
+		const int alpha = extent == 1 ? (First.Alpha + Second.Alpha) / 2
+			: static_cast<int>((std::int64_t(First.Alpha) * (extent - 1 - pos)
+				+ std::int64_t(Second.Alpha) * pos) / (extent - 1));
+		if (alpha == 0)
+			continue;
+		GraphicsState stripe(Context);
+		CGContextClipToRect(Context, Horizontal ? CGRectMake(Rect.origin.x + pos, Rect.origin.y, 1, Rect.size.height)
+			: CGRectMake(Rect.origin.x, Rect.origin.y + pos, Rect.size.width, 1));
+		CGContextSetAlpha(Context, alpha / 255.0);
+		if (extent == 1) {
+			if (!DrawTheme(Context, Rect, Theme::SolidStyle(MidpointColor(First, Second))))
+				return false;
+		} else {
+			CGContextDrawLinearGradient(Context, gradient.get(), start, finish, 0);
+		}
+	}
+	return true;
+}
+
+bool DrawInterlaced(CGContextRef Context, CGRect Rect, const Theme::GradientStyle &Style, bool Horizontal, bool Mirrored)
+{
+	if (!ValidStripeRect(Rect))
+		return false;
+	// DrawUtil falls back if EITHER dimension is one, even the cross axis.
+	if (Rect.size.width == 1 || Rect.size.height == 1)
+		return DrawTheme(Context, Rect, Theme::SolidStyle(MidpointColor(Style.Color1, Style.Color2)));
+	int begin = 0, end = 0;
+	if (!GetVisibleStripes(Context, Rect, Horizontal, begin, end))
+		return false;
+	if (begin == end)
+		return true;
+	const int extent = static_cast<int>(Horizontal ? Rect.size.width : Rect.size.height);
+	const CGFloat origin = Horizontal ? Rect.origin.x : Rect.origin.y;
 	ColorSpacePtr colorSpace(CGColorSpaceCreateWithName(kCGColorSpaceSRGB), CGColorSpaceRelease);
 	if (!colorSpace)
 		return false;
@@ -193,7 +262,8 @@ bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::SolidStyle &Style
 bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::GradientStyle &Style)
 {
 	using Direction = Theme::GradientDirection;
-	if (Context == nullptr || !ValidRect(Rect) || !SupportedGradient(Style))
+	if (Context == nullptr || !ValidRect(Rect) || !SupportedGradient(Style)
+			|| (NeedsStripes(Style) && !ValidStripeRect(Rect)))
 		return false;
 	const bool horizontal = Style.Direction == Direction::Horz || Style.Direction == Direction::HorzMirror;
 	const bool mirrored = Style.Direction == Direction::HorzMirror || Style.Direction == Direction::VertMirror;
@@ -201,8 +271,8 @@ bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::GradientStyle &St
 		return DrawInterlaced(Context, Rect, Style, horizontal, mirrored);
 	const bool glossy = Style.Type == Theme::GradientType::Glossy;
 	if (!glossy && !mirrored)
-		return DrawNormal(Context, Rect, Style.Color1, Style.Color2, horizontal);
-	if (!glossy && (horizontal ? Rect.size.width : Rect.size.height) == 1)
+		return DrawAlphaNormal(Context, Rect, Style.Color1, Style.Color2, horizontal);
+	if (!glossy && !NeedsStripes(Style) && (horizontal ? Rect.size.width : Rect.size.height) == 1)
 		return DrawTheme(Context, Rect, Theme::SolidStyle(MidpointColor(Style.Color1, Style.Color2)));
 
 	// DrawUtil divides mirror and glossy gradients at an integer coordinate. The pixel
@@ -233,6 +303,12 @@ bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::GradientStyle &St
 		return (!ValidRect(first) || DrawNormal(Context, first,
 			Theme::MixColor(white, Style.Color1, 96), Theme::MixColor(white, center, 48), horizontal))
 			&& (!ValidRect(second) || DrawNormal(Context, second, center, end, horizontal));
+	}
+	if (NeedsStripes(Style)) {
+		// The RGBA mirror path skips empty halves before blending. A one-pixel
+		// mirrored rectangle can therefore use reversed colors and alphas.
+		return (!ValidRect(first) || DrawAlphaNormal(Context, first, Style.Color1, Style.Color2, horizontal))
+			&& (!ValidRect(second) || DrawAlphaNormal(Context, second, Style.Color2, Style.Color1, horizontal));
 	}
 	if (!ValidRect(first) || !ValidRect(second))
 		return false;

@@ -3,6 +3,7 @@
 #include "StyleScaling.h"
 #include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
@@ -339,9 +340,7 @@ bool BackgroundValidation()
 		ok &= Check(!MacOS::DrawThemeBackgroundPixels(bitmap.Context(), &rect, 2, style, 96), "Unsupported background falsely succeeded");
 	}
 	style.Fill.Gradient.Type = Kind::Normal;
-	style.Fill.Gradient.Color1.Alpha = 128;
-	ok &= Check(!MacOS::DrawThemeBackgroundPixels(bitmap.Context(), &rect, 2, style, 96), "Unsupported alpha background accepted");
-	style.Fill.Gradient.Color1.Alpha = 255;
+
 	style.Fill.Gradient.Direction = static_cast<Direction>(99);
 	ok &= Check(!MacOS::DrawThemeBackgroundPixels(bitmap.Context(), &rect, 2, style, 96), "Unknown fill direction accepted");
 	style.Fill.Type = static_cast<Theme::FillType>(99);
@@ -544,6 +543,107 @@ bool InterlacedValidation()
 	return ok;
 }
 
+bool AlphaDrawing()
+{
+	bool ok = true;
+	const auto near = [](Color actual, Color expected) {
+		return std::abs(int(actual.Red) - expected.Red) <= 1 && std::abs(int(actual.Green) - expected.Green) <= 1
+			&& std::abs(int(actual.Blue) - expected.Blue) <= 1 && actual.Alpha == expected.Alpha;
+	};
+	for (auto direction : {Direction::Horz, Direction::Vert, Direction::HorzMirror, Direction::VertMirror}) {
+		const bool horizontal = direction == Direction::Horz || direction == Direction::HorzMirror;
+		const bool mirror = direction == Direction::HorzMirror || direction == Direction::VertMirror;
+		for (int extent : {1, 2, 4, 5}) {
+			const std::vector<int> alphas = extent == 1 ? std::vector<int>{127}
+				: extent == 2 ? (mirror ? std::vector<int>{127, 127} : std::vector<int>{0, 255})
+				: extent == 4 ? (mirror ? std::vector<int>{0, 255, 255, 0} : std::vector<int>{0, 85, 170, 255})
+				: (mirror ? std::vector<int>{0, 255, 255, 127, 0} : std::vector<int>{0, 63, 127, 191, 255});
+			Bitmap one(16, 16, 1), two(16, 16, 2), varied(16, 16, 1), opaque(16, 16, 1);
+			const auto rect = CGRectMake(3, 3, horizontal ? extent : 3, horizontal ? 3 : extent);
+			const Theme::GradientStyle red(Kind::Normal, direction, Color(255, 0, 0, 0), Color(255, 0, 0, 255));
+			for (auto *bitmap : {&one, &two})
+				ok &= Check(MacOS::DrawTheme(bitmap->Context(), CGRectMake(0, 0, 16, 16), Theme::SolidStyle(Color(0, 0, 255))),
+					"Alpha backdrop failed");
+			ok &= Check(MacOS::DrawThemePixels(one.Context(), rect, 1, red)
+				&& MacOS::DrawThemePixels(two.Context(), rect, 2, red), "Alpha Normal rejected");
+			for (int pos = 0; pos < extent; ++pos) {
+				const auto actual = one.DevicePixel(horizontal ? 3 + pos : 4, horizontal ? 4 : 3 + pos);
+				ok &= Check(near(actual, Color(alphas[pos], 0, 255 - alphas[pos])), "Alpha endpoint/stripe fixture differs");
+			}
+			for (int y = 0; y < 16; ++y)
+				for (int x = 0; x < 16; ++x)
+					ok &= Check(one.DevicePixel(x, y) == two.DevicePixel(x, y), "Alpha changed with backing scale");
+			auto style = red;
+			style.Color2 = Color(0, 0, 255, 255);
+			auto full = style;
+			full.Color1.Alpha = 255;
+			ok &= Check(MacOS::DrawThemePixels(varied.Context(), rect, 1, style)
+				&& MacOS::DrawThemePixels(opaque.Context(), rect, 1, full), "RGB/alpha gradient rejected");
+			for (int pos = 0; pos < extent; ++pos) {
+				const int x = horizontal ? 3 + pos : 4, y = horizontal ? 4 : 3 + pos;
+				// RGB interpolation remains the existing opaque path; alpha is
+				// independently quantized per stripe. Bitmap bytes are premultiplied.
+				auto color = opaque.DevicePixel(x, y);
+				ok &= Check(near(varied.DevicePixel(x, y), Color(color.Red * alphas[pos] / 255,
+					0, color.Blue * alphas[pos] / 255, alphas[pos])), "Alpha incorrectly interpolated premultiplied endpoints");
+			}
+		}
+	}
+	for (int scale : {1, 2}) {
+		Bitmap bitmap(16, 16, scale);
+		CGContextClipToRect(bitmap.Context(), CGRectMake(4.0 / scale, 0, 2.0 / scale, 16));
+		CGContextSetAlpha(bitmap.Context(), 0.5);
+		CGContextSetBlendMode(bitmap.Context(), kCGBlendModeCopy);
+		CGContextSetRGBFillColor(bitmap.Context(), 0, 1, 0, 1);
+		const auto transform = CGContextGetCTM(bitmap.Context());
+		const auto clip = CGContextGetClipBoundingBox(bitmap.Context());
+		Theme::BackgroundStyle style(Theme::FillStyle(Theme::GradientStyle(Kind::Normal, Direction::Horz,
+			Color(255, 0, 0, 0), Color(255, 0, 0, 255))), Theme::BorderStyle(Theme::BorderType::None, Color()));
+		auto rect = CGRectMake(3, 3, 5, 3);
+		ok &= Check(MacOS::DrawThemeBackgroundPixels(bitmap.Context(), &rect, scale, style, 96)
+			&& near(bitmap.DevicePixel(4, 4), Color(63, 0, 0, 63))
+			&& bitmap.DevicePixel(3, 4).Alpha == 0, "Alpha clip reset stripe position or inherited global alpha");
+		ok &= Check(CGAffineTransformEqualToTransform(transform, CGContextGetCTM(bitmap.Context()))
+			&& CGRectEqualToRect(clip, CGContextGetClipBoundingBox(bitmap.Context())), "Alpha leaked CTM/clip");
+		CGContextFillRect(bitmap.Context(), CGRectMake(4.0 / scale, 4.0 / scale, 1.0 / scale, 1.0 / scale));
+		ok &= Check(near(bitmap.DevicePixel(4, 4), Color(0, 128, 0, 128)), "Alpha leaked global alpha/blend mode/fill");
+		const auto before = bitmap.Bytes();
+		style.Fill.Gradient.Color2.Alpha = 0;
+		ok &= Check(MacOS::DrawThemePixels(bitmap.Context(), rect, scale, style.Fill)
+			&& bitmap.Bytes() == before, "Zero-alpha gradient modified destination");
+	}
+	Bitmap invalid(16, 16, 1);
+	const auto empty = invalid.Bytes();
+	Theme::BackgroundStyle style(Theme::FillStyle(Theme::GradientStyle(Kind::Normal, Direction::Horz,
+		Color(255, 0, 0, 0), Color(0, 0, 255))), Theme::BorderStyle(Theme::BorderType::Solid, Color(10, 20, 30)));
+	auto rect = CGRectMake(0, 0, double((std::numeric_limits<int>::max)()) + 1, 4), original = rect;
+	ok &= Check(!MacOS::DrawThemeBackgroundPixels(invalid.Context(), &rect, 1, style, 96)
+		&& CGRectEqualToRect(rect, original) && invalid.Bytes() == empty, "Invalid alpha geometry left border");
+	ok &= Check(!MacOS::DrawTheme(invalid.Context(), CGRectMake(0.5, 0, 4, 4), style.Fill.Gradient),
+		"Fractional alpha stripe geometry accepted");
+	Bitmap negative(16, 16, 1);
+	CGContextTranslateCTM(negative.Context(), 6, 6);
+	ok &= Check(MacOS::DrawThemePixels(negative.Context(), CGRectMake(-3, -3, 3, 3), 1,
+		Theme::GradientStyle(Kind::Normal, Direction::HorzMirror, Color(255, 0, 0, 0), Color(255, 0, 0, 255)))
+		&& negative.DevicePixel(3, 4).Alpha == 0 && negative.DevicePixel(4, 4).Alpha == 255
+		&& negative.DevicePixel(5, 4).Alpha == 127, "Negative-origin alpha mirror split differs");
+	Bitmap large(16, 16, 1);
+	const int extent = (std::numeric_limits<int>::max)();
+	CGContextTranslateCTM(large.Context(), -(double(extent) - 8), 0);
+	ok &= Check(MacOS::DrawThemePixels(large.Context(), CGRectMake(0, 2, extent, 3), 1,
+		Theme::GradientStyle(Kind::Normal, Direction::Horz, Color(255, 0, 0, 0), Color(255, 0, 0, 255)))
+		&& large.DevicePixel(0, 3) == Color(254, 0, 0, 254)
+		&& large.DevicePixel(7, 3) == Color(255, 0, 0, 255), "Large clipped alpha overflowed or lost endpoint");
+	Bitmap framed(16, 16, 1);
+	rect = CGRectMake(2, 2, 7, 5);
+	ok &= Check(MacOS::DrawThemeBackgroundPixels(framed.Context(), &rect, 1, style, 96)
+		&& CGRectEqualToRect(rect, CGRectMake(3, 3, 5, 3))
+		&& framed.DevicePixel(2, 2) == Color(10, 20, 30)
+		&& framed.DevicePixel(3, 4).Alpha == 0 && framed.DevicePixel(7, 4).Alpha == 255,
+		"Alpha background changed border or interior endpoints");
+	return ok;
+}
+
 bool RejectionAndRotation()
 {
 	bool ok = true;
@@ -554,9 +654,7 @@ bool RejectionAndRotation()
 	gradient.Type = static_cast<Kind>(-1);
 	ok &= Check(!MacOS::DrawTheme(bitmap.Context(), CGRectMake(0, 0, 8, 8), gradient), "Negative gradient kind accepted");
 	gradient.Type = Kind::Normal;
-	gradient.Color1.Alpha = 128;
-	ok &= Check(!MacOS::DrawTheme(bitmap.Context(), CGRectMake(0, 0, 8, 8), gradient), "Alpha gradient falsely supported");
-	gradient.Color1.Alpha = 255;
+
 	gradient.Direction = static_cast<Direction>(99);
 	ok &= Check(!MacOS::DrawTheme(bitmap.Context(), CGRectMake(0, 0, 8, 8), gradient), "Invalid direction accepted");
 	gradient.Direction = Direction::Horz;
@@ -591,6 +689,7 @@ int main()
 		ok &= GlossyDrawing();
 		ok &= InterlacedDrawing();
 		ok &= InterlacedValidation();
+		ok &= AlphaDrawing();
 		return ok ? 0 : 1;
 	} catch (const std::exception &error) {
 		std::cerr << error.what() << '\n';
