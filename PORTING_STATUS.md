@@ -349,3 +349,8 @@ CI: [Windows 46638537911](https://github.com/kanaxpon/TVTest/actions/runs/466385
 ## 継続作業15回目: 課題A 色トークン
 開始HEAD f263fa81。AGENTS/PLAN/STATUS/関連資料、直近コミット、ブランチ・サブモジュールを確認した。前回df90fdaaのWindowsは成功。macOS 46638537916はジョブ開始前のランナー未確保で失敗（The job was not acquired by Runner of type hosted even after multiple attempts）。ソースのビルド失敗ではなく、失敗ジョブだけを再実行した。
 CSettings::ReadColorの色トークンをSettingsParsing::ParseColorへ共有化した。先頭#・7文字・非trim・末尾切捨て・各2桁のHexStringToUInt部分変換/ゼロ・opaque RGBを保つ。Windowsは既存8文字バッファとCOLORREFを維持し、null出力は拒否する。char/wchar_t/char16_tの正常/不正/終端NUL/部分変換を独立7/7で検証。自己レビュー後に保存し、課題BのmacOSテーマ色入力へ進む。全体ビルド/CI結果は終了時に追記する。
+
+## 継続作業15回目: 課題B テーマ色入力と描画接続
+macOS ThemeInput.hのReadColorSchemeColorsは一度だけINIを読み、呼出し側で指定したColorScheme色キーを指定順で通知する。最初の節/キー・引用符・7文字バッファの規則を共有し、欠落/無効値は通知せず既定値を保持する。既存LoadIniText/SettingsParsing/ThemeColor/描画を再利用し、CColorSchemeの代替モデルや独自の既定色は作らない。setter戻り値は無視、例外は伝播、巻戻しなし。
+本家21テーマのStatusBackを読み、Classicの実色#ddddddを確認し、1x/2xで同じ物理矩形へ描く統合テストを追加。重複/最初の不正値/引用符/空白/部分hex/欠落節・キー/読込失敗での無通知も検証した。
+Debug/Release/ASan+UBSanのビルドとCTest各15/15成功、独立7/7成功。Settings/Theme入力の静的解析は各0件。自己レビューで借用/所有権・既存色変換・描画範囲と状態を確認した。新規依存/素材なし、固定サブモジュール・GPLを維持する。テーマ名/Base/塗り/方向/枠線/不足色の補完・保存・GUI接続は未実装。
