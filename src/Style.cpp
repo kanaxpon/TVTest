@@ -25,6 +25,7 @@
 #include "Style.h"
 #include "StyleParsing.h"
 #include "StyleEntries.h"
+#include "StyleLayout.h"
 #include "Settings.h"
 #include "DPIUtil.h"
 #include "Common/DebugDef.h"
@@ -256,17 +257,9 @@ bool CStyleManager::Get(LPCTSTR pszName, Size *pValue) const
 {
 	if (IsStringEmpty(pszName) || pValue == nullptr)
 		return false;
-
-	String Name;
-
-	Name = pszName;
-	Name += TEXT(".width");
-	const bool fWidth = Get(Name.c_str(), &pValue->Width);
-	Name = pszName;
-	Name += TEXT(".height");
-	const bool fHeight = Get(Name.c_str(), &pValue->Height);
-
-	return fWidth || fHeight;
+	return ReadSize(std::wstring_view(pszName), pValue, [this](const String &Name, IntValue *pOutput) {
+		return Get(Name.c_str(), pOutput);
+	});
 }
 
 
@@ -298,37 +291,9 @@ bool CStyleManager::Get(LPCTSTR pszName, Margins *pValue) const
 {
 	if (IsStringEmpty(pszName) || pValue == nullptr)
 		return false;
-
-	String Name;
-	bool fOK = false;
-
-	IntValue Margin;
-	if (Get(pszName, &Margin)) {
-		pValue->Left = Margin;
-		pValue->Top = Margin;
-		pValue->Right = Margin;
-		pValue->Bottom = Margin;
-		fOK = true;
-	}
-
-	Name = pszName;
-	Name += TEXT(".left");
-	if (Get(Name.c_str(), &pValue->Left))
-		fOK = true;
-	Name = pszName;
-	Name += TEXT(".top");
-	if (Get(Name.c_str(), &pValue->Top))
-		fOK = true;
-	Name = pszName;
-	Name += TEXT(".right");
-	if (Get(Name.c_str(), &pValue->Right))
-		fOK = true;
-	Name = pszName;
-	Name += TEXT(".bottom");
-	if (Get(Name.c_str(), &pValue->Bottom))
-		fOK = true;
-
-	return fOK;
+	return ReadMargins(std::wstring_view(pszName), pValue, [this](const String &Name, IntValue *pOutput) {
+		return Get(Name.c_str(), pOutput);
+	});
 }
 
 

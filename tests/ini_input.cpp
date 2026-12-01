@@ -4,6 +4,9 @@
 #include "IniParsing.h"
 #include "StyleParsing.h"
 #include "StyleScaling.h"
+#include "StyleLayout.h"
+#include <map>
+#include <type_traits>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -83,8 +86,9 @@ bool Inputs(const std::filesystem::path &root, const char *upstream)
 				loadedPadding = TVTest::Style::ToPhysicalPixels(value, 192).value_or(-1);
 		}
 	}, error) && applied == 1 && loadedPadding == 8, "Read Style file -> typed setter/DPI failed");
-	Write(path, UTF16(u"[Styles]\npadding=4\nflag=TRUE\n[Settings]\nDPI=\"144\"\nDPI=192\nScaleFont=YES\nUseDarkMenu= true\nUseDarkMenu=no\nDarkDialog=\"NO\"\n[Settings]\nHandleDPIChanged=false\n"));
+	Write(path, UTF16(u"[Styles]\npadding=4\npadding.left=2px\npadding.top=3pt\nsize.width=12\nsize.height=9px\nflag=TRUE\n[Settings]\nDPI=\"144\"\nDPI=192\nScaleFont=YES\nUseDarkMenu= true\nUseDarkMenu=no\nDarkDialog=\"NO\"\n[Settings]\nHandleDPIChanged=false\n"));
 	int configuredDPI = 96, configurationPadding = 0;
+	std::map<std::u16string, TVTest::Style::IntValue> dimensions;
 	bool scale = false, dark = true, handle = true, useDark = true, styleFlag = true;
 	ok &= Check(Mac::ReadStyleConfiguration(path, [&](std::u16string_view name, const auto &value) {
 		if constexpr (std::is_same_v<std::decay_t<decltype(value)>, int>) {
@@ -97,12 +101,29 @@ bool Inputs(const std::filesystem::path &root, const char *upstream)
 		}
 	}, [&](std::u16string_view name, const auto &value) {
 		if constexpr (std::is_same_v<std::decay_t<decltype(value)>, TVTest::Style::IntValue>) {
+			dimensions.insert_or_assign(std::u16string(name), value);
 			if (name == u"padding") configurationPadding = TVTest::Style::ToPhysicalPixels(value, configuredDPI).value_or(-1);
 		} else if constexpr (std::is_same_v<std::decay_t<decltype(value)>, bool>) {
 			if (name == u"flag") styleFlag = value;
 		}
 	}, error) && configuredDPI == 144 && configurationPadding == 6 && scale && !dark && handle && useDark && !styleFlag,
 		"Settings-first/first-key/bool/Style/DPI configuration pipeline differs");
+	const auto lookup = [&](const std::u16string &name, TVTest::Style::IntValue *value) {
+		const auto it = dimensions.find(name);
+		if (it == dimensions.end()) return false;
+		*value = it->second;
+		return true;
+	};
+	TVTest::Style::Margins layout(7);
+	TVTest::Style::Size icon(1, 1);
+	ok &= Check(TVTest::Style::ReadMargins(std::u16string_view(u"padding"), &layout, lookup)
+		&& TVTest::Style::ReadSize(std::u16string_view(u"size"), &icon, lookup)
+		&& TVTest::Style::ToPhysicalPixels(layout.Left, configuredDPI) == 2
+		&& TVTest::Style::ToPhysicalPixels(layout.Top, configuredDPI) == 6
+		&& TVTest::Style::ToPhysicalPixels(layout.Right, configuredDPI) == 6
+		&& TVTest::Style::ToPhysicalPixels(icon.Width, configuredDPI) == 18
+		&& TVTest::Style::ToPhysicalPixels(icon.Height, configuredDPI) == 9,
+		"File -> Settings/Style -> layout -> DPI pipeline differs");
 	for (const auto value : {u"0", u"-1", u"2147483648", u"192px", u"bad"}) {
 		const auto invalidDPI = std::u16string(u"[Settings]\nDPI=") + value + u"\nDPI=192\n";
 		int updates = 0;

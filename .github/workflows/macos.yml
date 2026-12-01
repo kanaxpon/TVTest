@@ -42,6 +42,8 @@ jobs:
           xcrun clang++ --analyze -std=c++20 -Isrc tests/style_parsing.cpp -o build/style-parsing.plist
           xcrun clang++ --analyze -std=c++20 -Isrc tests/ini_parsing.cpp -o build/ini-parsing.plist
           xcrun clang++ --analyze -std=c++20 -Isrc tests/style_entries.cpp -o build/style-entries.plist
+          xcrun clang++ --analyze -std=c++20 -Isrc tests/settings_parsing.cpp -o build/settings-parsing.plist
+          xcrun clang++ --analyze -std=c++20 -Isrc tests/style_layout.cpp -o build/style-layout.plist
           xcrun clang++ --analyze -std=c++20 -Isrc tests/ini_input.cpp -o build/style-input.plist
           xcrun clang++ --analyze -std=c++20 -Isrc src/Platform/macOS/IniInput.cpp -o build/ini-input.plist
       - name: Upload development diagnostics and logs
@@ -61,6 +63,8 @@ jobs:
             build/style-parsing.plist
             build/ini-parsing.plist
             build/style-entries.plist
+            build/settings-parsing.plist
+            build/style-layout.plist
             build/style-input.plist
             build/ini-input.plist
           retention-days: 7

@@ -326,3 +326,7 @@ macOS接続/検証: src/Platform/macOS/StyleInput.h、tests/style_entries.cpp、
 開始HEADは6762970b。AGENTS/PLAN/STATUS、既存コード/直近履歴とCIを確認し、35758427のmacOS Release待機が解消して両OS全ジョブ成功したことを確認。既存の未追跡.DS_Store/docsと固定サブモジュールは保持する。
 INIの最初の節/キー取得と引用符規則を共有化し、CSettingsのbool解釈をSettingsParsing.hへ共有化。Windowsは元の比較・固定バッファを維持する。macOSのReadStyleConfigurationは一回のファイル入力からSettingsのDPI/4フラグを先に、Styles項目を後にsetterへ渡す。既定値を新設せず、欠落/無効値では呼出し側の値を保つ。DPIは15文字までの厳密な正整数とし、WindowsのStrToIntによる不正値の部分解釈は模倣しない。
 独立テスト6/6とmacOSファイル統合テスト成功。boolのyes/noと大小文字、値の非trim、最初の空/不正キーでの後続重複無視、引用符、Settings先行のDPI変換を検証。自己レビュー後に課題Aを保存し、課題Bのサイズ/余白取得へ継続する。全体3構成/CIの結果と変更ファイル一覧はセッション終了時に追記する。
+
+## 継続作業14回目: 課題B サイズ・余白取得
+CStyleManager::GetのSize/Margins取得をStyleLayout.hへ共有化した。幅/高さを両方検索し、余白は共通値→左/上/右/下の順で上書きする。欠落・型不一致では既定値を保持し、単位と負数も維持する。Windowsの既存Map/Set/単位変換は維持し、macOS入力→DPI→型付き項目→サイズ/余白→物理ピクセルの統合テストを追加した。
+Debug/Release/ASan+UBSanのビルドとCTestは各14/14成功。独立構成7/7成功。settings-parsing/style-layout/style-inputのClang静的解析は各0件。自己レビューで検索順・既定値保持・部分成功・文字型3種を確認した。Windows実ビルドと今回のCIはpush後に確認する。
