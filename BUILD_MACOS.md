@@ -72,3 +72,6 @@ Gatekeeperを無効化する手順は提供しない。正式Release公開には
 - `<format>`/concepts関連エラー: C++20対応Clang/libc++とSDKを確認。
 - `char_traits<unsigned char>`エラー: 新しいlibc++で本家ARIBStringが使う非標準特殊化が削除されている可能性がある。現在は非推奨警告として残る。適合コンテナへの移行を別途検討し、無条件に警告抑制しない。
 - Xcode未導入でもCLTとSDKがあれば本基盤はビルドできる。WindowsのMSBuildはmacOSでは実行できない。
+
+
+テーマ色入力はReadColorSchemeColorsで指定キーを読める。本家21テーマを読み、Classicの色から1x/2xの同一物理ピクセル描画への接続を検証した。テーマ全体の既定値/補完・塗り/方向/枠線読込とGUI反映は未実装。Windows実画像との比較は未実施。

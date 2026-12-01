@@ -12,6 +12,9 @@
 | tvtest-tsinspect | 合成null TS、空/端数/破損/欠落ファイル、引数なし、空白と日本語のファイル名、ディレクトリ読込エラー、終了値 |
 | tvtest-theme-drawing (macOSのみ) | CoreGraphicsの1x/2x描画、4方向、鏡像の奇数幅、1論理ピクセルfallback、単色Alphaの旧挙動、clip/CTM/塗り色の保存、不正矩形/未対応スタイルの拒否、元の回転処理 |
 | tvtest-style-scaling | 本家のstatus-bar寸法を使う96/144/192 DPIのgolden値、pt/dp/px、正負の半整数丸め、int限界・オーバーフロー・無効DPI/単位 |
+| tvtest-theme-input (macOSのみ) | 本家21テーマのStatusBack、最初の節/キー・引用符・7文字・部分hex・不正/欠落・読込失敗時無通知、Classic色から1x/2xの物理ピクセル描画 |
+| tvtest-settings-parsing | 3文字型のSettings bool・色、最初の節/キー・引用符・非trim・重複・部分hex/NUL |
+| tvtest-style-layout | 3文字型のサイズ部分成功、共通余白→各辺の上書き・欠落時既定値・単位保持・DPI接続 |
 | tvtest-ini-input (macOSのみ) | UTF-16LE/CP932/明示UTF-8、日本語パス・拡張文字・サロゲート、共有INI/Style/DPI接続、本家CP932ファイル、サイズ境界・短いファイル・欠落/特殊ファイル/不正文字列、失敗時出力不変 |
 | tvtest-ini-parsing | char/wchar_t/char16_tの改行/終端NUL、セクション認識、コメント/空白/引用符/重複順序、本家Styleの有効項目0件と数値例301件、Unicode保持 |
 | tvtest-style-entries | char/wchar_t/char16_tの型振分け、値の空白・引用符、重複と型変更、不正値のスキップ、最初のStyles節、キーの大小文字、既存bool判定、欠落節・NUL |
@@ -93,3 +96,6 @@ POSIX I/Oパッチ追加前にtvtest-file-ioを実行し、閉じたFDのエラ�
 
 ## 継続作業14回目の検証
 Debug/Release/ASan+UBSanの全体CTest各14/14、独立構成7/7成功。Settings boolをchar/wchar_t/char16_tで検証し、最初の空・不正キーと重複、引用符、空白、Settings先行のDPI適用を確認。StyleLayoutはサイズの部分成功・検索順、共通余白と各辺の優先順、型不一致、負数と単位を確認する。macOS統合ではファイル→設定→型付きStyle→サイズ/余白→物理ピクセルを検証した。追加した3対象のClang静的解析は0件。WindowsとGitHub Actionsの今回の結果はPORTING_STATUS.mdを参照。
+
+
+継続作業15回目: Debug/Release/ASan+UBSanのCTest各15/15成功。独立7/7も成功し、Settings色の3文字型・大小文字・短い値・終端NUL・末尾切捨て・部分hex変換を検証した。追加解析対象settings-parsing/theme-inputは各diagnostics 0。本家テーマファイルは変更せず再利用する。CIの実行結果とランナー障害はPORTING_STATUS.mdに区別して記録する。

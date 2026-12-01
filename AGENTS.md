@@ -27,10 +27,11 @@ RAII、所有権の明確化、型安全性、const、境界検証を徹底す�
 - `src/ThemeStyle.h`: 本家のFill/Background/Foreground/Style型と合成処理。背景はDPI変換した枠→内側の塗りつぶしの順で描画し、未対応スタイルを先に拒否する。
 - `src/IniParsing.h`: 本家INIの行・セクション・項目規則を共有する。コメント、重複、値の空白/引用符、短いセクション名の既存挙動を勝手に正規化しない。返すviewは入力を借用する。ファイルI/O・文字コード・検索/上書きは別責務。
 - `src/StyleEntries.h`: 本家Loadの型付き項目振分け。最初のStyles節・キーの大小文字・有効値の順次Set・不正値のスキップを維持する。TRUEの先頭小文字判定も互換性のため保持。setterは保持するデータをコピーし、例外時の巻戻しは提供しない。
-- `src/SettingsParsing.h`: Settingsのboolはyes/no/true/falseを大小文字非区別で解釈する。Styles固有のbool規則とは混同しない。macOS ReadStyleConfigurationはSettingsを先に通知し、欠落/無効値は呼出し側の既定値を保つ。
+- `src/SettingsParsing.h`: Settingsのboolはyes/no/true/falseを大小文字非区別で解釈する。ParseColorは#と先頭7文字・非trim・各2桁hexの部分変換/ゼロを維持する。Styles固有のbool規則とは混同しない。macOS ReadStyleConfigurationはSettingsを先に通知し、欠落/無効値は呼出し側の既定値を保つ。
 - `src/StyleLayout.h`: サイズは幅/高さを両方検索し、余白は共通値→左/上/右/下の順で上書きする。欠落時の値と単位を保持する。
 - `src/StyleParsing.h`: Windows/Mac共通の数値トークン解釈。ASCII/wideで符号・10進数・単位なし/px/pt/dpを一致させる。空白除去は呼び出し元の責務。int範囲外は拒否する。INI全体の読込完了と混同しない。
 - `src/StyleValue.h`, `src/StyleScaling.h`: 共有Style型と物理ピクセル変換。dpを一般的な1/96インチのDIPへ変更しない。Style変換後はDrawThemePixelsへ渡し、backing倍率を二重適用しない。
+- `src/Platform/macOS/ThemeInput.h`: 指定したColorScheme色キーだけを読み、既定値/不足色補完は新設しない。最初の節/キーと引用符規則を維持し、保持するcallback引数はコピーする。テーマ全体の移植完了と混同しない。
 - `src/Platform/macOS/IniInput.h/.cpp`: 読込専用INI入力。1MiB上限と短いファイル規則、既定CP932/明示UTF-8/UTF-16LE BOMを区別する。特殊ファイルを拒否し、失敗時は出力不変。同期APIをGUI作業中に呼ばない。
 - `src/Platform/macOS/`: CoreGraphics等のOS描画境界。対応外のスタイルを成功扱いしない。Glossyは本家の白混合比96/48、符号付き整数分割、Alpha無視を保ち、Normalの1px処理と区別する。Interlacedは原点基準の縞位相・黒/48・交差軸も含む1px fallbackを維持し、int64計算と可視領域だけの反復を使う。半透明NormalはRGBとAlphaの補間を分け、行/列ごとの端点Alpha、1px平均と鏡像の色反転を維持する。
 - `CMakeLists.txt`, `.github/workflows/`: macOS基盤、Windows回帰確認。

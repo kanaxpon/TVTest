@@ -47,3 +47,5 @@ TVTest and LibISDB remain GPL-2.0-or-later, with DBCTRADO and upstream contribut
 See the contributing guide before submitting focused changes. The public project fork is https://github.com/kanaxpon/TVTest.
 
 macOS移植の設定入力はDPI/4フラグと型付きStyle、サイズ/余白取得まで接続済み。GUI反映・保存・視聴アプリは未実装。詳細はPORTING_STATUS.mdを参照。
+
+macOSテーマ色入力は本家21テーマの検証と描画への接続まで実装済み。テーマ全体の補完規則とGUI反映は未実装。

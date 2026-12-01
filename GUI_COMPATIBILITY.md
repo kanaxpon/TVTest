@@ -17,7 +17,7 @@ Windows専用フォントの無断同梱は禁止。TVTest.style.iniの既存キ
 CoreGraphics境界で単色、不透明NormalのHorz/Vert/HorzMirror/VertMirrorを部分実装した。元の単色Fillと同じくAlphaを無視し、通常グラデーションの1論理ピクセル幅では元のMixColor式を使う。
 Glossyの4方向も部分実装済み。本家FillGlossyGradientの整数分割、白の混合比96/48、通常/鏡像の中央色・終端色、COLORREF変換によるAlpha無視を維持する。1ピクセル幅でもNormalの全体midpointへ置き換えず、有効な半領域を描く。
 Interlacedも本家の整数補間・黒48の奇数行/列・原点基準の縞位相・Alpha無視を維持する。どちらかの寸法が1なら全体を元の中間色で塗る。整数のGDI範囲内の矩形を要求し、クリップから見える行/列だけ反復する。
-半透明NormalはRGBの通常補間と別に、元のBlendAlphaの整数式で各行/列のAlphaを計算しsource-overで合成する。1px幅はAlphaの平均を使い、鏡像は整数分割した各半領域で色/Alphaを反転する。縞と同じ整数座標/寸法の制約を設ける。文字、テーマファイル読込、AppKit窓、メニュー、EPG、字幕、OSD、設定、全画面、録画表示は未実装。
+半透明NormalはRGBの通常補間と別に、元のBlendAlphaの整数式で各行/列のAlphaを計算しsource-overで合成する。1px幅はAlphaの平均を使い、鏡像は整数分割した各半領域で色/Alphaを反転する。縞と同じ整数座標/寸法の制約を設ける。文字、テーマ全体の補完規則、AppKit窓、メニュー、EPG、字幕、OSD、設定、全画面、録画表示は未実装。
 枠線はNone/Solid/Sunken/RaisedをDrawThemeBorderPixelsで部分実装した。BorderWidth/BorderStyleと明暗色・MixColorの式を本家から共有化し、各辺の幅をDPI変換する。
 FillStyle/BackgroundStyle/ForegroundStyle/StyleとGetSolidColor/MixStyleをThemeStyle.hへ共有化した。Windows側も同じ型と合成ロジックを参照する。
 DrawThemePixels(FillStyle)はNone/単色/対応する通常・光沢・縞グラデーションを選択し、DrawThemeBackgroundPixelsはCThemeDrawと同じ枠→内側の順に描く。背景は枠を上書きしない。
@@ -41,7 +41,7 @@ Interlacedは1x/2xの固定RGB期待値、4方向、偶数/奇数/1px・交差�
 
 半透明Normalは4方向・1/2/4/5幅・1x/2x・固定Alpha端点・RGB/Alphaの独立補間・透明部分・途中クリップ・枠付き背景・global Alpha/合成モード/clip/CTM/塗り色復元・int上限幅を検証した。CoreGraphicsのRGB合成丸めはテストで1階調まで許容するが、これはWindows実画像との許容差を決定したものではない。WindowsのGdiAlphaBlendと補間/丸めの一致は未検証。
 
-INIテキストの行/セクション/項目分割を本家からIniParsing.hへ共有化し、Windows側も利用する。char/wchar_t/char16_tでコメント、値の空白/引用符、重複の順序、改行・終端NULを検証した。既存ファイルのコメント付き数値例を有効な設定に変えず、数値例301件をStyleパーサーへ接続して検証する。macOSでのファイルI/O・文字コード変換・設定適用は未実装。
+INIテキストの行/セクション/項目分割を本家からIniParsing.hへ共有化し、Windows側も利用する。char/wchar_t/char16_tでコメント、値の空白/引用符、重複の順序、改行・終端NULを検証した。既存ファイルのコメント付き数値例を有効な設定に変えず、数値例301件をStyleパーサーへ接続して検証する。macOSのファイルI/O・文字コード変換と既知設定の入力は下記のとおり接続済み。GUIへの適用は未実装。
 
 macOSのLoadIniTextでCP932/明示UTF-8/UTF-16LE BOMの読込専用入力を実装した。本家Styleファイルを共有INI処理へ渡せる。CP932の日本語と一部Windows拡張文字、UTF-16サロゲートなどを検証したが、CP932全マッピングとWindows APIの完全照合は未実施。型付き値と既知Settingsの読込は下記のとおり接続済み。保存とGUI接続は未実装。
 
@@ -55,3 +55,6 @@ Retina 1x/2x、複数画面、リサイズ、全画面遷移も対象。許容�
 Windows実機/参照スクリーンショット未取得のため、現在すべて未検証。
 上記の「未検証」はWindowsとの比較を指し、CoreGraphics単体のビットマップテストとは区別する。
 差異の理由・影響・代替実装をここに追記してから互換性を評価する。
+
+
+テーマ色入力はReadColorSchemeColorsで指定キーを読める。本家21テーマを読み、Classicの色から1x/2xの同一物理ピクセル描画への接続を検証した。テーマ全体の既定値/補完・塗り/方向/枠線読込とGUI反映は未実装。Windows実画像との比較は未実施。

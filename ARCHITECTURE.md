@@ -98,3 +98,9 @@ UI操作はメインスレッド、入力・解析・デコード・音声・録
 SettingsParsing.hは本家CSettingsのyes/no/true/false解釈を共有する。Settingsは大小文字を区別せず、最初の節・最初のキーを使い、外側の引用符だけを除く。bool値の空白は除去しない。Stylesの既存boolの先頭小文字判定とは別の契約である。
 ReadStyleConfigurationは一回のファイル読込から、SettingsのDPI・HandleDPIChanged・ScaleFont・UseDarkMenu・DarkDialogを先に通知し、Stylesを後に通知する。欠落・無効値は呼出し側の既定値を保持する。Windows固定バッファに合わせDPIは先頭15文字、boolは先頭7文字を解釈する。macOS DPIは厳密な正の整数のみとし、StrToIntの不正値の部分解釈は模倣しない。
 StyleLayout.hは既存Getのサイズ/余白検索を共有し、共通余白→各辺の上書き順、未指定値、単位を保持する。新しい設定モデルは作らず、既存Windows Mapと呼出し側setter/getterへ接続する。GUIへの反映・保存・CoreText/AppKit主窓・Windows実画像比較は未実装。同期入力はGUIスレッドから呼ばない。借用viewを保持する場合はコピーし、setter例外は伝播し巻戻しは行わない。
+
+
+## テーマ色入力（継続作業15回目）
+SettingsParsing::ParseColorは本家CSettings::ReadColorの先頭#・7文字・非trimと各2桁のHexStringToUInt変換を共有する。不正hexも成分ごとに読めたところまでの値（先頭不正は0）になる既存挙動を維持し、Alphaは255とする。Windowsは固定バッファとCOLORREF変換を保つ。
+macOS ThemeInput.hのReadColorSchemeColorsはLoadIniTextを一回呼び、指定したColorSchemeキーを指定順で通知する。最初の節/キー・外側引用符・7文字切捨てを維持する。欠落/無効値は通知せず、呼出し側の既定値を保つ。callbackが保持する名前/値はコピーする。setter戻り値は無視、例外は伝播し、先行更新を巻き戻さない。読込/デコード失敗時には通知しない。同期I/OはGUIスレッドから呼ばない。
+これは色入力だけであり、CColorSchemeの名前/Base・色補完マップ・塗り/グラデーション/方向/枠線・保存・GUI接続は含まない。本家の既定色や不足項目の補完を独自に作らない。
