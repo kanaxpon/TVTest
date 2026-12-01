@@ -778,6 +778,7 @@
     <ClInclude Include="Taskbar.h" />
     <ClInclude Include="Theme.h" />
     <ClInclude Include="ThemeGradient.h" />
+    <ClInclude Include="ThemeBorder.h" />
     <ClInclude Include="ThemeManager.h" />
     <ClInclude Include="TitleBar.h" />
     <ClInclude Include="Tooltip.h" />

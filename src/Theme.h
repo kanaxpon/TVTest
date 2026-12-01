@@ -25,6 +25,7 @@
 #include "DrawUtil.h"
 #include "Style.h"
 #include "ThemeGradient.h"
+#include "ThemeBorder.h"
 
 
 namespace TVTest
@@ -55,38 +56,6 @@ namespace TVTest
 			bool operator==(const FillStyle &Op) const noexcept = default;
 
 			ThemeColor GetSolidColor() const;
-		};
-
-		enum class BorderType {
-			None,
-			Solid,
-			Sunken,
-			Raised,
-		};
-
-		struct BorderWidth
-		{
-			Style::IntValue Left   {1};
-			Style::IntValue Top    {1};
-			Style::IntValue Right  {1};
-			Style::IntValue Bottom {1};
-
-			BorderWidth() = default;
-			BorderWidth(int Width) : Left(Width), Top(Width), Right(Width), Bottom(Width) {}
-
-			bool operator==(const BorderWidth &Op) const noexcept = default;
-		};
-
-		struct BorderStyle
-		{
-			BorderType Type = BorderType::None;
-			ThemeColor Color;
-			BorderWidth Width;
-
-			BorderStyle() = default;
-			BorderStyle(BorderType type, const ThemeColor &color) : Type(type), Color(color) {}
-
-			bool operator==(const BorderStyle &Op) const noexcept = default;
 		};
 
 		struct BackgroundStyle
@@ -129,7 +98,6 @@ namespace TVTest
 		bool Draw(HDC hdc, const RECT &Rect, const ForegroundStyle &Style, LPCTSTR pszText, UINT Flags);
 		bool Draw(HDC hdc, const RECT &Rect, const BorderStyle &Style);
 		bool Draw(HDC hdc, RECT *pRect, const BorderStyle &Style);
-		ThemeColor MixColor(const ThemeColor &Color1, const ThemeColor &Color2, BYTE Ratio = 128);
 		FillStyle MixStyle(const FillStyle &Style1, const FillStyle &Style2, BYTE Ratio = 128);
 		bool AddBorderRect(const BorderStyle &Style, RECT *pRect);
 		bool SubtractBorderRect(const BorderStyle &Style, RECT *pRect);

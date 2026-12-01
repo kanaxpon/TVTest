@@ -103,6 +103,18 @@ inline void GradientStyle::Rotate(RotateType Rotate)
 		std::swap(Color1, Color2);
 }
 
+inline ThemeColor MixColor(const ThemeColor &Color1, const ThemeColor &Color2, std::uint8_t Ratio = 128)
+{
+	return ThemeColor(
+		(Color1.Red  * Ratio + Color2.Red  * (255 - Ratio)) / 255,
+		(Color1.Green * Ratio + Color2.Green * (255 - Ratio)) / 255,
+		(Color1.Blue * Ratio + Color2.Blue * (255 - Ratio)) / 255,
+		(Color1.Alpha * Ratio + Color2.Alpha * (255 - Ratio)) / 255);
+}
+
+
+
+
 } // namespace TVTest::Theme
 
 #endif

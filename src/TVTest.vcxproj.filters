@@ -662,6 +662,9 @@
     <ClInclude Include="ThemeGradient.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ThemeBorder.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="TitleBar.h">
       <Filter>Header Files</Filter>
     </ClInclude>

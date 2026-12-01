@@ -161,21 +161,6 @@ bool Draw(HDC hdc, const RECT &Rect, const BorderStyle &Style)
 }
 
 
-inline BYTE RGBIntensity(const ThemeColor &Color)
-{
-	return static_cast<BYTE>((Color.Red * 19672 + Color.Green * 38621 + Color.Blue * 7500) >> 16);
-}
-
-inline ThemeColor GetHighlightColor(const ThemeColor &Color)
-{
-	return MixColor(ThemeColor(255, 255, 255), Color, 48 + RGBIntensity(Color) / 3);
-}
-
-inline ThemeColor GetShadowColor(const ThemeColor &Color)
-{
-	return MixColor(Color, ThemeColor(0, 0, 0), 96 + RGBIntensity(Color) / 2);
-}
-
 inline void FillBorder(HDC hdc, const RECT &Area, int Left, int Top, int Right, int Bottom, const ThemeColor &Color)
 {
 	if (Area.left < Area.right && Area.top < Area.bottom) {
@@ -279,16 +264,6 @@ bool Draw(HDC hdc, RECT *pRect, const BorderStyle &Style)
 	SubtractBorderRect(Style, pRect);
 
 	return true;
-}
-
-
-ThemeColor MixColor(const ThemeColor &Color1, const ThemeColor &Color2, BYTE Ratio)
-{
-	return ThemeColor(
-		(Color1.Red  * Ratio + Color2.Red  * (255 - Ratio)) / 255,
-		(Color1.Green * Ratio + Color2.Green * (255 - Ratio)) / 255,
-		(Color1.Blue * Ratio + Color2.Blue * (255 - Ratio)) / 255,
-		(Color1.Alpha * Ratio + Color2.Alpha * (255 - Ratio)) / 255);
 }
 
 
