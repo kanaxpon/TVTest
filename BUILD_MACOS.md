@@ -12,7 +12,13 @@ FillStyleの振り分けと枠→内側を描くBackgroundStyleの合成も実�
 今回の検証はCMake 3.31.6。本家LibISDBに合わせC++20を使用する。
 
 ## 取得
-Fork作成後はそのURLを利用する。本家を直接取得する場合:
+移植履歴を含む公開Forkから取得する場合:
+
+```sh
+git clone --branch macos-port --recurse-submodules https://github.com/kanaxpon/TVTest.git TVTest
+```
+
+本家を直接取得する場合:
 
 ```sh
 git clone --branch develop --recurse-submodules https://github.com/DBCTRADO/TVTest.git TVTest

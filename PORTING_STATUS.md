@@ -7,9 +7,9 @@
 - 本家develop `7e8551454fc718a68ef4e8cc4060b194c1862581`から履歴を保って取得。
 - 作業ブランチ: `macos-port`。developへ変更を加えていない。
 - LibISDB `b8e4cbbec01a8131982b79374e4f6910f84eff2c`と再帰fdk-aacコミットは元のまま。サブモジュール作業ツリーも変更なし。
-- 本家remoteは`upstream`、push URLは`DISABLED`として誤送信を防止。ユーザーのForkはまだないと確認済み。
-- 基盤・CI・資料は機能別のローカルコミットとして保存。初回コミットには未設定時の端末由来情報が残る。現在の作成者は指定されたkanaxponとGitHub noreplyアドレス。初回分は公開前にメタデータの扱いを確認する必要があるが、履歴書換は行っていない。
-- 今回もGitHub連携のリポジトリ一覧は空で、ローカルremoteもupstreamのみ。対象Forkやこの移植のActions実行結果は確認できていない。push/PR/CI実行は未実施。
+- 本家remoteは`upstream`、push URLは`DISABLED`として誤送信を防止。公開Fork [kanaxpon/TVTest](https://github.com/kanaxpon/TVTest)を作成し、`origin`へ登録済み。
+- 基盤・CI・資料は機能別のローカルコミットとして保存。初回コミットには未設定時の端末由来情報が残る。現在の作成者は指定されたkanaxponとGitHub noreplyアドレス。ユーザーの「過去の履歴も含めて」の指定に従い、初回4件の作成者情報も含めて履歴を書き換えず送信した。
+- GitHub CLIでkanaxponへの認証を確認し、全本家ブランチを含むForkを作成。`macos-port`を追跡pushし、既存タグも確認済み。PR・マージ・正式Releaseは作成していない。Actionsはpushで開始したが、完了結果はまだ未確認。
 - 2回目開始時のHEADは`e89315c6`。その時点で前回4コミットとCI定義をレビューし、既存3テストの成功を再確認してから変更した。
 - 2回目終了時点では作成者が未設定で変更を未コミットで保持した。その後ユーザー指定のkanaxponとGitHub noreplyアドレスをリポジトリ内に設定済み。3回目開始時に再検証し、前回分を保存する。初回コミットの履歴書換・外部公開は行っていない。
 - 前回分は5テストの再成功を確認して`fe7cfc9d`へ保存済み。作成者は指定済みのkanaxpon。本作業分も機能別のローカルコミットで保存し、pushは行わない。
@@ -108,7 +108,7 @@ Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 
 | CMake再構成/再ビルド | パッチ再適用と増分ビルド成功 |
 | Workflow YAML / WindowsプロジェクトXML | パーサーで構文確認。GitHub上/Windows上の実行検証は未実施 |
 | Windows変更前/変更後ビルド | 未実施。MSVC/Windows実行環境なし |
-| GitHub Actions | 未実施。Fork/pushなし。成功とは報告しない |
+| GitHub Actions | ForkへのpushでmacOS/Windowsワークフロー開始を確認。完了結果は未確認 |
 
 ビルドログはローカル`build/debug/build.log`、`build/release/build.log`、`build/sanitize/build.log`、CTestは各`Testing/Temporary/LastTest.log`。
 診断結果は`build/tsinspect.plist`と`build/file-stream-posix.plist`。個人の絶対パスを含むローカルログはコミットしない。
@@ -148,7 +148,7 @@ GPL-2.0-or-laterを維持。今回macOSビルドではQt/FFmpeg/FDK等をリン�
 正式Release公開、署名/公証、管理設定変更、マージは行っていない。
 
 ## 次に優先する作業
-1. GitHubへログインした環境で本家developを含む公開Forkを準備し、移植ブランチをpush。macOS/Windows CIの実結果を取得する。
+1. Forkへのpushは完了。macOS/Windows CIの完了結果を取得し、失敗があれば本家基準と移植差分を区別して修正する。
 2. WindowsのMulDiv/共有テーマ値のCIと参照画像を取得する。AppKitのUI倍率選択・Style読込、縞/半透明Normal・CoreTextへ描画範囲を広げる。
 3. 主窓・ステータス・メニューを本家の寸法/コマンド/資産で移植し、同条件比較を行う。
 4. 基本解析統合は検証済み。複数サービス・複数セクション・PMT更新・descriptor境界・EIT schedule/EPGDatabase、ファイル異常系の残りを拡張する。その後、固定構成のデコーダとTSファイル再生へ進む。
@@ -197,3 +197,8 @@ CI: `.github/workflows/macos.yml`, `.github/workflows/windows.yml`。
 実装/検証: src/Platform/macOS/ThemeDraw.h/.cpp、tests/theme_drawing.cpp。
 資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
 Windowsコード・サブモジュール・CI設定は変更していない。認証情報や実放送素材を追加せず、公開操作・有料サービス利用も行っていない。
+
+## GitHubへの履歴保存 (2026-12-01)
+ユーザー指定により公開Fork https://github.com/kanaxpon/TVTest を作成した。本家のdevelop/masterとタグを保ち、浅いcloneではないローカル履歴からmacos-portを送信した。最初の送信先HEADは79be10a2で、本家固定develop以降の移植コミット19件をすべて含む。サブモジュール参照は変更していない。
+origin/macos-portを追跡設定し、本家upstreamのpush禁止は維持した。既存の未追跡.DS_Store/docs、ビルド成果物、認証情報は追加していない。コード変更・再ビルドは行わず、前回のローカル検証結果を維持する。
+最初のpushでmacOS common coreとWindows baseline and regressionのActions開始を確認した。Fork作成コマンドは未対応オプションで一度中断し、指定を修正して成功。完了していないCIを成功とは報告しない。

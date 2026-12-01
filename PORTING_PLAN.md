@@ -5,7 +5,7 @@
 TVTest: `7e8551454fc718a68ef4e8cc4060b194c1862581`。
 LibISDB: `b8e4cbbec01a8131982b79374e4f6910f84eff2c`。
 再帰サブモジュールfdk-aac: `c41c3c7516ea8d0d78a53b96b30bed3a29745cc6`。
-ブランチはdevelop/master、本作業ではdevelopからmacos-portを作成。ユーザーのForkはまだない。
+ブランチはdevelop/master、本作業ではdevelopからmacos-portを作成。公開Fork https://github.com/kanaxpon/TVTest を作成し、移植履歴を含むmacos-portをpush済み。
 本家への書き込みは行わない。既存READMEとライセンスは維持する。
 
 ## 実ソース調査による分類
