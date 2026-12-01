@@ -272,6 +272,93 @@ bool BorderValidation()
 	return ok;
 }
 
+bool BackgroundDrawing()
+{
+	bool ok = true;
+	const Theme::FillStyle solid(Theme::SolidStyle(Color(10, 30, 50, 0)));
+	for (int scale : {1, 2}) {
+		Bitmap bitmap(16, 16, scale);
+		Theme::BackgroundStyle style(solid, Theme::BorderStyle(Theme::BorderType::Raised, Color(128, 128, 128)));
+		auto rect = CGRectMake(2, 2, 10, 8);
+		const auto transform = CGContextGetCTM(bitmap.Context());
+		CGContextSetRGBFillColor(bitmap.Context(), 0, 1, 0, 1);
+		CGContextClipToRect(bitmap.Context(), CGRectMake(0, 0, 14, 14));
+		const auto clip = CGContextGetClipBoundingBox(bitmap.Context());
+		ok &= Check(MacOS::DrawThemeBackgroundPixels(bitmap.Context(), &rect, scale, style, 192)
+			&& CGRectEqualToRect(rect, CGRectMake(4, 4, 6, 4)), "Background border/DPI interior differs");
+		ok &= Check(bitmap.DevicePixel(2, 2) == Color(172, 172, 172)
+			&& bitmap.DevicePixel(11, 9) == Color(80, 80, 80), "Fill overwrote background border");
+		ok &= Check(bitmap.DevicePixel(4, 4) == Color(10, 30, 50)
+			&& bitmap.DevicePixel(9, 7) == Color(10, 30, 50), "Solid interior fill missing");
+		ok &= Check(bitmap.DevicePixel(1, 1).Alpha == 0, "Background escaped outer rectangle");
+		ok &= Check(CGAffineTransformEqualToTransform(transform, CGContextGetCTM(bitmap.Context())), "Background leaked CTM");
+		ok &= Check(CGRectEqualToRect(clip, CGContextGetClipBoundingBox(bitmap.Context())), "Background leaked clip");
+		CGContextFillRect(bitmap.Context(), CGRectMake(0, 0, 1, 1));
+		ok &= Check(bitmap.DevicePixel(0, 0) == Color(0, 255, 0), "Background leaked fill state");
+		Bitmap gradient(16, 16, scale);
+		style.Fill = Theme::FillStyle(Theme::GradientStyle(Kind::Normal, Direction::Vert, Color(255, 0, 0), Color(0, 0, 255)));
+		rect = CGRectMake(2, 2, 10, 8);
+		ok &= Check(MacOS::DrawThemeBackgroundPixels(gradient.Context(), &rect, scale, style, 192), "Gradient background rejected");
+		ok &= Check(gradient.DevicePixel(4, 4).Red > gradient.DevicePixel(4, 4).Blue
+			&& gradient.DevicePixel(4, 7).Blue > gradient.DevicePixel(4, 7).Red, "Gradient not placed inside border");
+		ok &= Check(gradient.DevicePixel(2, 2) == Color(172, 172, 172), "Gradient covered border");
+		Bitmap borderOnly(16, 16, scale);
+		style.Fill = Theme::FillStyle();
+		rect = CGRectMake(2, 2, 10, 8);
+		ok &= Check(MacOS::DrawThemeBackgroundPixels(borderOnly.Context(), &rect, scale, style, 96)
+			&& borderOnly.DevicePixel(3, 3).Alpha == 0, "None fill changed border interior");
+		Bitmap fillOnly(16, 16, scale);
+		style.Border.Type = Theme::BorderType::None;
+		style.Fill = solid;
+		rect = CGRectMake(2, 2, 10, 8);
+		ok &= Check(MacOS::DrawThemeBackgroundPixels(fillOnly.Context(), &rect, scale, style, 0)
+			&& CGRectEqualToRect(rect, CGRectMake(2, 2, 10, 8))
+			&& fillOnly.DevicePixel(2, 2) == Color(10, 30, 50), "Border-free background inset the fill");
+	}
+	return ok;
+}
+
+bool BackgroundValidation()
+{
+	bool ok = true;
+	Bitmap bitmap(12, 12, 2);
+	const auto empty = bitmap.Bytes();
+	const auto outer = CGRectMake(2, 2, 6, 6);
+	auto rect = outer;
+	Theme::BackgroundStyle style;
+	ok &= Check(!MacOS::DrawThemeBackgroundPixels(nullptr, &rect, 2, style, 96)
+		&& !MacOS::DrawThemeBackgroundPixels(bitmap.Context(), nullptr, 2, style, 96), "Null background target accepted");
+	ok &= Check(MacOS::DrawThemePixels(bitmap.Context(), outer, 2, style.Fill) && bitmap.Bytes() == empty,
+		"Direct None fill modified pixels");
+	ok &= Check(MacOS::DrawThemeBackgroundPixels(bitmap.Context(), &rect, 2, style, 0)
+		&& bitmap.Bytes() == empty && CGRectEqualToRect(rect, outer), "Empty background is not a no-op");
+	style.Border = Theme::BorderStyle(Theme::BorderType::Solid, Color(128, 128, 128));
+	style.Fill = Theme::FillStyle(Theme::GradientStyle(Kind::Glossy, Direction::Horz, Color(255, 0, 0), Color(0, 0, 255)));
+	for (auto type : {Kind::Glossy, Kind::Interlaced}) {
+		style.Fill.Gradient.Type = type;
+		ok &= Check(!MacOS::DrawThemeBackgroundPixels(bitmap.Context(), &rect, 2, style, 96), "Unsupported background falsely succeeded");
+	}
+	style.Fill.Gradient.Type = Kind::Normal;
+	style.Fill.Gradient.Color1.Alpha = 128;
+	ok &= Check(!MacOS::DrawThemeBackgroundPixels(bitmap.Context(), &rect, 2, style, 96), "Unsupported alpha background accepted");
+	style.Fill.Gradient.Color1.Alpha = 255;
+	style.Fill.Gradient.Direction = static_cast<Direction>(99);
+	ok &= Check(!MacOS::DrawThemeBackgroundPixels(bitmap.Context(), &rect, 2, style, 96), "Unknown fill direction accepted");
+	style.Fill.Type = static_cast<Theme::FillType>(99);
+	ok &= Check(!MacOS::DrawThemeBackgroundPixels(bitmap.Context(), &rect, 2, style, 96), "Unknown fill type accepted");
+	ok &= Check(bitmap.Bytes() == empty && CGRectEqualToRect(rect, outer), "Rejected fill left a partial border");
+	style.Fill = Theme::FillStyle(Theme::SolidStyle(Color(0, 255, 0)));
+	style.Border.Width.Top = TVTest::Style::IntValue(-1);
+	ok &= Check(!MacOS::DrawThemeBackgroundPixels(bitmap.Context(), &rect, 2, style, 96)
+		&& bitmap.Bytes() == empty && CGRectEqualToRect(rect, outer), "Rejected border still filled background");
+	style.Border.Width = Theme::BorderWidth(10);
+	ok &= Check(MacOS::DrawThemeBackgroundPixels(bitmap.Context(), &rect, 2, style, 96)
+		&& rect.size.width == -14 && rect.size.height == -14, "Empty interior did not retain border result");
+	ok &= Check(bitmap.DevicePixel(1, 1).Alpha == 0 && bitmap.DevicePixel(2, 2) == Color(128, 128, 128),
+		"Empty interior fill drew a normalized inverted rectangle");
+	return ok;
+}
+
 bool RejectionAndRotation()
 {
 	bool ok = true;
@@ -314,6 +401,8 @@ int main()
 		ok &= PhysicalPixels();
 		ok &= BorderDrawing();
 		ok &= BorderValidation();
+		ok &= BackgroundDrawing();
+		ok &= BackgroundValidation();
 		return ok ? 0 : 1;
 	} catch (const std::exception &error) {
 		std::cerr << error.what() << '\n';

@@ -22,7 +22,7 @@ jobs:
           ref: ${{ matrix.revision == 'upstream' && '7e8551454fc718a68ef4e8cc4060b194c1862581' || github.sha }}
           submodules: recursive
           persist-credentials: false
-      - name: Compare style scaling with native MulDiv
+      - name: Validate shared theme values and native style scaling
         if: matrix.revision == 'port'
         shell: pwsh
         run: |

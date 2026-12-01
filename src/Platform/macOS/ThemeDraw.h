@@ -4,6 +4,7 @@
 
 #include "../../ThemeGradient.h"
 #include "../../ThemeBorder.h"
+#include "../../ThemeStyle.h"
 #include <CoreGraphics/CoreGraphics.h>
 
 namespace TVTest::MacOS
@@ -24,6 +25,12 @@ namespace TVTest::MacOS
 	// as in the original SubtractBorderRect. None leaves it unchanged.
 	bool DrawThemeBorderPixels(CGContextRef Context, CGRect *PixelRect, CGFloat BackingScale,
 		const Theme::BorderStyle &Style, int DPI);
+	bool DrawThemePixels(CGContextRef Context, CGRect PixelRect, CGFloat BackingScale, const Theme::FillStyle &Style);
+	// Draw the DPI-resolved border, then fill the remaining interior. Unsupported
+	// styles are rejected before drawing. PixelRect changes only on success.
+	// Empty/inverted interiors have no fill pixels; the border still succeeds.
+	bool DrawThemeBackgroundPixels(CGContextRef Context, CGRect *PixelRect, CGFloat BackingScale,
+		const Theme::BackgroundStyle &Style, int DPI);
 }
 
 #endif

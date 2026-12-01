@@ -41,6 +41,26 @@ Theme::ThemeColor MidpointColor(const Theme::ThemeColor &First, const Theme::The
 		(First.Blue * 128 + Second.Blue * 127) / 255);
 }
 
+bool SupportedGradient(const Theme::GradientStyle &Style)
+{
+	using Direction = Theme::GradientDirection;
+	return Style.Type == Theme::GradientType::Normal && Style.Color1.Alpha == 255 && Style.Color2.Alpha == 255
+		&& (Style.Direction == Direction::Horz || Style.Direction == Direction::Vert
+			|| Style.Direction == Direction::HorzMirror || Style.Direction == Direction::VertMirror);
+}
+
+bool SupportedFill(const Theme::FillStyle &Style)
+{
+	switch (Style.Type) {
+	case Theme::FillType::None:
+	case Theme::FillType::Solid:
+		return true;
+	case Theme::FillType::Gradient:
+		return SupportedGradient(Style.Gradient);
+	}
+	return false;
+}
+
 bool DrawNormal(CGContextRef Context, CGRect Rect, const Theme::ThemeColor &First,
 	const Theme::ThemeColor &Second, bool Horizontal)
 {
@@ -104,13 +124,10 @@ bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::SolidStyle &Style
 bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::GradientStyle &Style)
 {
 	using Direction = Theme::GradientDirection;
-	if (Context == nullptr || !ValidRect(Rect) || Style.Type != Theme::GradientType::Normal
-			|| Style.Color1.Alpha != 255 || Style.Color2.Alpha != 255)
+	if (Context == nullptr || !ValidRect(Rect) || !SupportedGradient(Style))
 		return false;
 	const bool horizontal = Style.Direction == Direction::Horz || Style.Direction == Direction::HorzMirror;
 	const bool mirrored = Style.Direction == Direction::HorzMirror || Style.Direction == Direction::VertMirror;
-	if (!horizontal && Style.Direction != Direction::Vert && Style.Direction != Direction::VertMirror)
-		return false;
 	if (!mirrored)
 		return DrawNormal(Context, Rect, Style.Color1, Style.Color2, horizontal);
 	if ((horizontal ? Rect.size.width : Rect.size.height) == 1)
@@ -226,6 +243,39 @@ bool DrawThemeBorderPixels(CGContextRef Context, CGRect *PixelRect, CGFloat Back
 	}
 	*PixelRect = CGRectMake(outer.origin.x + *left, outer.origin.y + *top,
 		outer.size.width - *left - *right, outer.size.height - *top - *bottom);
+	return true;
+}
+
+bool DrawThemePixels(CGContextRef Context, CGRect PixelRect, CGFloat BackingScale, const Theme::FillStyle &Style)
+{
+	if (!ValidPixelContext(Context, PixelRect, BackingScale) || !SupportedFill(Style))
+		return false;
+	switch (Style.Type) {
+	case Theme::FillType::None:
+		return true;
+	case Theme::FillType::Solid:
+		return DrawThemePixels(Context, PixelRect, BackingScale, Style.Solid);
+	case Theme::FillType::Gradient:
+		return DrawThemePixels(Context, PixelRect, BackingScale, Style.Gradient);
+	}
+	return false;
+}
+
+bool DrawThemeBackgroundPixels(CGContextRef Context, CGRect *PixelRect, CGFloat BackingScale,
+	const Theme::BackgroundStyle &Style, int DPI)
+{
+	if (!PixelRect || !ValidPixelContext(Context, *PixelRect, BackingScale) || !SupportedFill(Style.Fill))
+		return false;
+	// Match CThemeDraw's border-then-interior sequence. Validate fill support
+	// first so an unsupported fill cannot leave a border-only partial result.
+	auto interior = *PixelRect;
+	if (!DrawThemeBorderPixels(Context, &interior, BackingScale, Style.Border, DPI))
+		return false;
+	if (Style.Fill.Type != Theme::FillType::None && interior.size.width > 0 && interior.size.height > 0) {
+		if (!DrawThemePixels(Context, interior, BackingScale, Style.Fill))
+			return false;
+	}
+	*PixelRect = interior;
 	return true;
 }
 
