@@ -300,14 +300,15 @@ bool CSettings::Read(LPCTSTR pszValueName, float *pData)
 
 bool CSettings::ReadColor(LPCTSTR pszValueName, COLORREF *pcrData)
 {
-	TCHAR szText[8];
-
-	if (!Read(pszValueName, szText, lengthof(szText)) || szText[0] != _T('#') || lstrlen(szText) < 7)
+	if (pcrData == nullptr)
 		return false;
-	*pcrData = RGB(
-		HexStringToUInt(&szText[1], 2),
-		HexStringToUInt(&szText[3], 2),
-		HexStringToUInt(&szText[5], 2));
+	TCHAR szText[8];
+	if (!Read(pszValueName, szText, lengthof(szText)))
+		return false;
+	const auto color = SettingsParsing::ParseColor(std::wstring_view(szText));
+	if (!color)
+		return false;
+	*pcrData = color->GetCOLORREF();
 	return true;
 }
 

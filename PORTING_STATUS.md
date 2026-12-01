@@ -345,3 +345,7 @@ CI: [Windows 46638537911](https://github.com/kanaxpon/TVTest/actions/runs/466385
 終了確認: df90fdaaのWindows本家基準/移植両ジョブ成功。LibISDB・TVTest x64 Release全体ビルドと本家テスト、移植側共通テスト7/7成功。macOS Debug/Releaseはランナー待機中。未完了ジョブを成功とは扱わない。ローカルDebug/Release/ASan+UBSan各14/14と独立7/7は成功済み。新規ソース警告0、既知のLibISDB警告は維持。次回は上記2実行の結果確認と失敗時の修正を最優先とする。
 
 最終照合でWindows両ジョブの成功を確認したため上記を更新。ログはbuild/ci-settings-windows.logへ保存しコミットしない。macOSの待機中2ジョブのみ次回確認する。
+
+## 継続作業15回目: 課題A 色トークン
+開始HEAD f263fa81。AGENTS/PLAN/STATUS/関連資料、直近コミット、ブランチ・サブモジュールを確認した。前回df90fdaaのWindowsは成功。macOS 46638537916はジョブ開始前のランナー未確保で失敗（The job was not acquired by Runner of type hosted even after multiple attempts）。ソースのビルド失敗ではなく、失敗ジョブだけを再実行した。
+CSettings::ReadColorの色トークンをSettingsParsing::ParseColorへ共有化した。先頭#・7文字・非trim・末尾切捨て・各2桁のHexStringToUInt部分変換/ゼロ・opaque RGBを保つ。Windowsは既存8文字バッファとCOLORREFを維持し、null出力は拒否する。char/wchar_t/char16_tの正常/不正/終端NUL/部分変換を独立7/7で検証。自己レビュー後に保存し、課題BのmacOSテーマ色入力へ進む。全体ビルド/CI結果は終了時に追記する。
