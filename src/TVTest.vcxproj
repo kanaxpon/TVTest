@@ -792,6 +792,9 @@
     <ClInclude Include="ColorSchemeGradientInfo.inc" />
     <ClInclude Include="ColorSchemeBorderInfo.inc" />
     <ClInclude Include="ColorSchemeCustomBorders.inc" />
+    <ClInclude Include="ColorSchemeFallback.h" />
+    <ClInclude Include="ColorSchemeColorMap.inc" />
+    <ClInclude Include="ColorSchemeMixMap.inc" />
     <ClInclude Include="ThemeParsing.h" />
     <ClInclude Include="ThemeStyle.h" />
     <ClInclude Include="ThemeManager.h" />

@@ -692,6 +692,15 @@
     <ClInclude Include="ColorSchemeCustomBorders.inc">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ColorSchemeFallback.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ColorSchemeColorMap.inc">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ColorSchemeMixMap.inc">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="ThemeParsing.h">
       <Filter>Header Files</Filter>
     </ClInclude>

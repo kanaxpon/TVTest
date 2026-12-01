@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "Platform/macOS/ThemeInput.h"
 #include "Platform/macOS/ThemeDraw.h"
+#include "ColorSchemeFallback.h"
 #include <array>
 #include <filesystem>
 #include <fstream>
@@ -94,6 +95,25 @@ bool StyleInputs()
 	return ok;
 }
 
+bool FileColorFallbacks()
+{
+	namespace D = TVTest::ColorSchemeData;
+	Fixture file;
+	file.Write("[ColorScheme]\nStatusBack=#0a141e\nStatusBack2=#1e3c5a\n");
+	std::array<Color, D::NUM_COLORS> colors;
+	std::bitset<D::NUM_COLORS> loaded;
+	const std::u16string_view names[] = {u"StatusBack", u"StatusBack2"};
+	std::error_code error;
+	if (!Mac::ReadColorSchemeColors(file.Path, names, [&](auto name, Color value) {
+		const auto index = name == u"StatusBack" ? D::COLOR_STATUSBACK1 : D::COLOR_STATUSBACK2;
+		colors[index] = value; loaded.set(index);
+	}, error)) return Check(false, "Fallback fixture read failed");
+	D::ApplyColorFallbacks(std::span(colors), loaded, [](Color a, Color b) { return TVTest::Theme::MixColor(a, b); });
+	return Check(loaded.test(D::COLOR_STATUSBORDER) && colors[D::COLOR_STATUSBORDER] == Color(19, 39, 59)
+		&& loaded.test(D::COLOR_STATUSBOTTOMITEMBORDER) && colors[D::COLOR_STATUSBOTTOMITEMBORDER] == Color(30, 60, 90),
+		"File -> explicit colors -> ordered copy/mix fallback differs");
+}
+
 bool UpstreamThemes(const std::filesystem::path &directory)
 {
 	bool ok = true;
@@ -168,7 +188,7 @@ int main(int argc, char **argv)
 {
 	try {
 		if (argc != 2) return 2;
-		bool ok = InputRules(); ok &= StyleInputs(); ok &= UpstreamThemes(argv[1]); ok &= FileToPixels(argv[1]);
+		bool ok = InputRules(); ok &= StyleInputs(); ok &= FileColorFallbacks(); ok &= UpstreamThemes(argv[1]); ok &= FileToPixels(argv[1]);
 		return ok ? 0 : 1;
 	} catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }

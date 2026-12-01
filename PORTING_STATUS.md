@@ -397,3 +397,8 @@ CI: [Windows 46644207791](https://github.com/kanaxpon/TVTest/actions/runs/466442
 開始HEAD 03b36206。AGENTS/PLAN/STATUS/関連資料、履歴・ブランチ/サブモジュールを確認。前回macOS 46644207964はまだランナー待機、Windowsは成功済み。最初の通常ネットワーク取得は制限で失敗し、権限付き読取で状態を確認した。
 本家の234色/56グラデーション/55枠線の番号・名前・既定値・色参照・カスタム既定枠線をColorSchemeData.hと共有.incへ分離した。CColorSchemeの公開匿名enum/定数名とWindows COLORREF型を保持し、元と同じ行を再利用する。表の語句・順序・全行を元ソースと機械照合した。packed COLORREFと未指定Light色の0xffffffffを保持し、画素には既存ThemeColorを使う。
 独立9/9成功。全メタデータのキー/色参照/件数/既定値/packed順序を検証。Windows実RGB比較も独立CIへ組込み、実行結果は終了時に追記する。自己レビュー後に保存し、順序付き色補完へ進む。
+
+## 継続作業17回目: 課題B 順序付き色補完共有
+ColorSchemeFallback.hへ、Gradientの色1→欠落色2とNormal設定、ColorMapの順序付きコピー、MixMapの混色を共有化した。Windowsは既存COLORREF配列/bitsetと元のMixColorを渡し、実行位置・フラグ更新・明示値優先・先行行を次行が利用する順序を維持する。補完表の全行/順序も元ソースと機械照合した。独自の状態モデルやリセットは追加しない。
+初回の混色テストは単純平均の期待値で失敗。本家の128:127・255除算切捨てを確認し、実装を変えず期待値を19/39/59へ訂正、以後成功。独立10/10、Debug/Release/ASan+UBSanビルドとCTest各18/18成功。メタデータ/補完/ファイル統合の静的解析3対象は各0件。欠落源・明示先・連鎖コピー・混色・フラグ/Normal・再適用・ファイル入力との接続を検証した。
+後半のGradientMap/BorderMap・Dark/Light補完、既定値/名前/Baseとローダー全体の接続はまだ未実装。前回macOS 46644207964は待機後に実行前失敗へ変わったため注釈を確認する。今回実装のCIで改めて検証する。
