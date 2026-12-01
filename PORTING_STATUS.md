@@ -1,6 +1,6 @@
 # 移植状況 / Porting status
 
-更新: 2026-12-01（継続作業7回目）。Phase 0/1とPhase 2の光沢・背景描画境界。
+更新: 2026-12-01（継続作業8回目）。Phase 0/1とPhase 2の縞・背景描画境界。
 **完成した視聴アプリではない。TVTest.appと配布ZIPは未生成。**
 
 ## リポジトリ
@@ -9,10 +9,10 @@
 - LibISDB `b8e4cbbec01a8131982b79374e4f6910f84eff2c`と再帰fdk-aacコミットは元のまま。サブモジュール作業ツリーも変更なし。
 - 本家remoteは`upstream`、push URLは`DISABLED`として誤送信を防止。公開Fork [kanaxpon/TVTest](https://github.com/kanaxpon/TVTest)を作成し、`origin`へ登録済み。
 - 基盤・CI・資料は機能別のローカルコミットとして保存。初回コミットには未設定時の端末由来情報が残る。現在の作成者は指定されたkanaxponとGitHub noreplyアドレス。ユーザーの「過去の履歴も含めて」の指定に従い、初回4件の作成者情報も含めて履歴を書き換えず送信した。
-- GitHub CLIでkanaxponへの認証を確認し、全本家ブランチを含むForkを作成。`macos-port`を追跡pushし、既存タグも確認済み。PR・マージ・正式Releaseは作成していない。Actionsはpushで開始したが、完了結果はまだ未確認。
+- GitHub CLIでkanaxponへの認証を確認し、全本家ブランチを含むForkを作成。`macos-port`を追跡pushし、既存タグも確認済み。PR・マージ・正式Releaseは作成していない。53ed30a3のmacOS CIはDebug/Release成功。Windowsも本家基準/移植双方のビルド・本家テストと、独立テーマ/単位テストに成功。
 - 2回目開始時のHEADは`e89315c6`。その時点で前回4コミットとCI定義をレビューし、既存3テストの成功を再確認してから変更した。
 - 2回目終了時点では作成者が未設定で変更を未コミットで保持した。その後ユーザー指定のkanaxponとGitHub noreplyアドレスをリポジトリ内に設定済み。3回目開始時に再検証し、前回分を保存する。初回コミットの履歴書換・外部公開は行っていない。
-- 前回分は5テストの再成功を確認して`fe7cfc9d`へ保存済み。作成者は指定済みのkanaxpon。本作業分も機能別のローカルコミットで保存し、pushは行わない。
+- 前回分は5テストの再成功を確認して`fe7cfc9d`へ保存済み。作成者は指定済みのkanaxpon。当時の作業は機能別のローカルコミットへ保存し、後日ユーザー指定によりForkへpushした。
 
 ## 初回に実施・実装
 1. WindowsのVisual Studio構成、GUI/描画/設定/プラグイン/DirectShowとLibISDBの共通コードを調査・分類。
@@ -90,6 +90,19 @@ Windowsの空領域での戻り値・実画像やAppKit/主窓との統合は未
 
 Windows実画像の補間比較、AppKit/主窓・CoreText、縞/半透明Normalは未実装または未検証。資源確保失敗後の部分描画のロールバックも引き続き未対応。
 
+## 継続作業8回目の実施内容
+1. AGENTS/PLAN/STATUS/関連資料、直近3コミット、CI設定、固定サブモジュールとGit状態を確認。開始HEADは53ed30a3。既存の未追跡.DS_Store/docsは保持した。
+2. 53ed30a3の[macOS CI](https://github.com/kanaxpon/TVTest/actions/runs/46587584389)はDebug/Release両方でビルド・8/8テスト・静的解析・成果物保存に成功。[Windows CI](https://github.com/kanaxpon/TVTest/actions/runs/46587584376)では共有テーマ値/COLORREFと480,024通りの実MulDiv比較の独立ステップ成功を確認した。本家基準・移植双方でLibISDB/TVTestビルドと本家7ケース/85 assertionsも成功した。
+3. 本家FillInterlacedGradientをCoreGraphicsへ移植。4方向、整数補間、奇数位置の黒48混合、原点基準の縞位相、COLORREFのAlpha無視を保つ。どちらかの寸法が1なら全体を元の中間色で塗る。
+4. 絶対座標の式を同値な相対int64計算へ置き換え、演算オーバーフローを避ける。反復はクリップ外接矩形に重なる行/列に限定し、追加メモリO(1)。クリップで色補間や縞の原点を変えない。
+5. 整数のGDI座標/寸法範囲を事前検証し、端数/範囲外は失敗する。背景入口も枠の前に検証し、不正な縞矩形で画素・出力矩形を変更しない。低水準・物理ピクセル・塗り/背景の既存入口へ接続した。
+6. 固定RGB fixtureで4方向・1/2/4/5幅、1x/2x、交差軸1px、Alpha無視、負の原点・途中クリップ・位相、背景/状態復元、int上限幅の小ビットマップへのクリップ、端数/座標範囲外を検証。最初のテストでは2px鏡像と右端の期待値に誤りがあり、本家の式・半開区間へ照合して修正した。
+7. Debug/Release/ASan+UBSanでビルド・各8/8テスト成功。ThemeDrawのclang静的解析はdiagnostics 0。今回のコードにコンパイラ警告・未解決の最終テスト失敗なし。自己レビューでは数値変換の前提、所有権、clip/CTM/塗り色/アンチエイリアス状態の保存境界、Windows非変更を確認した。
+CIの取得ログはbuild/ci-macos-53ed30a3.logとbuild/ci-windows-53ed30a3.logへ保存し、個人パス等を含むためコミットしない。
+8. WindowsのDrawUtil/Themeとサブモジュールは変更せず、既存の共有色計算・GraphicsState/資源RAIIを利用。新規抽象・巨大バッファ・依存ライブラリを追加せず、元の著作権/GPL表記を維持した。資料を更新した。
+
+縞のWindows実画像比較、AppKit/CoreText/主窓との接続、半透明Normalは引き続き未実装または未検証。広い可視領域の描画時間は可視行/列数に比例する。資源確保失敗後の背景部分描画のロールバックは引き続き未対応。
+
 ## 実行環境と検証
 Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 (clang-2100.4.1.1)、SDK 27.2、CMake 3.31.6。
 フルXcodeは未導入、Command Line Toolsを使用。診断CLIのLC_BUILD_VERSION minosは13.3。
@@ -102,25 +115,25 @@ Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 
 | Debug ASan + UBSan + CTest | 成功、8/8。実行範囲で指摘なし |
 | 本家LibISDB単体テスト | 7ケース、85 assertions成功（CTestの1項目） |
 | 追加の移植/CLI/描画テスト | 7 CTest項目成功。内容はTESTING.md |
-| Style/テーマ独立構成 | Mac上でビルド・テスト2/2成功。Windows API比較ではない |
+| Style/テーマ独立構成 | Mac上2/2成功。53ed30a3のWindows CIでも独立ステップ成功（実MulDiv/COLORREFを含む） |
 | clang静的解析 | CLI/POSIX/ThemeDraw/Style単位/テーマ値テストTUでdiagnostics 0。全体解析ではない |
 | Mach-O/動的依存 | 診断CLIはarm64、libc++.1.dylib/libSystem.B.dylibのみ。描画ライブラリはシステムCoreGraphicsを使用 |
 | CMake再構成/再ビルド | パッチ再適用と増分ビルド成功 |
-| Workflow YAML / WindowsプロジェクトXML | パーサーで構文確認。GitHub上/Windows上の実行検証は未実施 |
-| Windows変更前/変更後ビルド | 未実施。MSVC/Windows実行環境なし |
-| GitHub Actions | ForkへのpushでmacOS/Windowsワークフロー開始を確認。完了結果は未確認 |
+| Workflow YAML / WindowsプロジェクトXML | 既存の構文確認に加え、53ed30a3のmacOSワークフローとWindows独立ステップ実行成功 |
+| Windows変更前/変更後ビルド | 53ed30a3のCIで本家基準/移植双方のLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
+| GitHub Actions | 53ed30a3のmacOS Debug/Release・Windows本家基準/移植全ジョブ成功。今回の縞描画はローカル3構成で検証 |
 
 ビルドログはローカル`build/debug/build.log`、`build/release/build.log`、`build/sanitize/build.log`、CTestは各`Testing/Temporary/LastTest.log`。
 診断結果は`build/tsinspect.plist`と`build/file-stream-posix.plist`。個人の絶対パスを含むローカルログはコミットしない。
 描画の解析結果は`build/theme-draw.plist`。共有型抽出とCoreGraphicsコードには既存LibISDBの警告とは別に新たな警告がないことを確認した。
-単位変換テストTUの解析結果は`build/style-scaling.plist`。Windows独立テストの構成はローカルではMac版としてのみ検証した。
+単位変換テストTUの解析結果は`build/style-scaling.plist`。Windows独立テストは53ed30a3のCIで実APIを使って成功した。
 共有テーマ値の解析結果は`build/theme-values.plist`。
 CIは公開標準ランナーの無料条件を公式資料で確認し、非公開リポジトリではジョブをスキップする。
 macOS側は追加の依存バイナリ取得が不要なので、初期段階ではキャッシュを設けていない。
 
 ## 部分実装・未実装
 共通ライブラリはコンパイル済み。TS→PAT/PMT/SDT/EIT/TOTの基本同期フィルタ接続は合成データで検証済み。EPGDatabaseへの蓄積、字幕/RecorderFilterの統合、視聴アプリへの接続は未実装。
-テーマ描画は単色/不透明通常/光沢グラデーションとNone/Solid/Sunken/Raised枠線を部分実装。AppKitの窓・イベント接続やテーマファイル読込は未実装。
+テーマ描画は単色/不透明通常/光沢/縞グラデーションとNone/Solid/Sunken/Raised枠線を部分実装。AppKitの窓・イベント接続やテーマファイル読込は未実装。
 枠と背景の合成、塗りの振り分け、共有型の色合成は実装済み。前景型は共有したが文字の表示は未実装。
 Style単位の数値変換と物理ピクセル描画経路は実装済み。Styleファイル全体の読込、UI倍率方針、複数画面のDPI変更処理は未実装。
 以下はすべて未実装: 主窓/ステータス/メニュー/パネル/EPG/OSD/字幕GUI、映像音声デコード・同期・レンダリング、
@@ -137,8 +150,8 @@ TS診断CLIは再生機能ではない。Windows用DLLをmacOSで動かす実装
 - 診断CLIは188バイト整列限定、再同期や192/204バイト非対応。連続性判定は本家仕様を継承し、重複TSをエラーとして数える場合がある。
 - GUI互換性、実放送/許諾TS再生、Mirakurun実機接続、長時間動作、A/V同期、リーク専用検査、TSan、ファジングは未検証。
 - 外部TSの包括的安全性をこの小規模なテストだけでは保証しない。
-- 低水準DrawThemeはcontext単位で動く。Style変換済み値にはDrawThemePixelsを使用し、鏡像分割と1ピクセル処理を物理画素へ揃える。Macの1x/2x比較は成功したが、Windowsの実MulDiv/GDI画像・補間や実ディスプレイとの比較は未検証。
-- 共有型の分離によりWindows側のヘッダ/Rotate定義/プロジェクトにも小変更がある。Windows APIを維持する意図だが、Windowsビルド・回帰確認は未実施。
+- 低水準DrawThemeはcontext単位で動く。Style変換済み値にはDrawThemePixelsを使用し、鏡像分割と1ピクセル処理を物理画素へ揃える。Macの1x/2x比較は成功したが、Windows実MulDiv比較はCIで成功。GDI画像・補間や実ディスプレイとの比較は未検証。
+- 共有型の分離によりWindows側のヘッダ/Rotate定義/プロジェクトにも小変更がある。Windows APIを維持する意図だが、Windowsの共有値/単位テストはCI成功。全体ビルドの状況は上記参照。
 - 枠線もWindows画像との比較は未実施。負幅などの無効入力はMac側で明示的に拒否する。反転した内側矩形を使う後続処理では、非正の幅/高さを空領域として扱う必要がある。
 
 ## ライセンス・セキュリティ
@@ -148,8 +161,8 @@ GPL-2.0-or-laterを維持。今回macOSビルドではQt/FFmpeg/FDK等をリン�
 正式Release公開、署名/公証、管理設定変更、マージは行っていない。
 
 ## 次に優先する作業
-1. Forkへのpushは完了。macOS/Windows CIの完了結果を取得し、失敗があれば本家基準と移植差分を区別して修正する。
-2. WindowsのMulDiv/共有テーマ値のCIと参照画像を取得する。AppKitのUI倍率選択・Style読込、縞/半透明Normal・CoreTextへ描画範囲を広げる。
+1. 53ed30a3のmacOS/Windows CIは成功。以後の移植差分でもCIを確認し、Windows画像比較を整備する。
+2. Windowsの参照画像を取得する。AppKitのUI倍率選択・Style読込、半透明Normal・CoreTextへ描画範囲を広げる。
 3. 主窓・ステータス・メニューを本家の寸法/コマンド/資産で移植し、同条件比較を行う。
 4. 基本解析統合は検証済み。複数サービス・複数セクション・PMT更新・descriptor境界・EIT schedule/EPGDatabase、ファイル異常系の残りを拡張する。その後、固定構成のデコーダとTSファイル再生へ進む。
 
@@ -202,3 +215,8 @@ Windowsコード・サブモジュール・CI設定は変更していない。�
 ユーザー指定により公開Fork https://github.com/kanaxpon/TVTest を作成した。本家のdevelop/masterとタグを保ち、浅いcloneではないローカル履歴からmacos-portを送信した。最初の送信先HEADは79be10a2で、本家固定develop以降の移植コミット19件をすべて含む。サブモジュール参照は変更していない。
 origin/macos-portを追跡設定し、本家upstreamのpush禁止は維持した。既存の未追跡.DS_Store/docs、ビルド成果物、認証情報は追加していない。コード変更・再ビルドは行わず、前回のローカル検証結果を維持する。
 最初のpushでmacOS common coreとWindows baseline and regressionのActions開始を確認した。Fork作成コマンドは未対応オプションで一度中断し、指定を修正して成功。完了していないCIを成功とは報告しない。
+
+## 8回目の変更ファイル
+実装/検証: src/Platform/macOS/ThemeDraw.h/.cpp、tests/theme_drawing.cpp。
+資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
+Windowsコード・サブモジュール・CI設定の変更、新規依存・秘密情報・放送素材・有料サービス利用・正式Release公開はない。

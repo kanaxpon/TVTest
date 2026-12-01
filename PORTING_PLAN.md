@@ -32,8 +32,7 @@ GUIクラス全体を無修正でコンパイルできる状況ではない。GU
 ## Windows基準
 `src/TVTest.sln`はWin32/x64、Debug/Release/Release_MD。`Common.props`はVS2019 v142/VS2022 v143、Windows SDK 10.0。
 TVTestは`stdcpplatest`、LibISDB共通CMakeはC++20。別のLibISDB.slnとLibISDBWindows.lib、DirectShow BaseClasses、AAC等が必要。
-macOSにはMSVC/Windows SDKがなく、変更前のWindowsビルドは未実行。CIは固定本家コミットと移植ブランチを別ジョブで比較する。
-既存問題と回帰の判断はその実行結果を得るまで保留。
+ローカルmacOSにはMSVC/Windows SDKがない。CIは固定本家コミットと移植ブランチを別ジョブで比較し、53ed30a3では両方のx64 Releaseビルド・本家テストに成功した。実行証跡はSTATUS参照。
 
 ## 技術比較・判断
 | 候補 | 親和性・GUI再現性・保守性 | コスト・性能・依存・テスト | 判断 |
@@ -52,9 +51,9 @@ macOSにはMSVC/Windows SDKがなく、変更前のWindowsビルドは未実行�
 ## フェーズと終了条件
 | Phase | 終了条件 | 現在 |
 |---|---|---|
-| 0 調査 | コミット/ライセンス/OS依存を記録し、Windows基準とGUI方式を実証 | 初期調査済み。Windows基準実行とGUI実証は未完 |
-| 1 基盤 | arm64 Debug/Release、共通LibISDB、異常系テスト、CI実行成功 | ローカル検証中。CI未実行 |
-| 2 最小GUI | 本家レイアウト/資産/コマンドで主窓・ステータス・メニューを比較 | 共通描画型とCoreGraphicsの単色/通常グラデーション境界のみ部分実装。主窓は未着手 |
+| 0 調査 | コミット/ライセンス/OS依存を記録し、Windows基準とGUI方式を実証 | 初期調査済み。Windows基準CI成功。GUI実証は未完 |
+| 1 基盤 | arm64 Debug/Release、共通LibISDB、異常系テスト、CI実行成功 | ローカル3構成と53ed30a3のmacOS/Windows CI成功 |
+| 2 最小GUI | 本家レイアウト/資産/コマンドで主窓・ステータス・メニューを比較 | 共通描画型とCoreGraphicsの単色/通常/光沢/縞・枠線・背景境界を部分実装。主窓は未着手 |
 | 3 TS再生 | 許諾TSでデコード/音声/同期/1080i→59.94pを実測 | 診断CLIのみ。再生未実装 |
 | 4 ネットワーク | 公式Mirakurun APIとHTTP/TCP/UDP、取消/再接続/切替のモック試験 | 未着手 |
 | 5 GUI機能 | EPG/OSD/字幕/設定/テーマ/操作を同条件比較 | 未着手 |
@@ -106,3 +105,8 @@ CoreGraphicsなしの共有値テストを独立構成にも追加し、Windows 
 既存の通常グラデーション描画とRAIIを利用し、低水準/物理ピクセル/背景の各入口で扱う。Windowsの描画コードは変更しない。
 1x/2x、狭い/奇数幅、負の原点、色fixture、背景統合を検証。Windows画像の補間一致、AppKit GUIとの接続は未検証。
 次はFork作成とCI、Style/テーマ読込、縞/半透明Normal、CoreText、主窓とイベント接続へ進む。
+
+## 継続作業 (2026-12-01、8回目)
+53ed30a3のmacOS Debug/Release CI成功とWindows本家基準/移植ビルド・本家テスト・共有テーマ値/MulDiv検証成功を確認した。
+本家FillInterlacedGradientの色/位相/1px fallbackをCoreGraphicsへ移植。相対int64計算と可視行/列だけの反復で巨大矩形の不要な描画を避ける。WindowsのGDIコードは変更しない。
+固定RGB・1x/2x・4方向・クリップ・背景・座標異常をローカル検証。GUI主窓、Windows画像比較、Style/テーマ読込、半透明Normal、CoreTextは残る。
