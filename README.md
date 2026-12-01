@@ -31,7 +31,7 @@ GNU General Public License v2.0 or later (GPL-2.0-or-later)
 **現在は共通ライブラリと診断CLIの基盤段階であり、テレビを視聴できるmacOSアプリはまだありません。**
 本家TVTestの公式macOS版ではありません。既存Windowsコードとライセンスを保持しています。
 
-対応済み: LibISDB共通部分のarm64ビルド、ARIB/ユーティリティの本家テスト、POSIXファイル/TSパケット検証、合成PAT/PMT/SDT/EIT/TOTによるサービス・番組・時刻の解析統合テスト、188バイトTS診断CLI。
+対応済み: LibISDB共通部分のarm64ビルド、ARIB/ユーティリティの本家テスト、POSIXファイル/TSパケット検証、合成PAT/PMT/SDT/EIT/TOTによるサービス・番組・時刻の解析統合テスト、188バイトTS診断CLI、CoreGraphicsの単色/不透明通常グラデーション描画境界。
 未対応: GUI、映像/音声再生、Mirakurun/ネットワーク受信、EPG/字幕表示、視聴アプリの録画/設定/プラグイン連携。
 暫定デプロイ対象macOS 13.3以降、Apple Clang、C++20、CMake 3.24以上、Python 3。最低OSでの実行は未検証。
 ビルド・使い方は[BUILD_MACOS.md](BUILD_MACOS.md)、進捗は[PORTING_STATUS.md](PORTING_STATUS.md)、
@@ -39,7 +39,7 @@ GNU General Public License v2.0 or later (GPL-2.0-or-later)
 
 This is an unofficial, early-stage native Apple Silicon port of TVTest, preserving upstream history,
 GUI design and behavior. It is not a replacement TV application and is not an official upstream macOS release.
-The shared LibISDB core and a 188-byte TS diagnostic CLI build on arm64; **there is no playable TVTest.app yet**.
+The shared LibISDB core, a partial CoreGraphics theme backend and a 188-byte TS diagnostic CLI build on arm64; **there is no playable TVTest.app yet**.
 GUI, media playback, Mirakurun/network input, EPG/caption display and application-level recording/settings/plugin integration are not implemented.
 The provisional deployment target is macOS 13.3 or later (not runtime-tested at that minimum).
 Build with Apple Clang, C++20, CMake 3.24+ and Python 3; see the build guide and status linked above.

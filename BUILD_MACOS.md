@@ -1,6 +1,7 @@
 # macOSビルド
 
-現在作れるのはLibISDB共通ライブラリ、移植テスト、TS診断CLI。TVTest.appは未実装。
+現在作れるのはLibISDB共通ライブラリ、CoreGraphicsテーマ描画ライブラリ、移植テスト、TS診断CLI。TVTest.appは未実装。
+macOSではシステムのCoreGraphics.frameworkをリンクする。追加パッケージの導入は不要で、GUIテストはウィンドウを開かずメモリ上のビットマップへ描画する。
 最低デプロイターゲットは暫定macOS 13.3、必須対象はApple Silicon arm64。
 最低OSでの実行は未検証。実機確認環境は`PORTING_STATUS.md`参照。
 

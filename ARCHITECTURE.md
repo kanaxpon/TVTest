@@ -25,7 +25,16 @@ Closeは既存のvoid Closer APIを維持しており、close自体の失敗通�
 TSの入力分割とPSIセクション分割、CRC不正後の復帰、ResetGraphでの部分セクション/サービス/番組/時刻の破棄を検証する。
 フィルタはスタック上で寿命を管理し、接続解除してから破棄する。実アプリの入力ワーカー/GUIとの接続は未実装。
 
-## 移植後に目指す境界（未実装）
+## テーマ描画の共通型とmacOS境界
+DrawUtil.hのRGBA/FillDirectionをDrawColor.hへ、Theme.hのThemeColor/SolidStyle/GradientStyle等をThemeGradient.hへ分離した。
+GradientStyle::Rotateは元の処理をinline化して共有し、Theme.cppの重複定義を除いた。WindowsのCOLORREF変換は_WIN32内に残し、Mac用のWin32ダミー型は導入しない。
+Windowsのプロジェクトには新しい共有ヘッダを登録した。クラス名、enum順序、コンストラクタと既定値を維持する。Windowsの実ビルドは未検証。
+
+Platform/macOS/ThemeDrawは元のSolidStyle/GradientStyleを受け、CoreGraphicsへ描画する。Contextは借用、色空間/gradientはRAIIで所有する。
+呼び出し元のclip/CTM/塗り色を保存復元する。単色と不透明Normalの4方向だけ対応し、光沢/縞/半透明はfalseで未対応を通知する。
+論理座標/backing scaleは呼び出し側の責務。Windowsの画素・DPI互換性やAppKit接続は未検証。プロセス内の描画先Contextをスレッド間で共有する設計ではない。
+
+## 移植後に目指す境界（主窓接続は未実装）
 既存AppCore/Command/Channel/Theme/Style/GUIロジックを基準とし、OSハンドルを利用する箇所から切り離す。
 
 ```

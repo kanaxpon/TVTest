@@ -10,6 +10,7 @@
 | tvtest-file-io | 閉じたFD/不正引数/巨大サイズ/読み書き権限、Create/New/Append/Truncate、作成権限、成功時エラー解除、非ブロッキングpipeでshort read/EAGAIN/EOF/seek/fsync失敗 |
 | tvtest-stream-analysis | 本家フィルタ接続でPAT/PMT/SDT/EIT/TOT、ARIBサービス名/番組名、番組長/TOT時刻、20通りの入力/PSI分割、PAT/PMT/SDT/EIT/TOT CRC不正と復帰、ResetGraphで残留排除 |
 | tvtest-tsinspect | 合成null TS、空/端数/破損/欠落ファイル、引数なし、空白と日本語のファイル名、ディレクトリ読込エラー、終了値 |
+| tvtest-theme-drawing (macOSのみ) | CoreGraphicsの1x/2x描画、4方向、鏡像の奇数幅、1論理ピクセルfallback、単色Alphaの旧挙動、clip/CTM/塗り色の保存、不正矩形/未対応スタイルの拒否、元の回転処理 |
 
 全データはプログラム生成。放送データを保存・コミットしない。
 TSパーサーへ短いバッファを直接渡さず、CLIが長さを検証して完全な188バイトのみを渡す。
@@ -23,6 +24,7 @@ cmake --build build/sanitize --parallel 4
 ctest --test-dir build/sanitize --output-on-failure
 xcrun clang++ --analyze -std=c++20 -DLIBISDB_CHAR_IS_UTF8 -Ibuild/debug/vendor/LibISDB tools/tsinspect.cpp -o build/tsinspect.plist
 xcrun clang++ --analyze -std=c++20 -DLIBISDB_CHAR_IS_UTF8 -Ibuild/debug/vendor/LibISDB build/debug/vendor/LibISDB/LibISDB/Base/FileStreamPOSIX.cpp -o build/file-stream-posix.plist
+xcrun clang++ --analyze -std=c++20 -Isrc src/Platform/macOS/ThemeDraw.cpp -o build/theme-draw.plist
 ```
 
 SanitizerはASan+UBSan。ThreadSanitizer/ファジング/リーク専用測定はまだ実施していない。
@@ -49,6 +51,7 @@ msbuild src/TVTest.sln /t:TVTest /m /p:Configuration=Release /p:Platform=x64
 - 安定性: 長時間視聴/録画、低ディスク容量、入力障害、終了/切替連打、バッファ上限を確認する。
 - GUI: `GUI_COMPATIBILITY.md`の同条件比較。視聴・EPG・字幕・録画・全画面・複数画面を実機確認する。
 これらは未実装機能に対する今後の手順であり、実行済みテストではない。
+テーマ描画のビットマップ単体検証は実行済みだが、Windowsとの比較、CoreTextの文字、AppKitの窓/入力、実ディスプレイのRetina表示は未検証。
 
 ## 今回の不具合再現
 POSIX I/Oパッチ追加前にtvtest-file-ioを実行し、閉じたFDのエラー喪失、Truncateによる意図しない作成、Createの無視で失敗することを確認した。

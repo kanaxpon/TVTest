@@ -54,7 +54,7 @@ macOSにはMSVC/Windows SDKがなく、変更前のWindowsビルドは未実行�
 |---|---|---|
 | 0 調査 | コミット/ライセンス/OS依存を記録し、Windows基準とGUI方式を実証 | 初期調査済み。Windows基準実行とGUI実証は未完 |
 | 1 基盤 | arm64 Debug/Release、共通LibISDB、異常系テスト、CI実行成功 | ローカル検証中。CI未実行 |
-| 2 最小GUI | 本家レイアウト/資産/コマンドで主窓・ステータス・メニューを比較 | 未着手 |
+| 2 最小GUI | 本家レイアウト/資産/コマンドで主窓・ステータス・メニューを比較 | 共通描画型とCoreGraphicsの単色/通常グラデーション境界のみ部分実装。主窓は未着手 |
 | 3 TS再生 | 許諾TSでデコード/音声/同期/1080i→59.94pを実測 | 診断CLIのみ。再生未実装 |
 | 4 ネットワーク | 公式Mirakurun APIとHTTP/TCP/UDP、取消/再接続/切替のモック試験 | 未着手 |
 | 5 GUI機能 | EPG/OSD/字幕/設定/テーマ/操作を同条件比較 | 未着手 |
@@ -77,3 +77,9 @@ Mirakurunは接続先未提供・未実装。API確認は実装時に公式仕�
 本家TSPacketParserFilter→AnalyzerFilterの合成PAT/PMT/SDT/EIT/TOT統合テストを追加。基本サービス/番組/時刻取得とリセットを実証した。
 サービス/番組のGUIまたはCLI表示、EPGDatabaseへの蓄積、ネットワーク視聴を実装したものではない。
 次の優先課題は引き続きFork/CI、GUI描画境界とWindows参照の確保、複数サービス等の解析統合範囲拡張。
+
+## 継続作業 (2026-12-01、3回目)
+本家DrawUtil/Themeから色とグラデーション型・回転処理を共有ヘッダへ分離し、CoreGraphics描画境界を追加した。
+元の型をそのまま受けるためGUIの配色/状態モデルを新設しない。WindowsのCOLORREF変換とGDI描画は維持する。
+まず単色と不透明Normalの4方向に範囲を限定し、対応外は明示的にfalseを返す。ビットマップ検証とWindows画像比較は区別する。
+AppKit主窓、CoreText、Style単位/DPI、枠線・光沢等の移植と比較が残る。現時点ではAppKit採用の実証完了とはしない。

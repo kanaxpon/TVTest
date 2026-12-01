@@ -5,6 +5,7 @@
 - LibISDB: GPL-2.0-or-later。`src/LibISDB/README.md`と`Documents/License.txt`、各ソースの表記を保持。
 - Catch（本家同梱のテスト用ヘッダ）: Boost Software License 1.0。`src/LibISDB/Thirdparty/Catch/catch.hpp`内の表記を確認。診断CLIにはリンクしない。
 - libc++ / libSystem: Appleのシステムライブラリを使用。バンドルへのコピーは行わない。
+- CoreGraphics: macOSのシステムframeworkをテーマ描画境界で使用。バンドルへのコピーは行わない。共有ヘッダへ分離した本家コードの著作権/GPL表記は保持する。
 
 今回の成果物はソースと開発用CLIのみ。GPLバイナリ配布時は対応する本家コミット、パッチ、ビルド手順、ライセンスを含む対応ソースを提供する必要がある。
 

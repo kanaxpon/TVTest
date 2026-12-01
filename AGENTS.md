@@ -8,7 +8,7 @@ Wine、Rosetta、仮想マシンを動作の前提にしない。
 
 ## 作業開始
 `PORTING_PLAN.md`、`PORTING_STATUS.md`、`git status`、現在ブランチ、直前差分、サブモジュールを確認する。
-現在はPhase 0/1。視聴GUIはまだない。ダミーアプリを完成品として追加しない。
+現在はPhase 0/1とPhase 2の描画境界。視聴GUIはまだない。ダミーアプリを完成品として追加しない。
 
 ## 設計・C++方針
 可読性、正確性、安全性、互換性、保守性を重視する。KISS/DRY/YAGNI、責務の分離、凝集度を判断基準とし、原則の適用自体を目的としない。
@@ -22,6 +22,8 @@ RAII、所有権の明確化、型安全性、const、境界検証を徹底す�
 - `src/LibISDB/`: 本家コミット固定サブモジュール。直接改変しない。
 - `patches/libisdb/`: 再適用可能な最小パッチ。CMakeがビルドツリーのコピーに適用する。
 - `tools/`, `tests/`: 移植診断CLIと合成データによる検証。
+- `src/DrawColor.h`, `src/ThemeGradient.h`: 本家から分離した共有描画型。独自の代替型へ置き換えない。
+- `src/Platform/macOS/`: CoreGraphics等のOS描画境界。対応外のスタイルを成功扱いしない。
 - `CMakeLists.txt`, `.github/workflows/`: macOS基盤、Windows回帰確認。
 将来のAppKit/Objective-C++はOS境界に集約し、TS/EPG/ARIBを再実装しない。
 
