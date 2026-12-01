@@ -82,6 +82,11 @@ if(BUILD_TESTING)
   target_compile_options(tvtest-style-parsing-tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME tvtest-style-parsing COMMAND tvtest-style-parsing-tests
     "${CMAKE_CURRENT_SOURCE_DIR}/data/TVTest.style.ini")
+  add_executable(tvtest-ini-parsing-tests tests/ini_parsing.cpp)
+  target_include_directories(tvtest-ini-parsing-tests PRIVATE src)
+  target_compile_options(tvtest-ini-parsing-tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME tvtest-ini-parsing COMMAND tvtest-ini-parsing-tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/data/TVTest.style.ini")
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
   add_test(NAME tvtest-tsinspect COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/tsinspect.py" "$<TARGET_FILE:tvtest-tsinspect>")

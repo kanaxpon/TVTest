@@ -21,6 +21,7 @@
 #include "stdafx.h"
 #include "TVTest.h"
 #include "IniFile.h"
+#include "IniParsing.h"
 #include "Common/DebugDef.h"
 
 
@@ -396,34 +397,17 @@ bool CIniFile::GetEntries(EntryArray *pEntries)
 
 bool CIniFile::Parse(LPCWSTR pszBuffer)
 {
-	int LineCount = 0;
-	String Line;
-
-	LPCWSTR p = pszBuffer;
-	while (*p != L'\0') {
-		String::size_type Length = 0;
-		for (; p[Length] != L'\0' && p[Length] != L'\r' && p[Length] != L'\n'; Length++);
-		Line.assign(p, Length);
-
-		String::size_type End;
-		if (Length > 3 && Line[0] == L'[' && (End = Line.find(L']')) != String::npos) {
-			String Name(Line.substr(1, End - 1));
-			StringUtility::Trim(Name);
+	Ini::VisitLines(std::wstring_view(pszBuffer), [this](std::wstring_view Line) {
+		const auto name = Ini::GetSectionName(Line);
+		if (name) {
+			const String Name(*name);
 			CreateSection(Name.c_str());
 		} else {
-			//TRACE(L"{:4} : {}\n", LineCount + 1, Line);
 			if (m_SectionList.empty())
 				CreateSection(L"");
-			m_SectionList.back().Entries.emplace_back(Line);
+			m_SectionList.back().Entries.emplace_back(String(Line));
 		}
-
-		LineCount++;
-		p += Length;
-		if (*p == L'\r')
-			p++;
-		if (*p == L'\n')
-			p++;
-	}
+	});
 
 	return true;
 }
@@ -506,20 +490,9 @@ bool CIniFile::CreateSection(LPCWSTR pszName)
 
 CIniFile::CEntry::CEntry(const String &Text)
 {
-	String::size_type Pos = Text.find_first_not_of(L" \t");
-
-	if (Pos != String::npos && Text[Pos] == L';') {
-		Value = Text;
-	} else {
-		Pos = Text.find(L'=');
-		if (Pos != String::npos) {
-			Name = Text.substr(0, Pos);
-			StringUtility::Trim(Name);
-			Value = Text.substr(Pos + 1);
-		} else {
-			Value = Text;
-		}
-	}
+	const auto entry = Ini::SplitEntry(std::wstring_view(Text));
+	Name.assign(entry.first);
+	Value.assign(entry.second);
 }
 
 CIniFile::CEntry::CEntry(LPCWSTR pszName, LPCWSTR pszValue)

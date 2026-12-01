@@ -716,6 +716,9 @@
     <ClInclude Include="StringUtility.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="IniParsing.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="IniFile.h">
       <Filter>Header Files</Filter>
     </ClInclude>

@@ -727,6 +727,7 @@
     <ClInclude Include="Image.h" />
     <ClInclude Include="InformationPanel.h" />
     <ClInclude Include="IniFile.h" />
+    <ClInclude Include="IniParsing.h" />
     <ClInclude Include="InitialSettings.h" />
     <ClInclude Include="KeywordSearch.h" />
     <ClInclude Include="Layout.h" />
