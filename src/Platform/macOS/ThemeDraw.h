@@ -13,8 +13,9 @@ namespace TVTest::MacOS
 	// For resolved Style values use DrawThemePixels. Context is borrowed.
 	bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::SolidStyle &Style);
 	// Normal requires opaque colors. Glossy follows the original COLORREF
-	// path and ignores alpha. Interlaced and unknown styles return false
-	// without drawing; integer half division matches DrawUtil.cpp.
+	// path and ignores alpha. Interlaced also ignores alpha and requires integer
+	// coordinates/extents within GDI int range. Unknown styles return false
+	// without drawing; integer geometry follows DrawUtil.cpp.
 	bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::GradientStyle &Style);
 	// Resolved Style values are integer physical pixels. The borrowed context
 	// must have a pixel-aligned, y-down CTM matching BackingScale. This adapter

@@ -3,7 +3,10 @@
 // Copyright(c) 2008-2020 DBCTRADO.
 #include "ThemeDraw.h"
 #include "../../StyleScaling.h"
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <limits>
 #include <memory>
 #include <type_traits>
 
@@ -46,9 +49,30 @@ bool SupportedGradient(const Theme::GradientStyle &Style)
 {
 	using Direction = Theme::GradientDirection;
 	return ((Style.Type == Theme::GradientType::Normal && Style.Color1.Alpha == 255 && Style.Color2.Alpha == 255)
-			|| Style.Type == Theme::GradientType::Glossy)
+			|| Style.Type == Theme::GradientType::Glossy || Style.Type == Theme::GradientType::Interlaced)
 		&& (Style.Direction == Direction::Horz || Style.Direction == Direction::Vert
 			|| Style.Direction == Direction::HorzMirror || Style.Direction == Direction::VertMirror);
+}
+
+// Interlaced uses one integer-coordinate stripe per line, as in GDI.
+// Keep its coordinates and extents representable before converting to int.
+bool ValidInterlacedRect(CGRect Rect)
+{
+	if (!ValidRect(Rect) || Rect.size.width > (std::numeric_limits<int>::max)()
+			|| Rect.size.height > (std::numeric_limits<int>::max)())
+		return false;
+	for (CGFloat value : {Rect.origin.x, Rect.origin.y, Rect.size.width, Rect.size.height, CGRectGetMaxX(Rect), CGRectGetMaxY(Rect)}) {
+		if (value != std::trunc(value) || value < (std::numeric_limits<int>::min)()
+				|| value > (std::numeric_limits<int>::max)())
+			return false;
+	}
+	return true;
+}
+
+bool SupportedFillRect(CGRect Rect, const Theme::FillStyle &Style)
+{
+	return Style.Type != Theme::FillType::Gradient || Style.Gradient.Type != Theme::GradientType::Interlaced
+		|| ValidInterlacedRect(Rect);
 }
 
 bool SupportedFill(const Theme::FillStyle &Style)
@@ -85,6 +109,49 @@ bool DrawNormal(CGContextRef Context, CGRect Rect, const Theme::ThemeColor &Firs
 	const CGPoint end = Horizontal ? CGPointMake(CGRectGetMaxX(Rect), Rect.origin.y)
 		: CGPointMake(Rect.origin.x, CGRectGetMaxY(Rect));
 	CGContextDrawLinearGradient(Context, gradient.get(), start, end, 0);
+	return true;
+}
+
+bool DrawInterlaced(CGContextRef Context, CGRect Rect, const Theme::GradientStyle &Style, bool Horizontal, bool Mirrored)
+{
+	if (!ValidInterlacedRect(Rect))
+		return false;
+	// DrawUtil falls back if EITHER dimension is one, even the cross axis.
+	if (Rect.size.width == 1 || Rect.size.height == 1)
+		return DrawTheme(Context, Rect, Theme::SolidStyle(MidpointColor(Style.Color1, Style.Color2)));
+	const auto clipped = CGRectIntersection(Rect, CGContextGetClipBoundingBox(Context));
+	if (CGRectIsNull(clipped) || CGRectIsEmpty(clipped))
+		return true;
+	if (!ValidRect(clipped))
+		return false;
+	const int extent = static_cast<int>(Horizontal ? Rect.size.width : Rect.size.height);
+	const CGFloat origin = Horizontal ? Rect.origin.x : Rect.origin.y;
+	const int begin = static_cast<int>(std::clamp(std::floor((Horizontal ? CGRectGetMinX(clipped)
+		: CGRectGetMinY(clipped)) - origin), CGFloat(0), CGFloat(extent)));
+	const int end = static_cast<int>(std::clamp(std::ceil((Horizontal ? CGRectGetMaxX(clipped)
+		: CGRectGetMaxY(clipped)) - origin), CGFloat(0), CGFloat(extent)));
+	ColorSpacePtr colorSpace(CGColorSpaceCreateWithName(kCGColorSpaceSRGB), CGColorSpaceRelease);
+	if (!colorSpace)
+		return false;
+	GraphicsState state(Context);
+	CGContextClipToRect(Context, Rect);
+	CGContextSetShouldAntialias(Context, false);
+	CGContextSetFillColorSpace(Context, colorSpace.get());
+	for (int pos = begin; pos < end; ++pos) {
+		// Equivalent to DrawUtil's absolute-coordinate formula, using relative
+		// int64 arithmetic to avoid overflow and preserve the original stripe phase.
+		const std::int64_t distance = Mirrored ? std::abs(std::int64_t(extent - 1) - 2 * std::int64_t(pos))
+			: extent - 1 - pos;
+		const auto ratio = static_cast<std::uint8_t>(distance * 255 / (extent - 1));
+		auto color = Theme::MixColor(Style.Color1, Style.Color2, ratio);
+		if (pos % 2 == 1)
+			color = Theme::MixColor(Theme::ThemeColor(0, 0, 0), color, 48);
+		// Theme.cpp uses default black/48 lines and the COLORREF path ignores alpha.
+		const CGFloat components[] = {color.Red / 255.0, color.Green / 255.0, color.Blue / 255.0, 1};
+		CGContextSetFillColor(Context, components);
+		CGContextFillRect(Context, Horizontal ? CGRectMake(origin + pos, Rect.origin.y, 1, Rect.size.height)
+			: CGRectMake(Rect.origin.x, origin + pos, Rect.size.width, 1));
+	}
 	return true;
 }
 
@@ -130,6 +197,8 @@ bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::GradientStyle &St
 		return false;
 	const bool horizontal = Style.Direction == Direction::Horz || Style.Direction == Direction::HorzMirror;
 	const bool mirrored = Style.Direction == Direction::HorzMirror || Style.Direction == Direction::VertMirror;
+	if (Style.Type == Theme::GradientType::Interlaced)
+		return DrawInterlaced(Context, Rect, Style, horizontal, mirrored);
 	const bool glossy = Style.Type == Theme::GradientType::Glossy;
 	if (!glossy && !mirrored)
 		return DrawNormal(Context, Rect, Style.Color1, Style.Color2, horizontal);
@@ -266,7 +335,8 @@ bool DrawThemeBorderPixels(CGContextRef Context, CGRect *PixelRect, CGFloat Back
 
 bool DrawThemePixels(CGContextRef Context, CGRect PixelRect, CGFloat BackingScale, const Theme::FillStyle &Style)
 {
-	if (!ValidPixelContext(Context, PixelRect, BackingScale) || !SupportedFill(Style))
+	if (!ValidPixelContext(Context, PixelRect, BackingScale) || !SupportedFill(Style)
+			|| !SupportedFillRect(PixelRect, Style))
 		return false;
 	switch (Style.Type) {
 	case Theme::FillType::None:
@@ -282,7 +352,8 @@ bool DrawThemePixels(CGContextRef Context, CGRect PixelRect, CGFloat BackingScal
 bool DrawThemeBackgroundPixels(CGContextRef Context, CGRect *PixelRect, CGFloat BackingScale,
 	const Theme::BackgroundStyle &Style, int DPI)
 {
-	if (!PixelRect || !ValidPixelContext(Context, *PixelRect, BackingScale) || !SupportedFill(Style.Fill))
+	if (!PixelRect || !ValidPixelContext(Context, *PixelRect, BackingScale) || !SupportedFill(Style.Fill)
+			|| !SupportedFillRect(*PixelRect, Style.Fill))
 		return false;
 	// Match CThemeDraw's border-then-interior sequence. Validate fill support
 	// first so an unsupported fill cannot leave a border-only partial result.

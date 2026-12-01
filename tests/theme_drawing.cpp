@@ -334,7 +334,7 @@ bool BackgroundValidation()
 		&& bitmap.Bytes() == empty && CGRectEqualToRect(rect, outer), "Empty background is not a no-op");
 	style.Border = Theme::BorderStyle(Theme::BorderType::Solid, Color(128, 128, 128));
 	style.Fill = Theme::FillStyle(Theme::GradientStyle(Kind::Glossy, Direction::Horz, Color(255, 0, 0), Color(0, 0, 255)));
-	for (auto type : {Kind::Interlaced, static_cast<Kind>(99)}) {
+	for (auto type : {static_cast<Kind>(-1), static_cast<Kind>(99)}) {
 		style.Fill.Gradient.Type = type;
 		ok &= Check(!MacOS::DrawThemeBackgroundPixels(bitmap.Context(), &rect, 2, style, 96), "Unsupported background falsely succeeded");
 	}
@@ -447,6 +447,103 @@ bool GlossyDrawing()
 	return ok;
 }
 
+bool InterlacedDrawing()
+{
+	bool ok = true;
+	// Fixed integer RGB fixtures from DrawUtil's 255-ratio interpolation and
+	// black/48 darkening; no CoreGraphics gradient interpolation is involved.
+	const std::vector<Color> normal5 = {Color(255, 0, 0), Color(155, 0, 51), Color(127, 0, 128), Color(51, 0, 155), Color(0, 0, 255)};
+	const std::vector<Color> mirror5 = {Color(255, 0, 0), Color(103, 0, 103), Color(0, 0, 255), Color(103, 0, 103), Color(255, 0, 0)};
+	const std::vector<Color> normal4 = {Color(255, 0, 0), Color(138, 0, 69), Color(85, 0, 170), Color(0, 0, 207)};
+	const std::vector<Color> mirror4 = {Color(255, 0, 0), Color(69, 0, 138), Color(85, 0, 170), Color(207, 0, 0)};
+	for (auto direction : {Direction::Horz, Direction::Vert, Direction::HorzMirror, Direction::VertMirror}) {
+		const bool horizontal = direction == Direction::Horz || direction == Direction::HorzMirror;
+		const bool mirror = direction == Direction::HorzMirror || direction == Direction::VertMirror;
+		const Theme::GradientStyle style(Kind::Interlaced, direction, Color(255, 0, 0, 0), Color(0, 0, 255, 128));
+		for (int extent : {1, 2, 4, 5}) {
+			Bitmap one(16, 16, 1), two(16, 16, 2);
+			const auto rect = CGRectMake(3, 3, horizontal ? extent : 3, horizontal ? 3 : extent);
+			ok &= Check(MacOS::DrawThemePixels(one.Context(), rect, 1, style)
+				&& MacOS::DrawThemePixels(two.Context(), rect, 2, style), "Interlaced rejected");
+			for (int y = 0; y < 16; ++y)
+				for (int x = 0; x < 16; ++x)
+					ok &= Check(one.DevicePixel(x, y) == two.DevicePixel(x, y), "Interlaced backing scale changed stripes");
+			for (int pos = 0; pos < extent; ++pos) {
+				const auto expected = extent == 1 ? Color(128, 0, 127) : extent == 2
+					? (pos == 0 ? Color(255, 0, 0) : mirror ? Color(207, 0, 0) : Color(0, 0, 207))
+					: extent == 4 ? (mirror ? mirror4 : normal4)[pos] : (mirror ? mirror5 : normal5)[pos];
+				ok &= Check(one.DevicePixel(horizontal ? 3 + pos : 4, horizontal ? 4 : 3 + pos) == expected,
+					"Interlaced RGB/phase fixture differs");
+			}
+			ok &= Check(one.DevicePixel(2, 3).Alpha == 0 && one.DevicePixel(8, 8).Alpha == 0,
+				"Interlaced escaped rectangle");
+		}
+		for (int scale : {1, 2}) {
+			Bitmap thin(16, 16, scale);
+			ok &= Check(MacOS::DrawThemePixels(thin.Context(), CGRectMake(2, 2, horizontal ? 5 : 1, horizontal ? 1 : 5), scale, style),
+				"Interlaced cross-axis one-pixel fallback rejected");
+			for (int pos = 0; pos < 5; ++pos)
+				ok &= Check(thin.DevicePixel(horizontal ? 2 + pos : 2, horizontal ? 2 : 2 + pos) == Color(128, 0, 127),
+					"Interlaced cross-axis fallback drew stripes");
+			Bitmap clipped(16, 16, scale);
+			// Translate negative user coordinates into the visible bitmap, then
+			// clip away the first stripe. Phase must remain relative to the rect.
+			CGContextTranslateCTM(clipped.Context(), 6.0 / scale, 6.0 / scale);
+			CGContextClipToRect(clipped.Context(), horizontal ? CGRectMake(-2.0 / scale, -6.0 / scale, 4.0 / scale, 16.0 / scale)
+				: CGRectMake(-6.0 / scale, -2.0 / scale, 16.0 / scale, 4.0 / scale));
+			const auto transform = CGContextGetCTM(clipped.Context());
+			const auto clip = CGContextGetClipBoundingBox(clipped.Context());
+			CGContextSetRGBFillColor(clipped.Context(), 0, 1, 0, 1);
+			ok &= Check(MacOS::DrawThemePixels(clipped.Context(), CGRectMake(-3, -3, horizontal ? 5 : 3, horizontal ? 3 : 5), scale, style),
+				"Negative-origin clipped interlaced rejected");
+			for (int pos = 1; pos < 5; ++pos)
+				ok &= Check(clipped.DevicePixel(horizontal ? 3 + pos : 4, horizontal ? 4 : 3 + pos) == (mirror ? mirror5 : normal5)[pos],
+					"Clipping shifted interlaced phase");
+			ok &= Check(CGAffineTransformEqualToTransform(transform, CGContextGetCTM(clipped.Context()))
+				&& CGRectEqualToRect(clip, CGContextGetClipBoundingBox(clipped.Context())), "Interlaced leaked graphics state");
+			CGContextFillRect(clipped.Context(), CGRectMake(0, 0, 1.0 / scale, 1.0 / scale));
+			ok &= Check(clipped.DevicePixel(6, 6) == Color(0, 255, 0), "Interlaced leaked fill color");
+		}
+	}
+	for (int scale : {1, 2}) {
+		Bitmap background(16, 16, scale);
+		Theme::BackgroundStyle style(Theme::FillStyle(Theme::GradientStyle(Kind::Interlaced, Direction::Horz,
+			Color(255, 0, 0), Color(0, 0, 255))), Theme::BorderStyle(Theme::BorderType::Solid, Color(10, 20, 30)));
+		auto rect = CGRectMake(2, 2, 7, 5);
+		ok &= Check(MacOS::DrawThemeBackgroundPixels(background.Context(), &rect, scale, style, 96)
+			&& CGRectEqualToRect(rect, CGRectMake(3, 3, 5, 3)), "Interlaced background interior differs");
+		ok &= Check(background.DevicePixel(2, 2) == Color(10, 20, 30) && background.DevicePixel(4, 4) == normal5[1],
+			"Interlaced background lost border or local stripe phase");
+	}
+	return ok;
+}
+
+bool InterlacedValidation()
+{
+	bool ok = true;
+	Bitmap bitmap(16, 16, 1);
+	const auto empty = bitmap.Bytes();
+	const Theme::GradientStyle style(Kind::Interlaced, Direction::Horz, Color(200, 100, 50), Color(200, 100, 50));
+	for (auto rect : {CGRectMake(0.5, 0, 4, 4), CGRectMake(0, 0, 4.5, 4),
+		CGRectMake(0, 0, double((std::numeric_limits<int>::max)()) + 1, 4), CGRectMake(-1e20, 0, 4, 4),
+		CGRectMake(2000000000, 0, 1e-9, 4)}) {
+		ok &= Check(!MacOS::DrawTheme(bitmap.Context(), rect, style), "Unsafe interlaced coordinate accepted");
+		Theme::BackgroundStyle back(Theme::FillStyle(style), Theme::BorderStyle(Theme::BorderType::Solid, Color(10, 20, 30)));
+		const auto original = rect;
+		ok &= Check(!MacOS::DrawThemeBackgroundPixels(bitmap.Context(), &rect, 1, back, 96)
+			&& CGRectEqualToRect(rect, original) && bitmap.Bytes() == empty, "Invalid interlaced left partial background");
+	}
+	// A huge but valid extent must iterate only visible stripes; 64-bit color
+	// arithmetic must also work near its far endpoint, without a huge buffer.
+	const int extent = (std::numeric_limits<int>::max)();
+	CGContextTranslateCTM(bitmap.Context(), -(double(extent) - 8), 0);
+	ok &= Check(MacOS::DrawThemePixels(bitmap.Context(), CGRectMake(0, 2, extent, 4), 1, style),
+		"Large clipped interlaced rejected");
+	ok &= Check(bitmap.DevicePixel(0, 3) == Color(162, 81, 40) && bitmap.DevicePixel(1, 3) == Color(200, 100, 50)
+		&& bitmap.DevicePixel(8, 3).Alpha == 0, "Large interlaced overflowed or lost stripe phase");
+	return ok;
+}
+
 bool RejectionAndRotation()
 {
 	bool ok = true;
@@ -454,8 +551,8 @@ bool RejectionAndRotation()
 	const auto empty = bitmap.Bytes();
 	Theme::GradientStyle gradient(static_cast<Kind>(99), Direction::Horz, Color(255, 0, 0), Color(0, 0, 255));
 	ok &= Check(!MacOS::DrawTheme(bitmap.Context(), CGRectMake(0, 0, 8, 8), gradient), "Unknown gradient kind accepted");
-	gradient.Type = Kind::Interlaced;
-	ok &= Check(!MacOS::DrawTheme(bitmap.Context(), CGRectMake(0, 0, 8, 8), gradient), "Interlaced falsely supported");
+	gradient.Type = static_cast<Kind>(-1);
+	ok &= Check(!MacOS::DrawTheme(bitmap.Context(), CGRectMake(0, 0, 8, 8), gradient), "Negative gradient kind accepted");
 	gradient.Type = Kind::Normal;
 	gradient.Color1.Alpha = 128;
 	ok &= Check(!MacOS::DrawTheme(bitmap.Context(), CGRectMake(0, 0, 8, 8), gradient), "Alpha gradient falsely supported");
@@ -492,6 +589,8 @@ int main()
 		ok &= BackgroundDrawing();
 		ok &= BackgroundValidation();
 		ok &= GlossyDrawing();
+		ok &= InterlacedDrawing();
+		ok &= InterlacedValidation();
 		return ok ? 0 : 1;
 	} catch (const std::exception &error) {
 		std::cerr << error.what() << '\n';
