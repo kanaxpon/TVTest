@@ -7,7 +7,9 @@
 |---|---|
 | libisdb-upstream | 本家7ケース/85 assertions: ARIB文字列、日時、CRC、MD5、ソート、メモリ整列、整数読み込み |
 | tvtest-portability | TS形式/PID/payload/連続性/不正sync/不正adaptation長、Darwin POSIXファイル、4GiB超seek/size/read/write、EOF/失敗seek/存在しないパス |
-| tvtest-tsinspect | 合成null TS、空/端数/破損/欠落ファイル、引数なし、空白と日本語のファイル名、終了値 |
+| tvtest-file-io | 閉じたFD/不正引数/巨大サイズ/読み書き権限、Create/New/Append/Truncate、作成権限、成功時エラー解除、非ブロッキングpipeでshort read/EAGAIN/EOF/seek/fsync失敗 |
+| tvtest-stream-analysis | 本家フィルタ接続でPAT/PMT/SDT/EIT/TOT、ARIBサービス名/番組名、番組長/TOT時刻、20通りの入力/PSI分割、PAT/PMT/SDT/EIT/TOT CRC不正と復帰、ResetGraphで残留排除 |
+| tvtest-tsinspect | 合成null TS、空/端数/破損/欠落ファイル、引数なし、空白と日本語のファイル名、ディレクトリ読込エラー、終了値 |
 
 全データはプログラム生成。放送データを保存・コミットしない。
 TSパーサーへ短いバッファを直接渡さず、CLIが長さを検証して完全な188バイトのみを渡す。
@@ -20,6 +22,7 @@ cmake -S . -B build/sanitize -DCMAKE_BUILD_TYPE=Debug -DCMAKE_OSX_ARCHITECTURES=
 cmake --build build/sanitize --parallel 4
 ctest --test-dir build/sanitize --output-on-failure
 xcrun clang++ --analyze -std=c++20 -DLIBISDB_CHAR_IS_UTF8 -Ibuild/debug/vendor/LibISDB tools/tsinspect.cpp -o build/tsinspect.plist
+xcrun clang++ --analyze -std=c++20 -DLIBISDB_CHAR_IS_UTF8 -Ibuild/debug/vendor/LibISDB build/debug/vendor/LibISDB/LibISDB/Base/FileStreamPOSIX.cpp -o build/file-stream-posix.plist
 ```
 
 SanitizerはASan+UBSan。ThreadSanitizer/ファジング/リーク専用測定はまだ実施していない。
@@ -39,10 +42,15 @@ msbuild src/TVTest.sln /t:TVTest /m /p:Configuration=Release /p:Platform=x64
 現在ローカルにはWindows環境がなく、CIも未実行なので両者の結果は未確定。
 
 ## 今後の統合・実機検証
-- TS/EPG: 自動生成PAT/PMT/EIT/TOT、CRC不正・境界長・不正descriptorをフィルタグラフへ流す。
+- TS/EPG: 基本PAT/PMT/SDT/EIT/TOTとCRC拒否/復帰の同期フィルタ接続は検証済み。今後は複数サービス/複数セクション、descriptor境界長、PMT更新、EIT schedule/EPGDatabaseを拡張する。
 - Mirakurun: 公式APIを確認し、localhostモックで一覧/サービス/TS、遅延、切断、JSON不正、TLS、取消、再接続上限、切替時の残留を検証する。実サーバー設定はコミットしない。
 - 再生: 許諾TSでMPEG-2/AVC/HEVC/AAC、音声切替、インターレース順序、bwdif倍速、アスペクト/色を比較する。
 - 同期/性能: 入力条件・機種・OS・解像度・HW利用状況を記録し、59.94p、ドロップ、CPU/メモリ、A/V差を測定する。
 - 安定性: 長時間視聴/録画、低ディスク容量、入力障害、終了/切替連打、バッファ上限を確認する。
 - GUI: `GUI_COMPATIBILITY.md`の同条件比較。視聴・EPG・字幕・録画・全画面・複数画面を実機確認する。
 これらは未実装機能に対する今後の手順であり、実行済みテストではない。
+
+## 今回の不具合再現
+POSIX I/Oパッチ追加前にtvtest-file-ioを実行し、閉じたFDのエラー喪失、Truncateによる意図しない作成、Createの無視で失敗することを確認した。
+パッチ追加後は同じテストが成功。短いreadは書き込み側を開いたままのpipeで作り、EAGAINはO_NONBLOCKで再現するため、時間待ちや外部ネットワークを使わない。
+ファイルI/Oと解析統合テストにはCTestタイムアウトを設定する。EINTRの信号注入、ENOSPC、部分write、close失敗はまだ未検証。

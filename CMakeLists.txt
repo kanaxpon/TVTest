@@ -32,15 +32,19 @@ file(GLOB_RECURSE port_vendor_inputs CONFIGURE_DEPENDS
   "${CMAKE_CURRENT_SOURCE_DIR}/src/LibISDB/Thirdparty/Catch/*")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${port_vendor_inputs})
 file(COPY src/LibISDB/LibISDB DESTINATION "${port_vendor}")
-set(port_patch "${CMAKE_CURRENT_SOURCE_DIR}/patches/libisdb/0001-macos-portability.patch")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${port_patch}")
-execute_process(COMMAND "${GIT_EXECUTABLE}" apply --unsafe-paths --ignore-space-change
-  --directory=${port_vendor} "${port_patch}"
-  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-  RESULT_VARIABLE patch_result ERROR_VARIABLE patch_error)
-if(NOT patch_result EQUAL 0)
-  message(FATAL_ERROR "LibISDB patch failed: ${patch_error}")
-endif()
+set(port_patches
+  "${CMAKE_CURRENT_SOURCE_DIR}/patches/libisdb/0001-macos-portability.patch"
+  "${CMAKE_CURRENT_SOURCE_DIR}/patches/libisdb/0002-posix-file-errors.patch")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${port_patches})
+foreach(port_patch IN LISTS port_patches)
+  execute_process(COMMAND "${GIT_EXECUTABLE}" apply --unsafe-paths --ignore-space-change
+    --directory=${port_vendor} "${port_patch}"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    RESULT_VARIABLE patch_result ERROR_VARIABLE patch_error)
+  if(NOT patch_result EQUAL 0)
+    message(FATAL_ERROR "LibISDB patch ${port_patch} failed: ${patch_error}")
+  endif()
+endforeach()
 add_subdirectory("${port_vendor}/LibISDB" libisdb)
 target_include_directories(LibISDB PUBLIC "${port_vendor}")
 target_link_libraries(LibISDB PUBLIC Threads::Threads)
@@ -59,6 +63,14 @@ if(BUILD_TESTING)
   add_executable(tvtest-portability-tests tests/portability.cpp)
   target_link_libraries(tvtest-portability-tests PRIVATE LibISDB)
   add_test(NAME tvtest-portability COMMAND tvtest-portability-tests)
+  add_executable(tvtest-file-io-tests tests/file_io.cpp)
+  target_link_libraries(tvtest-file-io-tests PRIVATE LibISDB)
+  add_test(NAME tvtest-file-io COMMAND tvtest-file-io-tests)
+  set_tests_properties(tvtest-file-io PROPERTIES TIMEOUT 10)
+  add_executable(tvtest-stream-analysis-tests tests/stream_analysis.cpp)
+  target_link_libraries(tvtest-stream-analysis-tests PRIVATE LibISDB)
+  add_test(NAME tvtest-stream-analysis COMMAND tvtest-stream-analysis-tests)
+  set_tests_properties(tvtest-stream-analysis PROPERTIES TIMEOUT 20)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
   add_test(NAME tvtest-tsinspect COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/tsinspect.py" "$<TARGET_FILE:tvtest-tsinspect>")

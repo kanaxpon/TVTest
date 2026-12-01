@@ -15,7 +15,7 @@ LibISDB: `b8e4cbbec01a8131982b79374e4f6910f84eff2c`。
 |---|---|---|
 | 1 変更なしで再利用 | LibISDB `TS/Tables`, `PSITable`, `Descriptors`, `PIDMap`, `PESPacket`, `EPG/EPGDatabase`, `MediaParsers/*` | 本家共通CMakeのライブラリを使用。PAT/PMT/NIT/SDT/EIT/TOT等の解析を再実装しない |
 | 1 変更なしで再利用 | LibISDB `Filters/AnalyzerFilter`, `EPGDatabaseFilter`, `TSPacketParserFilter`, `TSPacketCounterFilter`, `RecorderFilter` | 共通ターゲットでコンパイル。個別の統合・異常入力検証は今後必要 |
-| 2 軽微な修正 | `LibISDBBase.hpp`のIntel限定macOS判定、`Base/FileStreamPOSIX.cpp`のoff64_tとlseek、`Base/ARIBString.hpp`のUTF-8型 | ビルド時パッチ。元サブモジュールは不変 |
+| 2 軽微な修正 | `LibISDBBase.hpp`のIntel限定macOS判定、`Base/FileStreamPOSIX.cpp`のoff64_tとlseek、`Base/ARIBString.hpp`のUTF-8型、POSIXの作成フラグ/権限/エラーとEOF | ビルド時パッチ。元サブモジュールは不変 |
 | 3 抽象化 | TVTest `BasicWindow`, `MainWindow`, `AppMain`, `AppCore`, `Command`, `Accelerator` | HWND/WndProc/WM_COMMANDからウィンドウ・入力境界を分離し、コマンドと状態遷移を残す |
 | 3 抽象化 | `Theme`, `ThemeDraw`, `Style`, `StyleUtil`, `ColorScheme`, `DPIUtil` | 色・寸法・テーマキーは維持。Win32 RECT/HDC、DPI取得を境界へ |
 | 3 抽象化 | `Settings`, `IniFile`, `ChannelList`, `ChannelManager` | 既存形式/順序を維持。IniFileのCreateFile、UTF-16、Windowsパスを個別移植 |
@@ -71,3 +71,9 @@ Mirakurunは接続先未提供・未実装。API確認は実装時に公式仕�
 - https://doc.qt.io/qt-6/licensing.html （モジュール別GPL/LGPL/商用）
 - https://ffmpeg.org/legal.html （LGPL基盤と構成によるGPL等）
 具体的な第三者ライセンスは`THIRD_PARTY_LICENSES.md`。採用前に公式ソースと実際のビルド構成を照合する。
+
+## 継続作業 (2026-12-01、2回目)
+共通FileStreamのPOSIXエラー/EOF/ファイル作成を移植差分として修正し、TS診断CLIも本家FileStreamへ接続した。
+本家TSPacketParserFilter→AnalyzerFilterの合成PAT/PMT/SDT/EIT/TOT統合テストを追加。基本サービス/番組/時刻取得とリセットを実証した。
+サービス/番組のGUIまたはCLI表示、EPGDatabaseへの蓄積、ネットワーク視聴を実装したものではない。
+次の優先課題は引き続きFork/CI、GUI描画境界とWindows参照の確保、複数サービス等の解析統合範囲拡張。

@@ -10,6 +10,7 @@ with tempfile.TemporaryDirectory() as directory:
     path = pathlib.Path(directory) / "試験 stream.ts"
     packet = bytes([0x47, 0x1f, 0xff, 0x10]) + bytes([0xff]) * 184
     cases = [(packet * 3, 0, "packets=3 errors=0"),
+             (packet * 257, 0, "packets=257 errors=0"),
              (b"", 1, "No TS packets"),
              (packet[:-1], 1, "Truncated"),
              (packet + b"x", 1, "Truncated"),
@@ -21,3 +22,7 @@ with tempfile.TemporaryDirectory() as directory:
         assert text in result.stdout + result.stderr, result
     assert subprocess.run([executable, str(path) + ".missing"], capture_output=True).returncode == 2
     assert subprocess.run([executable], capture_output=True).returncode == 2
+
+    # POSIX open can succeed for a directory; read must still report an I/O error.
+    result = subprocess.run([executable, directory], capture_output=True, text=True)
+    assert result.returncode == 2 and "Input read failed" in result.stderr, result

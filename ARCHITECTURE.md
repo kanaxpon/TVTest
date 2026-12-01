@@ -2,16 +2,28 @@
 
 ## 現在実装されている構成
 `tools/tsinspect.cpp` → 本家LibISDB `TSPacket` → パケットヘッダ・形式・連続性の診断。
-CLIは同期的な単一スレッド。ファイルを188バイトずつ読み、8,192 PID分の固定カウンタを保持する。
+CLIは同期的な単一スレッド。ファイルを最大256パケット分ずつ読み、8,192 PID分の固定カウンタを保持する。
 時間計算量O(ファイルサイズ)、追加メモリはO(PID数)でファイル長に依存しない。
-読み込みはifstreamのRAII、パケット領域はLibISDB所有。完全な188バイトを確保してからパーサーへ渡す。
+読み込みはLibISDB FileStreamのRAII、パケット領域はLibISDB所有。完全な188バイトを確保してからパーサーへ渡す。
 先頭から188バイト整列したTSのみ。192/204バイト、再同期、PESデコード、視聴には対応しない。
 
 CMakeは本家LibISDBの共通CMakeをそのまま使う。ビルドツリーの`vendor/LibISDB`にソースをコピーし、
-`patches/libisdb/0001-macos-portability.patch`を適用する。ソースツリー、固定サブモジュール、Windowsプロジェクトは変更しない。
+`patches/libisdb/0001-macos-portability.patch`、`0002-posix-file-errors.patch`の順で適用する。ソースツリー、固定サブモジュール、Windowsプロジェクトは変更しない。
 本家更新時はパッチ適用失敗をエラーとし、コピー側を手修正して解決しない。
 UTF-8は既存の`std::string` APIを維持し、char8_tリテラルの表現バイトをchar経由で参照する。
 macOS判定とDarwinの64-bit POSIXオフセットを修正し、シーク成功判定を`lseek >= 0`にする。
+
+## ファイル入力と解析の統合検証
+CLIのファイル入力も本家FileStream/POSIX経路を再利用する。短いreadは固定長の入力ブロック（188×256バイト）まで蓄積し、EOF/端数/エラーを区別する。
+Read/Write/Flush/GetSize/GetPos/SetPosは失敗時のerror_codeを保持し、成功時は過去のエラーをクリアする。
+EOFは非ゼロ長のreadが0を返した場合だけ設定する。短いreadやEAGAINはEOFではない。
+部分writeは実際の書き込み数を返す。EINTR/EAGAINは呼び出し元へ渡し、ライブラリ内で無制限の再試行を行わない。
+新規作成はmode 0600（umask適用）、Create/New/TruncateはWindows版の存在・排他・切詰め動作を基準とする。
+Closeは既存のvoid Closer APIを維持しており、close自体の失敗通知は今回の対応範囲に含めていない。
+
+統合テストは本家`TSPacketParserFilter → AnalyzerFilter`を同期接続し、合成PAT/PMT/SDT/EIT/TOTを流す。
+TSの入力分割とPSIセクション分割、CRC不正後の復帰、ResetGraphでの部分セクション/サービス/番組/時刻の破棄を検証する。
+フィルタはスタック上で寿命を管理し、接続解除してから破棄する。実アプリの入力ワーカー/GUIとの接続は未実装。
 
 ## 移植後に目指す境界（未実装）
 既存AppCore/Command/Channel/Theme/Style/GUIロジックを基準とし、OSハンドルを利用する箇所から切り離す。
