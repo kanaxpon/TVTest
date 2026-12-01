@@ -32,7 +32,10 @@ Windowsのプロジェクトには新しい共有ヘッダを登録した。ク�
 
 Platform/macOS/ThemeDrawは元のSolidStyle/GradientStyleを受け、CoreGraphicsへ描画する。Contextは借用、色空間/gradientはRAIIで所有する。
 呼び出し元のclip/CTM/塗り色を保存復元する。単色と不透明Normalの4方向だけ対応し、光沢/縞/半透明はfalseで未対応を通知する。
-論理座標/backing scaleは呼び出し側の責務。Windowsの画素・DPI互換性やAppKit接続は未検証。プロセス内の描画先Contextをスレッド間で共有する設計ではない。
+低水準DrawThemeは現在のcontext単位で描画する。Style値の入力には新しいDrawThemePixelsを使用する。
+StyleValue.hは元のUnitType/IntValue/Size/Marginsを共有する。StyleScaling.hのToPhysicalPixelsは96/72/160の係数と整数演算で変換し、失敗をoptionalで返す。WindowsのCStyleScalingは元のMulDiv経路を維持する。
+DrawThemePixelsはStyle変換済みの物理矩形とbacking倍率を受け、contextの等方y-down変換・整数平行移動を検証してから逆倍率を一時適用する。contextのclip/CTMは元に戻す。
+これにより元の鏡像分割や1ピクセル処理を物理画素へ適用できる。DPIの選択、AppKit接続、Windowsの実描画との互換性は未検証。描画先Contextをスレッド間で共有する設計ではない。
 
 ## 移植後に目指す境界（主窓接続は未実装）
 既存AppCore/Command/Channel/Theme/Style/GUIロジックを基準とし、OSハンドルを利用する箇所から切り離す。

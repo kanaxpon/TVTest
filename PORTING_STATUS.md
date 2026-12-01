@@ -1,6 +1,6 @@
 # 移植状況 / Porting status
 
-更新: 2026-12-01（継続作業3回目）。Phase 0/1とPhase 2のCoreGraphics描画境界。
+更新: 2026-12-01（継続作業4回目）。Phase 0/1とPhase 2のStyle単位・物理ピクセル描画境界。
 **完成した視聴アプリではない。TVTest.appと配布ZIPは未生成。**
 
 ## リポジトリ
@@ -8,9 +8,9 @@
 - 作業ブランチ: `macos-port`。developへ変更を加えていない。
 - LibISDB `b8e4cbbec01a8131982b79374e4f6910f84eff2c`と再帰fdk-aacコミットは元のまま。サブモジュール作業ツリーも変更なし。
 - 本家remoteは`upstream`、push URLは`DISABLED`として誤送信を防止。ユーザーのForkはまだないと確認済み。
-- 基盤・CI・資料は機能別のローカルコミットとして保存。Git作成者設定が未設定のため端末由来の情報が自動採用された。外部未公開。公開前にユーザーのGitHub用作成者情報を確認し、今回の未公開コミットのメタデータを整える必要がある。
+- 基盤・CI・資料は機能別のローカルコミットとして保存。初回コミットには未設定時の端末由来情報が残る。現在の作成者は指定されたkanaxponとGitHub noreplyアドレス。初回分は公開前にメタデータの扱いを確認する必要があるが、履歴書換は行っていない。
 - 今回もGitHub連携のリポジトリ一覧は空で、ローカルremoteもupstreamのみ。対象Forkやこの移植のActions実行結果は確認できていない。push/PR/CI実行は未実施。
-- 開始時のHEADは`e89315c6`。前回4コミットとCI定義をレビューし、既存3テストの成功を再確認してから変更した。
+- 2回目開始時のHEADは`e89315c6`。その時点で前回4コミットとCI定義をレビューし、既存3テストの成功を再確認してから変更した。
 - 2回目終了時点では作成者が未設定で変更を未コミットで保持した。その後ユーザー指定のkanaxponとGitHub noreplyアドレスをリポジトリ内に設定済み。3回目開始時に再検証し、前回分を保存する。初回コミットの履歴書換・外部公開は行っていない。
 - 前回分は5テストの再成功を確認して`fe7cfc9d`へ保存済み。作成者は指定済みのkanaxpon。本作業分も機能別のローカルコミットで保存し、pushは行わない。
 
@@ -45,6 +45,18 @@
 初回の描画テストではビットマップの上下座標が合わず失敗した。テスト側がy-down変換を供給するよう修正し、境界の呼び出し契約を明記した。
 主窓や独自UIは追加していない。これは描画プリミティブの移植であり、Windowsと同一外観のGUIが完成したという意味ではない。
 
+## 継続作業4回目の実施内容
+1. AGENTS/PLAN/STATUS/関連資料、直近4コミット、クリーンなGit状態を確認。開始HEADは`6919f286`。remoteはupstreamのみで、GitHub連携の一覧も空のため対象Fork/Actionsの結果は確認できていない。
+2. 元のStyle.hからUnitType/IntValue/Size/MarginsをStyleValue.hへ分離し、名前・既定値・宣言を維持。Windows既存CStyleScaling/Style.cppは変更していない。
+3. StyleScaling.hへToPhysicalPixelsを実装。本家の96/72/160の単位係数とMulDivの丸め仕様を用い、int64で中間演算し、不正DPI/単位・int範囲外をnulloptで返す。正当な負数-1とエラーを区別する。
+4. DrawThemePixelsを追加。整数物理矩形、y-down/等方のbacking倍率、画素に整列した平行移動を検証し、倍率を一時的に打ち消す。これにより鏡像分割と1ピクセルfallbackが物理画素上で働き、DPIとbacking倍率が二重適用されない。
+5. 単位golden/境界テストを追加し、描画テストを拡張。4方向の同じ物理矩形を1x/2xで画素比較し、Style変換→描画、1物理画素、CTM復元、不正倍率・回転・せん断・端数移動の無描画を確認した。
+6. Windowsの実MulDivと480,024通りを比較する独立CMakeテストをCIへ追加。Mac上ではgolden部分だけを独立ビルド・実行できたが、Windows APIの比較は未実行。
+7. 自己レビューと静的解析を実施し、Win32のmin/maxマクロに影響されない境界値記述にした。新規依存は追加せず、共有ヘッダ・Windowsプロジェクト・資料を更新した。
+
+初回ビルドではテスト内のStyle名がCoreGraphics由来の型と曖昧になったため、TVTest::Styleで修飾して修正した。最終ビルドでは解消している。
+GUI/フォント/設定読込やAppKitのDPI選択は未実装で、Windowsの画像一致は未検証。今回の成果は物理画素経路と数値変換の検証まで。
+
 ## 実行環境と検証
 Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 (clang-2100.4.1.1)、SDK 27.2、CMake 3.31.6。
 フルXcodeは未導入、Command Line Toolsを使用。診断CLIのLC_BUILD_VERSION minosは13.3。
@@ -52,12 +64,13 @@ Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 
 
 | 検証 | 結果 |
 |---|---|
-| arm64 Debugビルド + CTest | 成功、6/6。DebugではLibISDBのDEBUG定義も有効 |
-| arm64 Releaseビルド + CTest | 成功、6/6 |
-| Debug ASan + UBSan + CTest | 成功、6/6。実行範囲で指摘なし |
+| arm64 Debugビルド + CTest | 成功、7/7。DebugではLibISDBのDEBUG定義も有効 |
+| arm64 Releaseビルド + CTest | 成功、7/7 |
+| Debug ASan + UBSan + CTest | 成功、7/7。実行範囲で指摘なし |
 | 本家LibISDB単体テスト | 7ケース、85 assertions成功（CTestの1項目） |
-| 追加の移植/CLI/描画テスト | 5 CTest項目成功。内容はTESTING.md |
-| clang静的解析 | CLI/POSIX/ThemeDrawでdiagnostics 0。全体解析ではない |
+| 追加の移植/CLI/描画テスト | 6 CTest項目成功。内容はTESTING.md |
+| Style独立構成 | Mac上でビルド・goldenテスト1/1成功。Windows API比較ではない |
+| clang静的解析 | CLI/POSIX/ThemeDraw/Style単位テストTUでdiagnostics 0。全体解析ではない |
 | Mach-O/動的依存 | 診断CLIはarm64、libc++.1.dylib/libSystem.B.dylibのみ。描画ライブラリはシステムCoreGraphicsを使用 |
 | CMake再構成/再ビルド | パッチ再適用と増分ビルド成功 |
 | Workflow YAML / WindowsプロジェクトXML | パーサーで構文確認。GitHub上/Windows上の実行検証は未実施 |
@@ -67,12 +80,14 @@ Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 
 ビルドログはローカル`build/debug/build.log`、`build/release/build.log`、`build/sanitize/build.log`、CTestは各`Testing/Temporary/LastTest.log`。
 診断結果は`build/tsinspect.plist`と`build/file-stream-posix.plist`。個人の絶対パスを含むローカルログはコミットしない。
 描画の解析結果は`build/theme-draw.plist`。共有型抽出とCoreGraphicsコードには既存LibISDBの警告とは別に新たな警告がないことを確認した。
+単位変換テストTUの解析結果は`build/style-scaling.plist`。Windows独立テストの構成はローカルではMac版としてのみ検証した。
 CIは公開標準ランナーの無料条件を公式資料で確認し、非公開リポジトリではジョブをスキップする。
 macOS側は追加の依存バイナリ取得が不要なので、初期段階ではキャッシュを設けていない。
 
 ## 部分実装・未実装
 共通ライブラリはコンパイル済み。TS→PAT/PMT/SDT/EIT/TOTの基本同期フィルタ接続は合成データで検証済み。EPGDatabaseへの蓄積、字幕/RecorderFilterの統合、視聴アプリへの接続は未実装。
 テーマ描画は上記の単色/不透明通常グラデーションのみ部分実装。AppKitの窓・イベント接続やテーマファイル読込は未実装。
+Style単位の数値変換と物理ピクセル描画経路は実装済み。Styleファイル全体の読込、UI倍率方針、複数画面のDPI変更処理は未実装。
 以下はすべて未実装: 主窓/ステータス/メニュー/パネル/EPG/OSD/字幕GUI、映像音声デコード・同期・レンダリング、
 1080i/59.94p、VideoToolbox/Metal/CoreAudio、Mirakurun/HTTP/TCP/UDP入力、チャンネル切替、視聴中録画、キャプチャ、
 設定互換と保存先、ネイティブプラグイン、Retina/複数画面/全画面のGUI対応、.app/ZIP/正式署名/公証。
@@ -87,7 +102,7 @@ TS診断CLIは再生機能ではない。Windows用DLLをmacOSで動かす実装
 - 診断CLIは188バイト整列限定、再同期や192/204バイト非対応。連続性判定は本家仕様を継承し、重複TSをエラーとして数える場合がある。
 - GUI互換性、実放送/許諾TS再生、Mirakurun実機接続、長時間動作、A/V同期、リーク専用検査、TSan、ファジングは未検証。
 - 外部TSの包括的安全性をこの小規模なテストだけでは保証しない。
-- 描画境界の矩形は左上原点の論理座標で、呼び出し元がy-down/倍率を設定する。整数鏡像分割と1ピクセルfallbackも論理座標上で適用するため、WindowsのDPI/物理ピクセル変換との比較は未完。Retinaの画素一致やGDIとの補間一致は未検証。
+- 低水準DrawThemeはcontext単位で動く。Style変換済み値にはDrawThemePixelsを使用し、鏡像分割と1ピクセル処理を物理画素へ揃える。Macの1x/2x比較は成功したが、Windowsの実MulDiv/GDI画像・補間や実ディスプレイとの比較は未検証。
 - 共有型の分離によりWindows側のヘッダ/Rotate定義/プロジェクトにも小変更がある。Windows APIを維持する意図だが、Windowsビルド・回帰確認は未実施。
 
 ## ライセンス・セキュリティ
@@ -98,7 +113,7 @@ GPL-2.0-or-laterを維持。今回macOSビルドではQt/FFmpeg/FDK等をリン�
 
 ## 次に優先する作業
 1. GitHubへログインした環境で本家developを含む公開Forkを準備し、移植ブランチをpush。macOS/Windows CIの実結果を取得する。
-2. Windows基準の画像/操作を取得し、Style単位・DPIとCoreGraphicsの座標/補間を比較する。光沢/縞/半透明/枠線・CoreTextへ描画範囲を広げる。
+2. WindowsのMulDiv比較CIと参照画像を取得する。AppKitのUI倍率選択・Style読込を接続し、光沢/縞/半透明/枠線・CoreTextへ描画範囲を広げる。
 3. 主窓・ステータス・メニューを本家の寸法/コマンド/資産で移植し、同条件比較を行う。
 4. 基本解析統合は検証済み。複数サービス・複数セクション・PMT更新・descriptor境界・EIT schedule/EPGDatabase、ファイル異常系の残りを拡張する。その後、固定構成のデコーダとTSファイル再生へ進む。
 
@@ -123,3 +138,9 @@ CI: `.github/workflows/macos.yml`, `.github/workflows/windows.yml`。
 実装/検証: src/Platform/macOS/ThemeDraw.h/.cpp、tests/theme_drawing.cpp、CMakeLists.txt、.github/workflows/macos.yml、.gitattributes（既存CRLFの空白検証設定）。
 資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、TESTING.md、PORTING_PLAN.md、PORTING_STATUS.md、THIRD_PARTY_LICENSES.md、README.md。
 元の著作権とGPL表記を共有ヘッダにも維持し、新規コードにはGPL-2.0-or-laterを明記。再配布不可素材や認証情報は追加していない。
+
+## 4回目の変更ファイル
+共有化/実装: src/StyleValue.h、src/StyleScaling.h、src/Style.h、src/Platform/macOS/ThemeDraw.h/.cpp、src/TVTest.vcxproj/.filters。
+検証/CI: tests/style_scaling.cpp、tests/style-scaling/CMakeLists.txt、tests/theme_drawing.cpp、CMakeLists.txt、.github/workflows/macos.yml、.github/workflows/windows.yml。
+資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
+元のStyle値型のコードと著作権/GPL表記を維持し、新規コードはGPL-2.0-or-later。追加の依存ライブラリ、秘密情報、放送素材、正式配布物はない。

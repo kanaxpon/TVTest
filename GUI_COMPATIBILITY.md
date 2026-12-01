@@ -17,8 +17,11 @@ Windows専用フォントの無断同梱は禁止。TVTest.style.iniの既存キ
 CoreGraphics境界で単色、不透明NormalのHorz/Vert/HorzMirror/VertMirrorを部分実装した。元の単色Fillと同じくAlphaを無視し、通常グラデーションの1論理ピクセル幅では元のMixColor式を使う。
 光沢、縞、半透明グラデーションは未対応でfalseを返す。枠線、文字、テーマファイル読込、AppKit窓、メニュー、EPG、字幕、OSD、設定、全画面、録画表示は未実装。
 1x/2xのメモリビットマップで方向、奇数幅の鏡像分割、描画範囲、クリップ・CTM・塗り色の復元、対応外入力の無描画を確認した。Windows画像との比較ではない。
-境界の座標は左上原点の論理座標とし、呼び出し元がy-down変換とbacking scaleを設定する。鏡像の整数分割と1ピクセルfallbackは現在この論理座標上で行う。
-本家のDPIによる物理ピクセル変換との突合は未実施で、Retinaでの画素単位の互換性は保証していない。主窓接続前にStyleの単位変換と合わせて評価する。
+StyleのUnitType/IntValue/Size/MarginsをStyleValue.hへ分離した。ToPhysicalPixelsは本家と同じ96/72/160の単位係数を使い、MulDivの仕様に沿った整数丸めで変換する。無効単位・DPI・オーバーフローはnulloptで区別する。Windows既存CStyleScalingの実装は変更しない。
+新しいDrawThemePixelsは変換済みの整数物理ピクセル矩形を受ける。呼び出し元のy-down/等方backing倍率を検証してから倍率を打ち消し、鏡像の分割と1ピクセルfallbackを物理画素上で行う。
+同じ物理矩形が1x/2xで同じ画素になることと、Style→DPI→描画で倍率が二重に掛からないことをビットマップで検証した。回転/せん断/非等方倍率/端数画素の平行移動や不一致の倍率は無描画で拒否する。
+低水準DrawThemeは従来どおり現在のcontext単位で描画する。Style値を渡す場合はDrawThemePixelsを利用する。DPIとbacking倍率は別の入力であり、AppKit側のUI倍率選択方針や画面間移動は未実装。
+Windowsの実MulDivとの比較をCIへ用意したが未実行。GDIの画像、補間、実ディスプレイとの比較は引き続き未検証で、画素単位の互換性を保証するものではない。
 既存GUIの削除や簡略版への置換は行っていない。macOSの不可避な差異も現時点では実証できていない。
 
 ## 比較方法

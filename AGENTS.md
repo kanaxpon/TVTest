@@ -23,6 +23,7 @@ RAII、所有権の明確化、型安全性、const、境界検証を徹底す�
 - `patches/libisdb/`: 再適用可能な最小パッチ。CMakeがビルドツリーのコピーに適用する。
 - `tools/`, `tests/`: 移植診断CLIと合成データによる検証。
 - `src/DrawColor.h`, `src/ThemeGradient.h`: 本家から分離した共有描画型。独自の代替型へ置き換えない。
+- `src/StyleValue.h`, `src/StyleScaling.h`: 共有Style型と物理ピクセル変換。dpを一般的な1/96インチのDIPへ変更しない。Style変換後はDrawThemePixelsへ渡し、backing倍率を二重適用しない。
 - `src/Platform/macOS/`: CoreGraphics等のOS描画境界。対応外のスタイルを成功扱いしない。
 - `CMakeLists.txt`, `.github/workflows/`: macOS基盤、Windows回帰確認。
 将来のAppKit/Objective-C++はOS境界に集約し、TS/EPG/ARIBを再実装しない。

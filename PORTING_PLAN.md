@@ -83,3 +83,9 @@ Mirakurunは接続先未提供・未実装。API確認は実装時に公式仕�
 元の型をそのまま受けるためGUIの配色/状態モデルを新設しない。WindowsのCOLORREF変換とGDI描画は維持する。
 まず単色と不透明Normalの4方向に範囲を限定し、対応外は明示的にfalseを返す。ビットマップ検証とWindows画像比較は区別する。
 AppKit主窓、CoreText、Style単位/DPI、枠線・光沢等の移植と比較が残る。現時点ではAppKit採用の実証完了とはしない。
+
+## 継続作業 (2026-12-01、4回目)
+Styleの単位/値型を共有化し、本家の単位係数とMulDiv仕様に基づくToPhysicalPixelsを実装した。
+CoreGraphicsのDrawThemePixelsで変換済み物理矩形を受け、1x/2xの画素比較とDPI/backing倍率の二重適用防止を検証する。
+Windows既存CStyleScalingは維持し、実MulDivと照合する独立テストをCIへ追加した。Windows実行は未検証。
+Styleファイルの読込、UI倍率選択、CoreText、AppKit主窓、Windowsの画像比較は残る。
