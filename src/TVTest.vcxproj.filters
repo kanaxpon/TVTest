@@ -761,6 +761,9 @@
     <ClInclude Include="StyleValue.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="StyleEntries.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="StyleParsing.h">
       <Filter>Header Files</Filter>
     </ClInclude>

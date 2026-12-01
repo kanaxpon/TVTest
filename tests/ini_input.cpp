@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "Platform/macOS/IniInput.h"
+#include "Platform/macOS/StyleInput.h"
 #include "IniParsing.h"
 #include "StyleParsing.h"
 #include "StyleScaling.h"
@@ -74,6 +75,14 @@ bool Inputs(const std::filesystem::path &root, const char *upstream)
 		}
 	});
 	ok &= Check(padding == 8, "File -> INI -> Style -> DPI pipeline failed");
+	int applied = 0, loadedPadding = 0;
+	ok &= Check(Mac::ReadStyleEntries(path, [&](std::u16string_view name, const auto &value) {
+		++applied;
+		if constexpr (std::is_same_v<std::decay_t<decltype(value)>, TVTest::Style::IntValue>) {
+			if (name == u"status-bar.item.padding.left")
+				loadedPadding = TVTest::Style::ToPhysicalPixels(value, 192).value_or(-1);
+		}
+	}, error) && applied == 1 && loadedPadding == 8, "Read Style file -> typed setter/DPI failed");
 	const std::string cp932 = "[Styles]\nname=\x93\xfa\x96\x7b\x8c\xea\nextra=\x81\x60\x87\x40\xfa\x40\\\n";
 	Write(path, cp932);
 	ok &= Check(Mac::LoadIniText(path, &text, error) && text == u"[Styles]\nname=日本語\nextra=\uff5e\u2460\u2170\\\n", "Windows CP932/vendor character mapping differs");
@@ -123,6 +132,9 @@ bool Failures(const std::filesystem::path &root)
 	ok &= Check(rejected("\xef\xbb\xbfkey=1"), "UTF-8 BOM silently guessed in CP932 mode");
 	Write(path, std::string(0x100001, 'x'));
 	ok &= Check(!Mac::LoadIniText(path, &text, error) && error == std::errc::file_too_large && text == u"unchanged", "Oversized INI accepted or output changed");
+	int calls = 0;
+	ok &= Check(!Mac::ReadStyleEntries(root / "missing", [&](auto, const auto &) { ++calls; }, error)
+		&& calls == 0, "Failed file load applied partial Style values");
 	ok &= Check(!Mac::LoadIniText(root / "missing", &text, error) && error == std::errc::no_such_file_or_directory
 		&& text == u"unchanged", "Missing-file error lost");
 	ok &= Check(!Mac::LoadIniText(root, &text, error) && error == std::errc::invalid_argument, "Directory accepted");

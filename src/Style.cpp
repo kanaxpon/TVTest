@@ -24,6 +24,7 @@
 #include "TVTest.h"
 #include "Style.h"
 #include "StyleParsing.h"
+#include "StyleEntries.h"
 #include "Settings.h"
 #include "DPIUtil.h"
 #include "Common/DebugDef.h"
@@ -74,26 +75,13 @@ bool CStyleManager::Load(LPCTSTR pszFileName)
 			return false;
 
 		for (auto &e : Entries) {
-			if (!e.Name.empty() && !e.Value.empty()) {
-				StringUtility::Trim(e.Value);
-				if (!e.Value.empty()) {
-					if (std::_istdigit(e.Value[0])
-							|| e.Value[0] == _T('-') || e.Value[0] == _T('+')) {
-						IntValue Value;
-						if (ParseValue(e.Value.c_str(), &Value))
-							Set(e.Name.c_str(), Value);
-					} else if (StringUtility::IsEqualNoCase(e.Value, TEXT("true"))
-							|| StringUtility::IsEqualNoCase(e.Value, TEXT("false"))) {
-						Set(e.Name.c_str(), e.Value[0] == _T('t'));
-					} else if (e.Value.length() >= 2
-							&& e.Value.front() == _T('\"')
-							&& e.Value.back() == _T('\"')) {
-						Set(e.Name.c_str(), e.Value.substr(1, e.Value.length() - 2));
-					}
+			if (!e.Name.empty()) {
+				if (!ApplyValue(std::wstring_view(e.Value), [&](const auto &Value) {
+					Set(e.Name.c_str(), Value);
+				}, [](StringView A, StringView B) { return StringUtility::IsEqualNoCase(A, B); })) {
 #ifdef _DEBUG
-					else {
+					if (!Ini::TrimName(std::wstring_view(e.Value)).empty())
 						TRACE(TEXT("Invalid style : {}={}\n"), e.Name, e.Value);
-					}
 #endif
 				}
 			}
