@@ -11,6 +11,7 @@ int main()
 	bool ok = Check(D::COLOR_STATUSBACK1 == 0 && std::wstring_view(D::Colors[D::COLOR_STATUSBACK1].pszText) == L"StatusBack"
 		&& D::Colors[D::COLOR_STATUSBACK1].DefaultColor == 0x00333333
 		&& D::Colors[D::COLOR_STATUSBACK1].DefaultLightColor == D::InvalidColor, "Original first color/default/sentinel changed");
+	ok &= Check(std::wstring_view(D::Colors[D::COLOR_STATUSBACK1].pszName) == L"\u30b9\u30c6\u30fc\u30bf\u30b9\u30d0\u30fc \u80cc\u666f1", "Original Japanese metadata label changed");
 	std::set<std::wstring_view> keys;
 	for (const auto &color : D::Colors)
 		ok &= Check(color.pszText && *color.pszText && color.pszName && *color.pszName

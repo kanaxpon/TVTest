@@ -42,3 +42,8 @@ add_executable(color-scheme-fallback-test ../color_scheme_fallback.cpp)
 target_compile_features(color-scheme-fallback-test PRIVATE cxx_std_20)
 target_include_directories(color-scheme-fallback-test PRIVATE ../../src)
 add_test(NAME color-scheme-fallback COMMAND color-scheme-fallback-test)
+if(MSVC)
+  # Shared original metadata includes Japanese wide-string labels.
+  target_compile_options(color-scheme-data-test PRIVATE /utf-8)
+  target_compile_options(color-scheme-fallback-test PRIVATE /utf-8)
+endif()
