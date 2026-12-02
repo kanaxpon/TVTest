@@ -24,7 +24,7 @@ for spec in style_scaling:style-scaling theme_values:theme-values style_parsing:
   style_layout:style-layout color_scheme_file:color-scheme-file color_scheme_load:color-scheme-load \
   color_scheme_settings:color-scheme-settings color_scheme_data:color-scheme-data \
   color_scheme_fallback:color-scheme-fallback theme_parsing:theme-parsing \
-  theme_input:theme-input ini_input:style-input theme_text:theme-text font_metrics:font-metrics font_settings:font-settings font_size:font-size; do
+  theme_input:theme-input ini_input:style-input theme_text:theme-text font_metrics:font-metrics font_settings:font-settings font_size:font-size settings_integer:settings-integer; do
   source_name=${spec%%:*}
   report_name=${spec#*:}
   xcrun clang++ --analyze -std=c++20 -Isrc "tests/$source_name.cpp" -o "$build_dir/$report_name.plist"

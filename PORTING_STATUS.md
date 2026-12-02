@@ -593,3 +593,8 @@ Platform/macOS/FontInput.h::ReadFontSettingFieldsを追加。既存LoadIniText�
 開始HEAD 5274866c、macos-port。AGENTS/PLAN/STATUS/ビルド/テスト資料、履歴/差分/固定サブモジュールと前回CIを確認。前回macOS 46799586879・Windows 46799586706は全成功。既存.DS_Store/docsは保持。
 FontSize.hへ明示PointSizeの0→Undefined/非0→Pointと、abs(lfHeight)*72/DPIの丸めを共有化。Style.cpp::AssignFontSizeFromLogFontとStyleUtil.cpp::ReadPointSizeも使用する。CSettingsのint読込は欠落/空の失敗時に出力不変とソース確認した。INT_MINのabsとint結果のoverflowを64bit計算で防ぎ、無効DPI/表現不能時はfalse/サイズ出力不変とする（元の未定義abs/エラー-1採用を修正）。通常値はMulDivの正数半整数切上げと同じ。根拠は https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-muldiv 。
 整数上下限、0/負の明示PointSize、16,008組の高さ/DPIを検証。Windowsでは実MulDivと比較する。PointSizeをMac入力へ接続する前にCSettings intの15文字上限/StrToIntWの部分変換・符号・overflowを22ケースのnative診断TSVへ追加し、CI成果物へ保存する。数値規則をStyleParsingの厳格トークンと混同しない。ビルド/CI結果は後段で追記する。
+
+## 継続作業25回目: 課題B CSettings整数値の互換入力
+5814b12dのWindows 46803205595は本家基準/移植とも成功。native整数診断22ケースをbuild/ci-size-reference内へ取得した。StrToIntW実測は+12とタブ先頭を0、数字の後ろの文字は打切り、overflowは下位32bit（2147483648→INT_MIN、4294967296→0）だった。公式ページの符号/空白説明から推測せず、実APIを基準とする。
+SettingsInteger.h::ParseIntegerはCSettings::Read(int)の15コード単位上限・NUL終端・空だけ失敗/非空不正は0・先頭minus/10進部分変換・下位32bitを実装。符号付きoverflowは使わずuint32/bit_castで表現する。Styleの厳格数値/単位解析、LOGFONTの63文字項目、flagsのbase0解釈とは区別する。WindowsのCSettings::Read(int)はnative APIのまま維持する。
+3文字型の固定ケースに加え、Windowsでは全65,536 UTF-16先頭文字とoverflow/上限例をStrToIntWと比較するテストを用意した。Macの固定ケースは成功済み、全native比較は最終CIで確認する。前段macOS 46803205593も成功し、サイズ変換のWindows側16,008組のMulDiv比較を含め全体成功を確認した。

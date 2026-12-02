@@ -632,6 +632,9 @@
     <ClInclude Include="FontSettingsParsing.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="SettingsInteger.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="FontSize.h">
       <Filter>Header Files</Filter>
     </ClInclude>
