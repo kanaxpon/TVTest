@@ -130,3 +130,9 @@ ColorSchemeLoad.hのStateViewは元の色/Fill/枠線配列とLoadedへの借用
 macOS ReadColorSchemeはLoadIniTextを一回だけ呼び、Name/Base→Loadedリセット/明示色→初期補完→Fill→GradientMap→枠線→BorderMap→Baseへ接続する。初回の配列はSetDefaultValuesで初期化し、Loadで勝手に初期化しない。I/O/デコード/必須節失敗は全出力不変。例外は伝播し途中更新は巻き戻さない。同期I/OをGUIスレッドで呼ばない。
 ColorSchemeStyle.hは補完後の色配列から既存Themeスタイルを取得する。本家GetFillStyleと同じくSolid.Colorは上書きせず、Border幅も保持する。色なしは透明、無効index/null出力は無変更で拒否する。Windowsも同じ取得を使う。Classicの全ファイル入力→最終背景→1x/2x同一物理画素の接続を検証した。
 ファイル名からの名前補完、読込元パスの保持、保存/GUI反映は未実装。この段階はテーマ値全体の読込・描画接続であり、GUI全体の再現やWindows実画像比較の完了ではない。
+
+
+## ファイル名とパスの境界（継続作業20回目、2026-12-02）
+ColorSchemeFile.hのFileNameFallbackは本家Load(path)の127コード単位の固定長コピー→拡張子除去を共有する。先頭/末尾/複数ドット、空白、終端NULを保持し、trim・case・Unicode正規化はしない。basenameの取得はWindows PathFindFileNameとmacOS native path.filename()の各OSへ残す。拡張子の空白制限はMicrosoft仕様を参照し、細部はWindows PathRemoveExtensionWとの5,471件比較で照合する。
+macOS ReadColorSchemeFileは一回の全値入力の成功後に指定されたnativeパスをそのまま記録し、最終Nameが空の場合だけbasenameで補完する。明示空名は補完、既存非空名と空白だけの名前は維持する。I/O/必須節の失敗はパスを含む全出力不変。名前変換/割当例外は伝播して部分更新を巻き戻さない。パスの絶対化・正規化・実体解決はしない。POSIXの不正Unicodeファイル名からUTF-16への変換例外はこの契約に従う。
+初回のSetDefaultと再読込の前値保持は従来どおり。GUI反映・保存・視聴は未実装。文字/窓の表示境界を次に進める。

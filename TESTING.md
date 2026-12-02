@@ -12,6 +12,7 @@
 | tvtest-tsinspect | 合成null TS、空/端数/破損/欠落ファイル、引数なし、空白と日本語のファイル名、ディレクトリ読込エラー、終了値 |
 | tvtest-theme-drawing (macOSのみ) | CoreGraphicsの1x/2x描画、4方向、鏡像の奇数幅、1論理ピクセルfallback、単色Alphaの旧挙動、clip/CTM/塗り色の保存、不正矩形/未対応スタイルの拒否、元の回転処理 |
 | tvtest-style-scaling | 本家のstatus-bar寸法を使う96/144/192 DPIのgolden値、pt/dp/px、正負の半整数丸め、int限界・オーバーフロー・無効DPI/単位 |
+| tvtest-color-scheme-file | 3文字型の名前補完/上限/空白/ドット/NUL、Windows PathRemoveExtensionW 5,471件との照合 |
 | tvtest-color-scheme-load | SetDefault/Loadのライフサイクル、全段階/Getter順、前色保持、最終スタイル・Solid色/枠幅保持、無効出力 |
 | tvtest-color-scheme-settings | 3文字型の既定値/欠落/空/不正/継承/再読込、Base、キー順と元バッファ内ASCII名 |
 | tvtest-color-scheme-data | 本家234/56/55件、キー/色参照/既定値/日本語名/packed順序、Windows RGB照合 |
@@ -116,3 +117,9 @@ Debug/Release/ASan+UBSanの全体CTest各14/14、独立構成7/7成功。Setting
 
 
 継続作業19回目: Debug/Release/ASan+UBSan全体ビルドとCTest各20/20、独立12/12成功。全読込/ファイル・描画統合の静的解析は2対象各0件。全21テーマの値読込、全出力の失敗時保持、前色を残す再読込、Classicの一回入力→最終背景・既知枠色#3384ff・1x/2xの物理4x4画素を検証した。最初の枠線テストは色源が未入力のfixtureだったため補い、型と色の独立性を確認した。Windows全体ビルド/本家テストとmacOS CIの結果はSTATUS参照。
+
+
+継続作業20回目: Debug/Release/ASan+UBSan各21/21、独立13/13成功。ファイル名/パス統合の静的解析は各0件。日本語、複数拡張子、長名の切捨て順、非空/空白/明示空名、./を含む指定パス保持と全出力の失敗時保持を検証。Windowsのネイティブ比較は5471件の通常/生成名で実行し、全体ビルドと分けてSTATUSへ記録する。[PathFindExtensionWの空白制限](https://learn.microsoft.com/en-us/windows/win32/api/shlwapi/nf-shlwapi-pathfindextensionw)も参照し、細部の根拠は実API比較とする。
+
+
+macOSランナー追加対応: ユーザー記事と[GitHub公式のランナー表](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)を照合した。macos-15も有効なarm64だが、継続待機を受けmacos-26へ切替。ローカルのlipo -archsとCMakeキャッシュはarm64/13.3を確認し、新しいYAMLの構文と差分も成功。新CIでホスト/生成物のarm64確認を追加し、待機と実行成功を区別する。

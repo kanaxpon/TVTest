@@ -181,3 +181,14 @@ ColorSchemeStyle.hは補完後の色配列から既存Themeスタイルを取得
 ファイル名からの名前補完、読込元パスの保持、保存/GUI反映は未実装。この段階はテーマ値全体の読込・描画接続であり、GUI全体の再現やWindows実画像比較の完了ではない。
 
 次はファイル名補完/パスの責務を本家Load(path)と照合し、CoreText/AppKitの表示境界とWindows参照画像の準備へ進む。Solid.ColorをGradient.Color1へ独自にコピーするなど既存Getterの意味を変更しない。保存やUI状態の設計変更は読込処理と混ぜない。
+
+
+## ファイル名とパスの境界（継続作業20回目、2026-12-02）
+ColorSchemeFile.hのFileNameFallbackは本家Load(path)の127コード単位の固定長コピー→拡張子除去を共有する。先頭/末尾/複数ドット、空白、終端NULを保持し、trim・case・Unicode正規化はしない。basenameの取得はWindows PathFindFileNameとmacOS native path.filename()の各OSへ残す。拡張子の空白制限はMicrosoft仕様を参照し、細部はWindows PathRemoveExtensionWとの5,471件比較で照合する。
+macOS ReadColorSchemeFileは一回の全値入力の成功後に指定されたnativeパスをそのまま記録し、最終Nameが空の場合だけbasenameで補完する。明示空名は補完、既存非空名と空白だけの名前は維持する。I/O/必須節の失敗はパスを含む全出力不変。名前変換/割当例外は伝播して部分更新を巻き戻さない。パスの絶対化・正規化・実体解決はしない。POSIXの不正Unicodeファイル名からUTF-16への変換例外はこの契約に従う。
+初回のSetDefaultと再読込の前値保持は従来どおり。GUI反映・保存・視聴は未実装。文字/窓の表示境界を次に進める。
+
+文字境界の着手調査: CStatusItem::DrawTextはSINGLELINE/VCENTER/NOPREFIXを基本に、水平中央と末尾省略のフラグを使う。TitleBar/PanelFormも同系列。Theme::Draw(Foreground)はNoneで無描画成功、未知Fillは失敗、Gradientは既存MixColorで前景色を作り、COLORREF変換でAlphaを無視する。呼出し側で選んだフォントを使い、文字色/背景モードを復元し、矩形はコピーする。CoreTextの初期範囲を決める前にこれらを同条件比較し、無断のフォント/配置変更や広範なDT_*互換層は作らない。
+
+
+macOS CI追加対応: macos-15は公式arm64ラベルだったが待機が継続したため、ユーザー指示で別の公式標準arm64環境macos-26へ切替。ホストと生成物のarm64を検証し、CMake targetも明示する。今後はこの設定の実行結果を確認し、ラベル変更だけで解消したと推測しない。

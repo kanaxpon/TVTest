@@ -1,6 +1,6 @@
 # 移植状況 / Porting status
 
-更新: 2026-12-02（継続作業19回目・一回の全テーマ入力と描画接続）。Phase 0/1とPhase 2の設定・レイアウト境界。
+更新: 2026-12-02（継続作業20回目・ファイル名補完とパス境界）。Phase 0/1とPhase 2の設定・レイアウト境界。
 **完成した視聴アプリではない。TVTest.appと配布ZIPは未生成。**
 
 ## リポジトリ
@@ -169,18 +169,18 @@ Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 
 
 | 検証 | 結果 |
 |---|---|
-| arm64 Debugビルド + CTest | 成功、20/20。DebugではLibISDBのDEBUG定義も有効 |
-| arm64 Releaseビルド + CTest | 成功、20/20 |
-| Debug ASan + UBSan + CTest | 成功、20/20。実行範囲で指摘なし |
+| arm64 Debugビルド + CTest | 成功、21/21。DebugではLibISDBのDEBUG定義も有効 |
+| arm64 Releaseビルド + CTest | 成功、21/21 |
+| Debug ASan + UBSan + CTest | 成功、21/21。実行範囲で指摘なし |
 | 本家LibISDB単体テスト | 7ケース、85 assertions成功（CTestの1項目） |
-| 追加の移植/CLI/描画テスト | 19 CTest項目成功。内容はTESTING.md |
-| Style/テーマ独立構成 | Macは全読込を含む12/12成功。今回Windowsも独立12/12成功 |
+| 追加の移植/CLI/描画テスト | 20 CTest項目成功。内容はTESTING.md |
+| Style/テーマ独立構成 | Macはファイル名を含む13/13成功。ソース254757c5のWindows全体/独立13/13成功 |
 | clang静的解析 | CLI/POSIX/ThemeDraw/Style単位/テーマ値/Style数値解釈/INI解析/Settings/レイアウト/Style入力/テーマ入力テストTUとINI入力でdiagnostics 0。全体解析ではない |
 | Mach-O/動的依存 | 診断CLIはarm64、libc++.1.dylib/libSystem.B.dylibのみ。描画ライブラリはシステムCoreGraphicsを使用 |
 | CMake再構成/再ビルド | パッチ再適用と増分ビルド成功 |
 | Workflow YAML / WindowsプロジェクトXML | 既存の構文確認に加え、53ed30a3のmacOSワークフローとWindows独立ステップ実行成功 |
-| Windows変更前/変更後ビルド | 87b0ceb8の本家基準/移植ともLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
-| GitHub Actions | 最終87b0ceb8のWindows全ジョブ成功。macOS Debug/Releaseはランナー待機中。19回目の記録を参照 |
+| Windows変更前/変更後ビルド | 254757c5の本家基準/移植ともLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
+| GitHub Actions | ソース254757c5のWindows全ジョブ成功。追加arm64 CI設定f429fbc5（macos-26）は実行待ち/確認中。20回目の記録を参照 |
 
 ビルドログはローカル`build/debug/build.log`、`build/release/build.log`、`build/sanitize/build.log`、CTestは各`Testing/Temporary/LastTest.log`。
 診断結果は`build/tsinspect.plist`と`build/file-stream-posix.plist`。個人の絶対パスを含むローカルログはコミットしない。
@@ -222,7 +222,7 @@ GPL-2.0-or-laterを維持。今回macOSビルドではQt/FFmpeg/FDK等をリン�
 正式Release公開、署名/公証、管理設定変更、マージは行っていない。
 
 ## 次に優先する作業
-1. 87b0ceb8のmacOS CI完了を確認する。Windows全ジョブは成功済み。メタデータと初期補完は共有済み。GradientMap/BorderMap・Dark/Light・名前/Base・Fill設定解決は共有済み。一回の入力と最終描画取得は接続済み。次はファイル名補完/パスと文字/窓の境界へ進む。後続で失敗があれば修正を優先する。
+1. f429fbc5のmacOS-26 arm64 CIを確認する。ソース実装254757c5のWindowsは成功済み。メタデータと初期補完は共有済み。GradientMap/BorderMap・Dark/Light・名前/Base・Fill設定解決は共有済み。一回の入力と最終描画取得は接続済み。次はファイル名補完/パスと文字/窓の境界へ進む。後続で失敗があれば修正を優先する。
 2. Windowsの参照画像を取得する。既存Style読込を利用し、AppKitのUI倍率選択、CoreTextへ描画範囲を広げる。
 3. 主窓・ステータス・メニューを本家の寸法/コマンド/資産で移植し、同条件比較を行う。
 4. 基本解析統合は検証済み。複数サービス・複数セクション・PMT更新・descriptor境界・EIT schedule/EPGDatabase、ファイル異常系の残りを拡張する。その後、固定構成のデコーダとTSファイル再生へ進む。
@@ -492,3 +492,26 @@ ColorSchemeFile.hのFileNameFallbackへ本家Load(path)の127コード単位切�
 ## 継続作業20回目: 課題B macOSファイル名/パス状態
 ReadColorSchemeFileを追加し、一回の全値入力に成功した後だけ指定されたネイティブパスを保持し、最終Nameが空ならファイル名補完を使う。元のCColorScheme::Load(path)と同じく既存の非空名・空白だけの名前を維持し、明示空名は補完対象とする。パスの絶対化/正規化/実体解決はしない。I/O/必須節失敗は全出力不変、変換/割当例外は伝播して途中更新を巻き戻さない。
 日本語名・複数拡張子・127コード単位での切捨て、保持名・空白名、指定パスの./保持、全状態の失敗時保持を検証。Debug/Release/ASan+UBSanビルドと最終CTest各21/21、独立13/13成功、ファイル名/ファイル統合の静的解析2対象各0件。自己レビューでPath/LoadedPathの寿命・代入順・前値保持と元の固定長を確認した。Windowsの実API比較と全体ビルドはpush後に確認する。
+
+
+## 20回目の変更と再開情報（2026-12-02）
+コミット: fccbe8f4（ファイル名補完共有）、254757c5（macOS名前/パス状態）。origin/macos-portへpush済み。
+コード/検証: src/ColorSchemeFile.h、ColorScheme.cpp、src/TVTest.vcxproj/.filters、src/Platform/macOS/ThemeInput.h、tests/color_scheme_file.cpp、tests/theme_input.cpp、tests/style-scaling/CMakeLists.txt、CMakeLists.txt、.github/workflows/macos.yml。
+資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
+公開型/名前/GUI資産・GPL・固定サブモジュールを維持。新規依存/秘密情報/実放送素材なし。Shlwapiは既存WindowsシステムAPIで新規配布物はない。既存未追跡.DS_Store/docsとローカルログはコミットしない。本家push/履歴書換/マージ/正式Releaseなし。
+前回macOS 46779084248は待機後に実行前失敗へ変化。今回[Windows 46781367311](https://github.com/kanaxpon/TVTest/actions/runs/46781367311)、[macOS 46781367223](https://github.com/kanaxpon/TVTest/actions/runs/46781367223)は254757c5を検証する。Windows共通13/13（5471件のPathRemoveExtensionW比較を含む）は成功済みで、全体ビルド結果は終了時に追記する。
+ローカル3構成各21/21・独立13/13・解析color-scheme-file/theme-input各0件成功。自己レビューでUTF-16コード単位と切捨て順、未指定/空/空白名、Path/LoadedPath寿命と代入順、前値・失敗時の全状態保持、XML/差分を確認した。
+次の課題としてStatusView/Theme/TitleBar/PanelFormの文字描画を調査し、PLANに単一行/縦中央/省略/NOPREFIX、前景色とAlpha、フォントの呼出し元責務、状態/矩形の保持を記録した。文字描画そのものはまだ実装していない。最終資料のみは[skip ci]で保存して実装CIを重複/中止しない。
+
+
+## macOSランナー改善（20回目・追加指示）
+ユーザー指定のQiita記事 https://qiita.com/kojix2/items/234a475de2e94d845e47 を確認。記事はmacos/ubuntuという無効なラベルの訂正であり、現行macos-15はGitHub公式で標準arm64ラベル、CMakeもarm64指定済み。実行ジョブの要求ラベルもmacos-15であることをAPIで確認した。
+継続する待機への試行として、別の公式標準arm64イメージmacos-26へ切り替える。ホストuname -mとビルド後のlipo -archsの双方でarm64単一アーキテクチャを検証し、CMakeのarm64とdeployment target 13.3も明示する。公開標準無料ランナー・非公開抑止・最小権限は維持し、有料/Intel/Rosettaの環境へは変更しない。ラベル訂正だけで混雑解消を保証せず、新しい実行で結果を確認する。公式根拠: https://docs.github.com/en/actions/reference/runners/github-hosted-runners 。
+
+追加CI実装はf429fbc5。新しい[macOS 46782898441](https://github.com/kanaxpon/TVTest/actions/runs/46782898441)と[Windows 46782898148](https://github.com/kanaxpon/TVTest/actions/runs/46782898148)を確認する。旧macOS 46781367223は新pushで実行前キャンセル。ソース実装254757c5のWindows本家/移植・独立13/13は全成功で、追加CIコミットではアプリコードを変えていない。
+
+
+20回目終了確認: ソース254757c5のWindows本家基準/移植両ジョブ成功。LibISDB・TVTest x64 Release全体ビルド、本家7ケース/85 assertions、独立13/13（5471件の実PathRemoveExtensionW比較を含む）成功。証跡はbuild/ci-scheme-file-windows.log。ローカル3構成各21/21・独立13/13・解析2対象0件も成功。
+ユーザーの追加指示に対するf429fbc5のmacOS-26 Debug/Releaseは、終了確認時点では両方ランナー待機中。実際の要求ラベルmacos-26をAPIで確認した。arm64ビルド設定とホスト/生成物の確認は実装済みだが、待機改善や新ランナーの実行成功はまだ未確認。同時に再実行されたWindows 46782898148も進行中で、変更はmacOS workflowのみ。
+新しいYAML構文/差分は成功。ローカル生成CLIのlipo -archsはarm64、CMakeのarch/targetはarm64/13.3で新検証手順と一致。アプリコードを変更していないため重複したローカル全ビルドは実施していない。資料だけの最終記録は[skip ci]で、待機中の新CIを中止しない。
+次回はmacos-26 CIの状態を最初に確認し、実行後はuname/lipoと21テストの結果を見る。ファイル名補完とパス保持は再実装せず、PLANに記録した文字描画の契約から進める。GUI反映・保存・視聴とWindows実画像比較は未実装/未検証。
