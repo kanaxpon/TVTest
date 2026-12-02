@@ -615,3 +615,7 @@ ReadFontSizeSettingを追加。.PointSizeの非空は0/不正文字→0/負値�
 ### Phase 2進行中: ステータス行配置
 StatusLayout.hへ本家CalcRowsの推定/実適用を共有化し、Windows StatusView.cppも同じ規則へ接続。FullRow/ForceFullRow、最大通常行、前項目の改行、全行幅設定の順序を維持。幅合計をint64へ移し、表現不能なfull幅では安全な1行を返す。既存SetActualWidthの拒否/クランプは呼出し側に残す。
 18,432条件の元アルゴリズム比較（行数とsetter要求）と空リストを追加、Debug全27/27成功。Phase 2は未完で、続いて可変幅/矩形/ヒット領域の共有へ進む。現時点の成功で作業終了しない。
+
+### Phase 2進行中: 可変幅・項目矩形・Windows実画面候補
+StatusLayoutに最後の可変項目への余幅配分とRECT互換の項目矩形計算を共有化。Windows CalcLayout/GetItemRectByIndexを接続し、空/非表示項目、改行を可視性より先に評価、クライアント外へ伸びる幅をclipしない元の規則を維持した。加算はint64、矩形overflow/無効index/null出力は拒否する。既存SetActualWidthのクランプ/通知は変更しない。Debug27/27成功、他構成とCIは継続確認中。
+Windows実GUI候補取得を追加。ビルドした本家TVTestを明示INI・nodriver/nodshow/noview/noplugin/noepg/silent・固定800x450で起動し、実クライアント寸法/DPI/クラス名とPrintWindow画像候補を保存する。GUI環境がなければcapture.jsonに理由を残す診断であり、GUI比較成功とは扱わない。パーサー/ビルド/テストの失敗とは分離し、比較は未検証のまま。MacにPowerShellがないためscript実行はWindows CIで確認する。

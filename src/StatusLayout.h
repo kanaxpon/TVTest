@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <cstddef>
 #include <limits>
+#include <optional>
+#include <initializer_list>
 namespace TVTest::StatusLayout
 {
 // Items contains only visible, borrowed items. Width/full-row policy and
@@ -44,5 +46,61 @@ int CalcRows(const Items &List, int MaxWidth, int Padding, int MaxRows,
 	}
 	return rows;
 }
+// Expand only the last variable item in each row, exactly as CalcLayout.
+// Existing SetActualWidth owns rejection/clamping/OnSizeChanged behavior.
+template<typename Items, typename BreakGetter, typename WidthSetter>
+void ExpandVariableItems(const Items &List, int MaxWidth, int Padding, BreakGetter IsBreak, WidthSetter SetWidth)
+{
+	if (List.size() > static_cast<std::size_t>(((std::numeric_limits<int>::max)() - 1) / 2))
+		return;
+	std::size_t variable = List.size();
+	std::int64_t rowWidth = 0;
+	for (std::size_t i = 0; i < List.size(); ++i) {
+		if (List[i]->IsVariableWidth()) variable = i;
+		rowWidth += static_cast<std::int64_t>(List[i]->GetActualWidth()) + Padding;
+		if (IsBreak(i) || i + 1 == List.size()) {
+			if (variable != List.size()) {
+				const auto add = static_cast<std::int64_t>(MaxWidth) - rowWidth;
+				const auto width = static_cast<std::int64_t>(List[variable]->GetActualWidth()) + add;
+				if (add > 0 && width >= (std::numeric_limits<int>::min)() && width <= (std::numeric_limits<int>::max)())
+					SetWidth(variable, static_cast<int>(width));
+			}
+			variable = List.size();
+			rowWidth = 0;
+		}
+	}
+}
+
+// Rect has original RECT-style left/top/right/bottom members; preserve
+// hidden items' zero width, row breaks before visibility, and unclipped extents.
+// Caller supplies the DPI-resolved client interior. Overflow returns no rect.
+template<typename Items, typename Rect, typename BreakGetter>
+std::optional<Rect> GetItemRect(const Items &List, std::size_t Index, Rect Area,
+	int Rows, int ItemHeight, int Padding, BreakGetter IsBreak)
+{
+	if (Index >= List.size() || List.size() > static_cast<std::size_t>(((std::numeric_limits<int>::max)() - 1) / 2))
+		return std::nullopt;
+	const std::int64_t origin = Area.left;
+	std::int64_t left = Area.left, top = Area.top;
+	std::int64_t bottom = Rows > 1 ? top + ItemHeight : Area.bottom;
+	for (std::size_t i = 0; i < Index; ++i) {
+		if (IsBreak(i)) {
+			left = origin;
+			top = bottom;
+			bottom += ItemHeight;
+		} else if (List[i]->GetVisible()) {
+			left += static_cast<std::int64_t>(List[i]->GetActualWidth()) + Padding;
+		}
+	}
+	const auto right = left + (List[Index]->GetVisible() ? static_cast<std::int64_t>(List[Index]->GetActualWidth()) + Padding : 0);
+	for (auto value : {left, top, right, bottom}) {
+		if (value < (std::numeric_limits<int>::min)() || value > (std::numeric_limits<int>::max)())
+			return std::nullopt;
+	}
+	Area.left = static_cast<int>(left); Area.top = static_cast<int>(top);
+	Area.right = static_cast<int>(right); Area.bottom = static_cast<int>(bottom);
+	return Area;
+}
+
 }
 #endif

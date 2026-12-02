@@ -5,10 +5,15 @@
 struct Item {
 	int Width, Actual;
 	bool Full, Force, Break = false;
+	bool Variable = false, Visible = true;
 	bool IsFullRow() const { return Full; }
 	bool IsForceFullRow() const { return Force; }
 	int GetWidth() const { return Width; }
+	int GetActualWidth() const { return Actual; }
+	bool IsVariableWidth() const { return Variable; }
+	bool GetVisible() const { return Visible; }
 };
+struct Rect { int left, top, right, bottom; bool operator==(const Rect &) const = default; };
 // Original mutating loop, used as a compatibility oracle on safe int inputs.
 int Original(std::vector<Item> &items, int maxWidth, int padding, int maxRows)
 {
@@ -55,6 +60,19 @@ int main()
 				}
 	std::vector<Item*> empty;
 	ok &= TVTest::StatusLayout::CalcRows(empty, 0, 0, 1, [](auto){}, [](auto,auto){}) == 1;
+	std::vector<Item> items{{10,10,false,false,false,true}, {20,20,false,false,false,true},
+		{30,30,false,false,true,false}, {15,15,false,false,false,true}};
+	std::vector<Item*> ptrs;
+	for (auto &item : items) ptrs.push_back(&item);
+	const auto isBreak = [&](auto i) { return items[i].Break; };
+	TVTest::StatusLayout::ExpandVariableItems(ptrs, 100, 2, isBreak, [&](auto i, int width) { items[i].Actual = width; });
+	ok &= items[0].Actual == 10 && items[1].Actual == 54 && items[3].Actual == 98;
+	const Rect area{3,5,103,45};
+	ok &= TVTest::StatusLayout::GetItemRect(ptrs, 1, area, 2, 20, 2, isBreak) == Rect{15,5,71,25};
+	ok &= TVTest::StatusLayout::GetItemRect(ptrs, 3, area, 2, 20, 2, isBreak) == Rect{3,25,103,45};
+	items[1].Visible = false;
+	ok &= TVTest::StatusLayout::GetItemRect(ptrs, 1, area, 2, 20, 2, isBreak) == Rect{15,5,15,25};
+	ok &= !TVTest::StatusLayout::GetItemRect(ptrs, 4, area, 2, 20, 2, isBreak);
 	if (!ok) std::cerr << "Status row compatibility differs\n";
 	return ok ? 0 : 1;
 }

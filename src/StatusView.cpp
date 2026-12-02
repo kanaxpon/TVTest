@@ -673,33 +673,19 @@ bool CStatusView::GetItemRect(int ID, RECT *pRect) const
 
 bool CStatusView::GetItemRectByIndex(int Index, RECT *pRect) const
 {
-	if (Index < 0 || static_cast<size_t>(Index) >= m_ItemList.size())
+	if (pRect == nullptr || Index < 0 || static_cast<size_t>(Index) >= m_ItemList.size())
 		return false;
-
 	RECT rc;
 	GetClientRect(&rc);
 	Theme::BorderStyle Border = m_Theme.Border;
 	ConvertBorderWidthsInPixels(&Border);
 	Theme::SubtractBorderRect(Border, &rc);
-	if (m_Rows > 1)
-		rc.bottom = rc.top + m_ItemHeight;
-	const int HorzMargin = m_Style.ItemPadding.Horz();
-	const int Left = rc.left;
-	for (int i = 0; i < Index; i++) {
-		const CStatusItem *pItem = m_ItemList[i].get();
-		if (pItem->m_fBreak) {
-			rc.left = Left;
-			rc.top = rc.bottom;
-			rc.bottom += m_ItemHeight;
-		} else if (pItem->GetVisible()) {
-			rc.left += pItem->GetActualWidth() + HorzMargin;
-		}
-	}
-	rc.right = rc.left;
-	const CStatusItem *pItem = m_ItemList[Index].get();
-	if (pItem->GetVisible())
-		rc.right += pItem->GetActualWidth() + HorzMargin;
-	*pRect = rc;
+	const auto result = StatusLayout::GetItemRect(m_ItemList, static_cast<std::size_t>(Index), rc,
+		m_Rows, m_ItemHeight, m_Style.ItemPadding.Horz(),
+		[&](std::size_t Item) { return m_ItemList[Item]->m_fBreak; });
+	if (!result)
+		return false;
+	*pRect = *result;
 	return true;
 }
 
@@ -1224,24 +1210,9 @@ void CStatusView::CalcLayout()
 
 	m_Rows = CalcRows(ItemList, MaxRowWidth);
 
-	CStatusItem *pVariableItem = nullptr;
-	int RowWidth = 0;
-	for (size_t i = 0; i < ItemList.size(); i++) {
-		CStatusItem *pItem = ItemList[i];
-
-		if (pItem->IsVariableWidth())
-			pVariableItem = pItem;
-		RowWidth += pItem->GetActualWidth() + m_Style.ItemPadding.Horz();
-		if (pItem->m_fBreak || i + 1 == ItemList.size()) {
-			if (pVariableItem != nullptr) {
-				const int Add = MaxRowWidth - RowWidth;
-				if (Add > 0)
-					pVariableItem->SetActualWidth(pVariableItem->GetActualWidth() + Add);
-			}
-			pVariableItem = nullptr;
-			RowWidth = 0;
-		}
-	}
+	StatusLayout::ExpandVariableItems(ItemList, MaxRowWidth, m_Style.ItemPadding.Horz(),
+		[&](std::size_t Index) { return ItemList[Index]->m_fBreak; },
+		[&](std::size_t Index, int Width) { ItemList[Index]->SetActualWidth(Width); });
 }
 
 
