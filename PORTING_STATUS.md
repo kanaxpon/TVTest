@@ -544,3 +544,8 @@ ReadColorSchemeFileを追加し、一回の全値入力に成功した後だけ�
 22回目終了確認: 実装7baffde8（単一行文字描画）と7dabaa1f（21テーマの文字色/レイアウト統合検証）はorigin/macos-portへpush済み。最終7dabaa1fの[macOS 46787730316](https://github.com/kanaxpon/TVTest/actions/runs/46787730316)は成功。ホスト/CLI arm64、Debug/Release各22/22、静的解析・成果物保存まで完了。成果物の両構成20レポートずつを取得しdiagnostics全0件を確認。capacity constraintsの注意注釈は残るがジョブ失敗ではない。CIログはbuild/ci-theme-text-macos.log、成果物はbuild/ci-theme-text-artifacts（非コミット）。
 [Windows 46787730323](https://github.com/kanaxpon/TVTest/actions/runs/46787730323)も本家基準/移植の両ジョブ成功。共通検証と既存Visual Studio全体ビルドの完了を確認し、build/ci-theme-text-windows.logへ証跡保存。ローカルDebug/Release/ASan+UBSan各22/22と解析20対象ずつの0件も成功済み。git diff --check/bash構文・最終差分/サブモジュールを確認した。
 最終資料のみ[skip ci]で保存する。次回は今回CI成功を理由なく再実行せず、Windows文字描画の比較基準とフォント設定/測定から再開する。CoreTextの限定描画境界と21テーマ色の接続は完了したが、GDI省略/フォントメトリクスと実画像一致は未検証。主窓・メニュー・操作/コマンド・保存/視聴は未実装で、Phase 2全体の完了ではない。
+
+## 継続作業23回目: 課題A Windows文字描画の実測基準（2026-12-02）
+開始HEAD 1063bb01、macos-port。AGENTS/PLAN/STATUS/ビルド・テスト資料、直前差分/履歴/サブモジュールを確認。前回macOS 46787730316・Windows 46787730323は成功済み。既存.DS_Store/docsは保持する。
+Windows専用windows-text-reference-testを独立CTestへ追加。CreateFontWの要求Arial/-18と実際のGetTextFaceW/DPI、GetTextMetricsWの高さ/上昇/下降/internal leading、GetTextExtentPoint32W幅、DrawTextWのSINGLELINE/VCENTER/NOPREFIX/END_ELLIPSISの結果を36ケースのTSVとして保存する。英語の連続文字/単語/記号と日本語、1〜512pxの幅を使う。DT_MODIFYSTRINGは診断だけで、追加4文字と終端・ガード用の余裕を確保し、文字列はUTF-16 hexで記録する。本家アプリの呼出し・フォント・GUIは変更しない。
+公式DrawTextW仕様 https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-drawtextw を確認した。実フォントや寸法を決め打ちせず、CoreTextとの一致を主張しない。Windows実行はCIで確認する。次にMac側の描画と同じ行による寸法測定を追加する。

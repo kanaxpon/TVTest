@@ -52,4 +52,5 @@ jobs:
           path: |
             *.binlog
             build-style/Testing/Temporary/
+            build-style/windows-text-reference.tsv
           retention-days: 7
