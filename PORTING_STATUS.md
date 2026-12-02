@@ -5,7 +5,7 @@
 
 
 ## 最新の再開位置（詳細履歴は下記）
-- 保存済み: d5385a18（フェーズ継続方針/ステータス行）、167eb9d6（矩形/Windows実画像）、eb3474f0（native窓/フォント境界）、e1543c6b（標準操作実測/hit）、df838df2（物理pixel/上限レビュー）。
+- 保存済み: d5385a18（フェーズ継続方針/ステータス行）、167eb9d6（矩形/Windows実画像）、eb3474f0（native窓/フォント境界）、e1543c6b（標準操作実測/hit）、df838df2（物理pixel/上限レビュー）、f7707d19（nativeタイトル更新）。
 - 成功済みの部品を理由なく再実装しない。主窓controller/完成TVTest.appはまだない。
 
 | Phase 2項目 | 実装・検証の区分 |
@@ -17,7 +17,7 @@
 | TVTest固有主窓・メニュー/コマンド/フォーカス | 未実装/未接続。独自GUIへ置換しない |
 | 同条件GUI比較 | Windows実画面候補786x436/96DPIを取得・視覚確認。Mac全体との比較は未実施。native chromeは明示例外として別評価 |
 | ローカル検証 | 最終Debug/Release/ASan+UBSan各29/29成功・native-window省略なし。独立共通18/18成功、変更解析0件 |
-| Actions | eb3474f0: macOS 46819584829のarm64 Debug/Release各29/29（native窓は1xで実行）、各29解析0件。Windows 46819584709の共通19/19・本家7ケース85 assertions・本家/移植全ビルド成功。df838df2のmacOS 46821163583/Windows 46821163577も成功。タイトル更新の後続変更は別途CI確認 |
+| Actions | eb3474f0: macOS 46819584829のarm64 Debug/Release各29/29（native窓は1xで実行）、各29解析0件。Windows 46819584709の共通19/19・本家7ケース85 assertions・本家/移植全ビルド成功。df838df2のmacOS 46821163583/Windows 46821163577も成功。f7707d19のmacOS 46822124036/Windows 46822124003も成功 |
 
 次はStyleUtil.cpp::ReadFontSettings（100行付近）/Settings.cpp::Read(LOGFONT)（336行付近）/Mac FontInput.hから、単一INIスナップショットで旧Name/Size/Weight/Italicとprimaryの初期化順を解決する。63文字font数値/flagsを15文字CSettings整数と混同しない。その後、既存StatusView/StatusItems/MainWindow/Commandの責務を保って実主窓・ステータス・メニューへ接続する。Phase 3へは自動移行しない。
 
@@ -665,3 +665,14 @@ Windows WM_MOUSEMOVEの可視項目先頭優先/左上inclusive・右下exclusiv
 標準chromeの例外でTVTest固有タイトル内容まで失わないよう、SetTitleを追加。Createと同じUTF-16/NUL検証を共有し、NSWindow.titleを更新する。日本語/補助平面文字・空タイトル・失敗時の前値保持・標準ボタン維持を検証する。番組名等の組立ては本家主窓ロジック側に残し、独自タイトル描画やダミー主窓は追加しない。
 
 タイトル更新のローカルDebug/Release/ASan+UBSan各29/29成功、native-window/同testの最終Clang解析0件。df838df2のmacOS 46821163583はarm64 Debug/Release各29/29、Windows 46821163577は独立19/19（PtInRect 5,989点比較を含む）・本家7ケース85 assertionsと本家/移植全ビルド成功。証跡をbuild/ci-hit-window-*.logへ保存。先行eb3474f0の両構成各29解析0件、実native窓1xも成果物で確認（ローカルは2x）。Phase 2必須の主窓controller/メニュー/操作全体/同条件画像比較は未完のまま。
+
+## 今回の引継ぎ・Phase 2未完
+実行枠の残量による中断に備えて最新状態を保存する。個別機能/CI成功をPhase 2完了やPhase 3移行の理由にしない。主窓controller・実ステータス/メニュー・コマンド/入力/フォーカス・font全体解決・同条件GUI比較は未実装/未接続。標準window管理は実装済みだが、Mission Control/Spacesの実移動・複数画面/最低OSは検証待ちとして残す。
+
+f7707d19の[macOS 46822124036](https://github.com/kanaxpon/TVTest/actions/runs/46822124036)はarm64 Debug/Release各29/29、native-window省略なし（1x）。取得した両構成各29解析レポートのdiagnostics全0件、証跡はbuild/ci-title-final-macos.log・build/ci-title-final-macos-artifacts。ローカルは最終Debug/Release/ASan+UBSan各29/29（2x）と変更解析0件。標準6操作は明示実行で完了通知まで確認済み。自己レビューでTitle生成/更新の検証を共有し、前値保持・callbackの借用/所有権・再利用bitmap上限・OS action委譲を確認した。Windowsタイトルバー・OSS資産・固定サブモジュールは維持、放送素材/秘密情報/新規依存なし。既存.DS_Store/docsは保持する。
+
+次回は最新CI結果とこの先頭の再開表から継続する。成功済みの描画/整数/行高/行配置/hit/native操作を理由なく作り直さない。フォント全体はSettings.cpp/StyleUtil.cppの旧形式とprimaryで異なる初期化順を一回のINIスナップショットへ接続する。次に既存StatusView/StatusItems/MainWindow/Commandを調べ、同じ資産/ID/スタイルを使う主窓controllerと実GUIを接続する。標準タイトルには既存のタイトル組立て結果をSetTitleで渡し、番組名生成を二重実装しない。
+追加調査候補: 既存CalcLayoutは変換Borderを作りながらSubtractBorderRectに元Borderを渡す。本家と同じ挙動なので今回無根拠に変更していない。高DPIのWindows/Mac同条件比較で扱いを確認する。極端な余白値では共有計算より前の既存Margins::Horz/Vert等のint加算も境界確認が必要。今回のint64レイアウト共有をGUI全体のoverflow対策完了と扱わない。
+
+最終確認: f7707d19の[Windows 46822124003](https://github.com/kanaxpon/TVTest/actions/runs/46822124003)は本家/移植の両ジョブ成功。共通19/19、本家7ケース85 assertions、既存Visual Studio全体ビルド成功。build/ci-title-final-windows.logへ保存した。最終macOSも上記の両構成29/29・各29解析0件で成功。新規変更の未解決重大不具合は自己レビューと実行した検証の範囲では検出していないが、Phase 2全体の未実装/未検証を完了扱いしない。
+全ソース変更は機能別6コミット（d5385a18、167eb9d6、eb3474f0、e1543c6b、df838df2、f7707d19）でorigin/macos-portへpush済み。最後の資料更新のみ[skip ci]で保存し、成功済みソースCIは再実行しない。次回はこの再開位置からPhase 2を続ける。Phase 3は管理者指示待ち。
