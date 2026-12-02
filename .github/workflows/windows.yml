@@ -53,4 +53,5 @@ jobs:
             *.binlog
             build-style/Testing/Temporary/
             build-style/windows-text-reference.tsv
+            build-style/windows-text-reference.tsv.integers.tsv
           retention-days: 7

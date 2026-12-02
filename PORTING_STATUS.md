@@ -588,3 +588,8 @@ Platform/macOS/FontInput.h::ReadFontSettingFieldsを追加。既存LoadIniText�
 最終44b8f59eの[macOS 46799586879](https://github.com/kanaxpon/TVTest/actions/runs/46799586879)はホスト取得待ち後に実行し、arm64/Debug/Release・各24/24テスト・解析/成果物保存まで全成功。取得した両構成22レポートずつはdiagnostics全0件。証跡はbuild/ci-font-macos.log・build/ci-font-macosへ非コミット保存。
 [Windows 46799586706](https://github.com/kanaxpon/TVTest/actions/runs/46799586706)も本家基準/移植の両ジョブ成功。独立16/16、本家7ケース85 assertionsと既存Visual Studio全体ビルド成功。Settings.cppとStyle.cppの変更をMSVCで確認し、build/ci-font-windows.logへ証跡保存。ローカル最終3構成各24/24、独立15/15と最終変更3対象の解析0件も成功済み。最終差分/XML/サブモジュールと未追跡保持を確認し、資料だけ[skip ci]で保存する。
 次回の注意: 名前項目の読込成功時はlfWidth/太さ/装飾等を初期化する一方、lfHeightは保持する。後続の空項目は「名前適用後」の状態を保持するので、共有字句分割の値だけでLOGFONT全体の前値保持を判断しない。StyleUtil::ReadFontSettingsはnonnullならキー欠落でもtrueを返し、.PointSize読込が成功した0はUndefinedを設定して旧高さからの再推定を行わない。これらの解決規則と旧Name/Size/Weight/Italicを接続することが次の優先。AssignFontSizeFromLogFontのabs(lfHeight)境界も安全性を確認してから移植する。フォント選択/GUI適用・画像比較・主窓/操作・保存/視聴は未実装/未検証のまま。
+
+## 継続作業25回目: 課題A フォント高さからのpointサイズの安全な解決
+開始HEAD 5274866c、macos-port。AGENTS/PLAN/STATUS/ビルド/テスト資料、履歴/差分/固定サブモジュールと前回CIを確認。前回macOS 46799586879・Windows 46799586706は全成功。既存.DS_Store/docsは保持。
+FontSize.hへ明示PointSizeの0→Undefined/非0→Pointと、abs(lfHeight)*72/DPIの丸めを共有化。Style.cpp::AssignFontSizeFromLogFontとStyleUtil.cpp::ReadPointSizeも使用する。CSettingsのint読込は欠落/空の失敗時に出力不変とソース確認した。INT_MINのabsとint結果のoverflowを64bit計算で防ぎ、無効DPI/表現不能時はfalse/サイズ出力不変とする（元の未定義abs/エラー-1採用を修正）。通常値はMulDivの正数半整数切上げと同じ。根拠は https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-muldiv 。
+整数上下限、0/負の明示PointSize、16,008組の高さ/DPIを検証。Windowsでは実MulDivと比較する。PointSizeをMac入力へ接続する前にCSettings intの15文字上限/StrToIntWの部分変換・符号・overflowを22ケースのnative診断TSVへ追加し、CI成果物へ保存する。数値規則をStyleParsingの厳格トークンと混同しない。ビルド/CI結果は後段で追記する。

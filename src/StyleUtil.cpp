@@ -21,6 +21,7 @@
 #include "stdafx.h"
 #include "TVTest.h"
 #include "StyleUtil.h"
+#include "FontSize.h"
 #include "Common/DebugDef.h"
 
 
@@ -178,13 +179,11 @@ bool ReadPointSize(CSettings &Settings, LPCTSTR pszValueName, Style::Font *pFont
 	if (pFont == nullptr)
 		return false;
 
-	if (!Settings.Read(pszValueName, &pFont->Size.Value))
+	int Value;
+	if (!Settings.Read(pszValueName, &Value))
 		return false;
 
-	if (pFont->Size.Value != 0)
-		pFont->Size.Unit = Style::UnitType::Point;
-	else
-		pFont->Size.Unit = Style::UnitType::Undefined;
+	pFont->Size = Style::MakeFontPointSize(Value);
 
 	return true;
 }

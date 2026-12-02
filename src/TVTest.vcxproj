@@ -766,6 +766,7 @@
     <ClInclude Include="RichEditUtil.h" />
     <ClInclude Include="Settings.h" />
     <ClInclude Include="FontSettingsParsing.h" />
+    <ClInclude Include="FontSize.h" />
     <ClInclude Include="FontMetrics.h" />
     <ClInclude Include="SettingsParsing.h" />
     <ClInclude Include="SideBar.h" />

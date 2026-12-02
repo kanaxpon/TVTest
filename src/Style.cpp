@@ -27,6 +27,7 @@
 #include "StyleEntries.h"
 #include "StyleLayout.h"
 #include "FontMetrics.h"
+#include "FontSize.h"
 #include "Settings.h"
 #include "DPIUtil.h"
 #include "Common/DebugDef.h"
@@ -380,11 +381,10 @@ bool CStyleManager::AssignFontSizeFromLogFont(Font *pFont)
 	if (pFont == nullptr)
 		return false;
 
-	pFont->Size.Value = ::MulDiv(std::abs(pFont->LogFont.lfHeight), 72, TVTest::GetSystemDPI());
-	if (pFont->Size.Value != 0)
-		pFont->Size.Unit = Style::UnitType::Point;
-	else
-		pFont->Size.Unit = Style::UnitType::Undefined;
+	const auto size = FontSizeFromLogHeight(pFont->LogFont.lfHeight, TVTest::GetSystemDPI());
+	if (!size)
+		return false;
+	pFont->Size = *size;
 
 	return true;
 }

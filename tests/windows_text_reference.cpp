@@ -2,6 +2,7 @@
 // Record native GDI behavior; no installed font or font metrics are assumed.
 #define NOMINMAX
 #include <windows.h>
+#include <shlwapi.h>
 #include "text_reference_samples.h"
 #include <algorithm>
 #include <fstream>
@@ -51,6 +52,19 @@ std::string Hex(std::wstring_view text)
 int main(int argc, char **argv)
 {
 	if (argc != 2) return 2;
+	// CSettings::Read(int) truncates to 15 code units, rejects only empty
+	// input, then calls StrToInt. Capture that native conversion separately.
+	std::ofstream integers(std::string(argv[1]) + ".integers.tsv");
+	integers << "input_utf16\tpresent\tvalue\n";
+	for (const std::wstring_view sample : {L"", L" ", L"12", L"+12", L"-12", L"12tail", L"1.5",
+		L"\t-12tail", L"0x10", L"-0x10", L"--1", L"+", L"-", L"2147483647", L"2147483648",
+		L"-2147483648", L"-2147483649", L"4294967296", L"999999999999999", L"1234567890123456789",
+		L"\u300012", L"\uff11\uff12"}) {
+		const std::wstring input(sample.substr(0, 15));
+		integers << Hex(sample) << '\t' << !input.empty() << '\t' << StrToIntW(input.c_str()) << '\n';
+	}
+	integers.flush();
+	if (!integers) return 1;
 	FontContext context;
 	if (!context.Initialize()) return 1;
 	TEXTMETRICW metric{};
