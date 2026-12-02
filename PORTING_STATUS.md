@@ -460,3 +460,7 @@ CI中間確認: 最終44541b02のmacOS Debugはビルド・CTest19/19・静的�
 開始HEAD 0d953d9f。AGENTS/PLAN/STATUS/関連資料、履歴・ブランチ/サブモジュールを確認。前回44541b02のmacOS Releaseは実行前にランナー未確保で失敗、Debug/Windowsは成功済み。注釈を確認する。既存未追跡.DS_Store/docsは保持する。
 ColorSchemeLoad.hのStateViewは既存配列/bitsetへの借用viewだけとし、独自の所有状態を追加しない。SetDefaultValuesは元の既定値だけ、LoadValuesは明示色→初期補完→Fill解決→GradientMap→枠線入力→BorderMap→Base補完の順を共有する。WindowsのName/Base入力・公開型・SetDefault時のLoaded/名前保持、Load時の前色保持、節切替・バッファ・lstrcmpiを維持する。
 独立12/12成功。既定値/Loadのライフサイクル、全順序・読み順・連鎖・塗りの上書き・再読込を検証。最初の枠線検証は元の色を入力しないテスト条件で失敗したためfixtureを補い、型と色の独立性を確認して成功。自己レビュー後に保存し、一回のmacOSファイル入力へ接続する。
+
+## 継続作業19回目: 課題B 一回のmacOSテーマ入力
+ReadColorSchemeはLoadIniTextを一度だけ呼び、既存Header処理と共有LoadValuesの全順序を接続する。Name/Base→Loadedリセット→明示色→初期補完→Fill→GradientMap→枠線→BorderMap→Baseの順、前値保持、欠落/不正の違いを保つ。I/O/デコード/必須節の失敗時は全出力不変。例外は伝播し部分更新を巻き戻さない。本家配列へのStateViewを使い、所有状態/GUIモデルを新設しない。初回利用のSetDefaultとLoadを混同しない。
+本家21テーマの全値読込、Classicの名前/Base/2色/枠線、全出力の失敗時保持、前色を残す再読込を検証。Debug/Release/ASan+UBSanビルド・CTest各20/20成功、独立12/12成功。全順序/ファイル解析2対象は静的解析0件。自己レビュー後に保存し、最終色からの描画スタイル取得へ進む。ファイル名補完・パス状態・保存/GUI反映は未実装。

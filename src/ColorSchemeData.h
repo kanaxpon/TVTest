@@ -44,6 +44,12 @@ constexpr std::uint32_t PackRGB(std::uint32_t Hex)
 	return ((Hex >> 16) & 0xff) | (Hex & 0xff00) | ((Hex & 0xff) << 16);
 }
 
+// COLORREF byte extraction; metadata sentinels must be handled before use.
+inline Theme::ThemeColor ToThemeColor(std::uint32_t Packed)
+{
+	return Theme::ThemeColor(Packed & 255, (Packed >> 8) & 255, (Packed >> 16) & 255);
+}
+
 template<typename Color>
 struct BasicColorInfo
 {

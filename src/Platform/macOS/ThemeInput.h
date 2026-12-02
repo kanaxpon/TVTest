@@ -6,6 +6,7 @@
 #include "../../SettingsParsing.h"
 #include "../../ThemeParsing.h"
 #include "../../ColorSchemeSettings.h"
+#include "../../ColorSchemeLoad.h"
 #include <span>
 
 namespace TVTest::MacOS
@@ -100,10 +101,30 @@ bool ReadColorSchemeFillSettings(const std::filesystem::path &Path,
 }
 
 
-// Header fields from CColorScheme::Load(CSettings&). Missing fields preserve
-// outputs, an explicit empty Name clears it. No filename-based name fallback,
-// path state, GUI application or saving. Missing section/I/O/decode leaves both
-// outputs unchanged. Parse first, then commit; allocation exceptions propagate.
+namespace Detail
+{
+inline bool ApplyColorSchemeHeader(std::u16string_view Text, std::u16string &Name, bool &Light, std::error_code &Error)
+{
+	const auto section = std::u16string_view(u"ColorScheme");
+	if (!Ini::VisitSectionEntries(Text, section, [](auto, auto) {})) {
+		Error = std::make_error_code(std::errc::invalid_argument);
+		return false;
+	}
+	std::optional<std::u16string> name;
+	if (const auto value = Ini::FindFirstValue(Text, section, std::u16string_view(u"Name")))
+		name = std::u16string(value->substr(0, 127));
+	std::optional<bool> light;
+	if (const auto value = Ini::FindFirstValue(Text, section, std::u16string_view(u"Base")))
+		light = ColorSchemeData::ParseLightBase(value->substr(0, 7));
+	if (name)
+		Name.swap(*name);
+	if (light)
+		Light = *light;
+	return true;
+}
+}
+
+// Header fields only; retains existing names and has no filename fallback.
 inline bool ReadColorSchemeHeader(const std::filesystem::path &Path,
 	std::u16string &Name, bool &Light, std::error_code &Error,
 	IniEncoding Encoding = IniEncoding::Windows932)
@@ -111,21 +132,33 @@ inline bool ReadColorSchemeHeader(const std::filesystem::path &Path,
 	std::u16string text;
 	if (!LoadIniText(Path, &text, Error, Encoding))
 		return false;
-	const auto section = std::u16string_view(u"ColorScheme");
-	if (!Ini::VisitSectionEntries(std::u16string_view(text), section, [](auto, auto) {})) {
-		Error = std::make_error_code(std::errc::invalid_argument);
+	return Detail::ApplyColorSchemeHeader(std::u16string_view(text), Name, Light, Error);
+}
+
+// One file read, then the same Name/Base and full value pipeline as Windows.
+// State borrows initialized original arrays; Load does not call SetDefault.
+// I/O/decode/missing-section failure leaves all outputs unchanged. Exceptions
+// propagate and may leave partial updates, as CColorScheme::Load does.
+// This does not apply GUI state, record a file path, save, or infer a file name.
+// Use off the GUI thread. Resolve drawing styles from the final color array.
+template<typename Fill>
+bool ReadColorScheme(const std::filesystem::path &Path,
+	ColorSchemeData::StateView<Theme::ThemeColor, Fill> State,
+	std::u16string &Name, bool &Light, std::error_code &Error,
+	IniEncoding Encoding = IniEncoding::Windows932)
+{
+	std::u16string text;
+	if (!LoadIniText(Path, &text, Error, Encoding))
 		return false;
-	}
-	std::optional<std::u16string> name;
-	if (const auto value = Ini::FindFirstValue(std::u16string_view(text), section, std::u16string_view(u"Name")))
-		name = std::u16string(value->substr(0, 127));
-	std::optional<bool> light;
-	if (const auto value = Ini::FindFirstValue(std::u16string_view(text), section, std::u16string_view(u"Base")))
-		light = ColorSchemeData::ParseLightBase(value->substr(0, 7));
-	if (name)
-		Name.swap(*name);
-	if (light)
-		Light = *light;
+	if (!Detail::ApplyColorSchemeHeader(std::u16string_view(text), Name, Light, Error))
+		return false;
+	const auto get = [&](std::wstring_view Section, const std::wstring &Key) {
+		// All metadata keys and reserved section names are ASCII.
+		const std::u16string section(Section.begin(), Section.end()), key(Key.begin(), Key.end());
+		return Ini::FindFirstValue(std::u16string_view(text), std::u16string_view(section), std::u16string_view(key));
+	};
+	ColorSchemeData::LoadValues(State, Light, get, ColorSchemeData::ToThemeColor,
+		[](Theme::ThemeColor A, Theme::ThemeColor B) { return Theme::MixColor(A, B); });
 	return true;
 }
 

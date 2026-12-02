@@ -164,6 +164,46 @@ bool HeaderInputs()
 	return ok;
 }
 
+bool WholeSchemeInputs(const std::filesystem::path &directory)
+{
+	namespace D = TVTest::ColorSchemeData;
+	namespace T = TVTest::Theme;
+	std::array<Color, D::NUM_COLORS> colors;
+	std::array<T::FillStyle, D::NUM_GRADIENTS> fills;
+	std::array<T::BorderType, D::NUM_BORDERS> borders;
+	std::bitset<D::NUM_COLORS> loaded;
+	D::StateView<Color, T::FillStyle> state{colors, loaded, fills, borders};
+	std::u16string name;
+	bool light = false;
+	std::error_code error;
+	bool ok = true;
+	int count = 0;
+	for (const auto &entry : std::filesystem::directory_iterator(directory)) {
+		if (entry.path().extension() != ".httheme") continue;
+		D::SetDefaultValues(state, D::ToThemeColor); name.clear(); light = false;
+		ok &= Check(Mac::ReadColorScheme(entry.path(), state, name, light, error) && !error && !name.empty(), "Whole original theme input failed");
+		if (entry.path().filename() == "Classic.httheme")
+			ok &= Check(light && name == u"Classic" && colors[D::COLOR_STATUSBACK1] == Color(0xdd, 0xdd, 0xdd)
+				&& colors[D::COLOR_STATUSBACK2] == Color(0xbb, 0xbb, 0xbb)
+				&& borders[D::BORDER_STATUSHIGHLIGHT] == T::BorderType::Solid, "Classic full pipeline values differ");
+		++count;
+	}
+	const auto oldColors = colors; const auto oldFills = fills; const auto oldBorders = borders; const auto oldLoaded = loaded;
+	const auto oldName = name; const bool oldLight = light;
+	Fixture file; file.Write("[Styles]\nx=1\n");
+	ok &= Check(!Mac::ReadColorScheme(file.Path, state, name, light, error) && error == std::errc::invalid_argument
+		&& colors == oldColors && fills == oldFills && borders == oldBorders && loaded == oldLoaded && name == oldName && light == oldLight,
+		"Missing full scheme section modified outputs");
+	ok &= Check(!Mac::ReadColorScheme(file.Directory / "missing", state, name, light, error) && error
+		&& colors == oldColors && fills == oldFills && borders == oldBorders && loaded == oldLoaded && name == oldName && light == oldLight,
+		"Full scheme I/O failure modified outputs");
+	file.Write("[ColorScheme]\nName=Reload\n");
+	colors[D::COLOR_STATUSBACK1] = Color(1, 2, 3);
+	ok &= Check(Mac::ReadColorScheme(file.Path, state, name, light, error) && name == u"Reload"
+		&& colors[D::COLOR_STATUSBACK1] == Color(1, 2, 3) && !loaded.test(D::COLOR_STATUSBACK1), "Full reload unexpectedly used SetDefault");
+	return Check(count == 21, "Expected 21 full theme fixtures") && ok;
+}
+
 bool UpstreamThemes(const std::filesystem::path &directory)
 {
 	bool ok = true;
@@ -240,7 +280,7 @@ int main(int argc, char **argv)
 {
 	try {
 		if (argc != 2) return 2;
-		bool ok = InputRules(); ok &= StyleInputs(); ok &= FileColorFallbacks(); ok &= ResolvedFillInputs(); ok &= HeaderInputs(); ok &= UpstreamThemes(argv[1]); ok &= FileToPixels(argv[1]);
+		bool ok = InputRules(); ok &= StyleInputs(); ok &= FileColorFallbacks(); ok &= ResolvedFillInputs(); ok &= HeaderInputs(); ok &= WholeSchemeInputs(argv[1]); ok &= UpstreamThemes(argv[1]); ok &= FileToPixels(argv[1]);
 		return ok ? 0 : 1;
 	} catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }
