@@ -21,9 +21,10 @@
 	(void)dirty;
 	PaintSucceeded = false;
 	const CGFloat scale = self.window.backingScaleFactor;
-	const auto width = std::ceil(self.bounds.size.width * scale);
-	const auto height = std::ceil(self.bounds.size.height * scale);
+	const auto width = self.bounds.size.width * scale;
+	const auto height = self.bounds.size.height * scale;
 	if (!Handler || !std::isfinite(width) || !std::isfinite(height) || width <= 0 || height <= 0
+		|| width != std::trunc(width) || height != std::trunc(height)
 		|| width > 16384 || height > 16384 || width * height > 64 * 1024 * 1024) return;
 	const auto w = static_cast<size_t>(width), h = static_cast<size_t>(height);
 	if (!Buffer || PixelWidth != w || PixelHeight != h) {
@@ -129,7 +130,8 @@ CGImageRef NativeWindow::CopyClientImage()
 {
 	if (![NSThread isMainThread] || !m_Impl->Window) return nullptr;
 	const auto pixels = GetClientPixels();
-	if (CGRectIsNull(pixels) || pixels.size.width * pixels.size.height > 64 * 1024 * 1024)
+	if (CGRectIsNull(pixels) || pixels.size.width > 16384 || pixels.size.height > 16384
+		|| pixels.size.width * pixels.size.height > 64 * 1024 * 1024)
 		return nullptr;
 	auto view = static_cast<TVTestNativeContentView *>(m_Impl->Window.contentView);
 	view->PaintSucceeded = false;

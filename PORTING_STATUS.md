@@ -640,3 +640,5 @@ Windows 46813636552は本家/移植全ビルド/テスト成功。実client画�
 Windows WM_MOUSEMOVEの可視項目先頭優先/左上inclusive・右下exclusiveの判定をStatusLayout::HitTestへ接続。描画と同じ矩形getterを借用し、失敗/空/反転矩形はhitしない。capture/single-mode/HotItem通知は既存処理に残す。境界、非表示、重なり、取得失敗とWindows実PtInRectの5,989点比較を追加した。主窓command/input bridge全体の完了ではない。
 
 後続レビュー/入力共有のローカル最終確認: Debug/Release/ASan+UBSanの全ビルドと各29/29テスト成功（native-windowのSKIPなし）。変更3対象native-window/native-window-test/status-layoutのClang解析diagnostics各0件。先行eb3474f0のWindows 46819584709は成功、Mac 46819584829は実行中。最終Windows変更は次のpushで実MSVC/本家全体とPtInRect比較を確認する。自己レビューで標準actions以外の独自window状態変更を追加していないこと、失敗RECTの利用なし、借用callback寿命・buffer上限・CRLF維持を確認した。
+
+描画境界の追加レビュー: native resize後も物理pixel非整列をceilで勝手に伸縮せず描画失敗として観測可能にし、AppKitキャプチャ先の確保前にも辺上限を検証する。管理者指定の標準resize操作は変更せず、現在の描画器の対応範囲と区別する。複数画面・非整列サイズ時の最終GUI方針は実主窓接続時の残課題。

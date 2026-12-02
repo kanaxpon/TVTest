@@ -9,7 +9,7 @@ Wine、Rosetta、仮想マシンを動作の前提にしない。
 
 ## 作業開始
 `PORTING_PLAN.md`、`PORTING_STATUS.md`、`git status`、現在ブランチ、直前差分、サブモジュールを確認する。
-現在はPhase 0/1とPhase 2の描画・設定入力境界。視聴GUIはまだない。ダミーアプリを完成品として追加しない。
+現在はPhase 2の描画・設定入力・AppKitウィンドウ境界。TVTest主窓controller/視聴GUIはまだない。ダミーアプリを完成品として追加しない。
 
 ## フェーズ単位の継続開発
 現在のPhase 2の完了条件と未完了項目を確認し、優先順に実装・ビルド・テスト・修正・レビューを繰り返す。個別機能、ビルド/テスト成功、コミット、報告、資料更新は終了条件ではない。一つを解決したら直ちに同一フェーズの次の課題へ進む。完了済み作業を理由なく繰り返さない。
@@ -49,9 +49,12 @@ RAII、所有権の明確化、型安全性、const、境界検証を徹底す�
 - `src/Platform/macOS/ThemeInput.h`: 指定した色/型付き設定キーを読み、既定値/不足色補完は新設しない。枠線はStyle節、他はColorScheme節。Style/Type/Stylesを別名化しない。最初の節/キーと引用符規則を維持し、保持するcallback引数はコピーする。Fill設定解決/名前Base入力ではColorScheme節の欠落を出力変更前に拒否する。ReadColorSchemeは一回入力から全値へ接続済み。ReadColorSchemeFileは成功後だけ指定パスを保持し、空名を補完する。GUI反映/保存は含めず、テーマ全体の移植完了と混同しない。
 - `src/Platform/macOS/IniInput.h/.cpp`: 読込専用INI入力。1MiB上限と短いファイル規則、既定CP932/明示UTF-8/UTF-16LE BOMを区別する。特殊ファイルを拒否し、失敗時は出力不変。同期APIをGUI作業中に呼ばない。
 - `src/Platform/macOS/`: CoreGraphics等のOS描画境界。対応外のスタイルを成功扱いしない。Glossyは本家の白混合比96/48、符号付き整数分割、Alpha無視を保ち、Normalの1px処理と区別する。Interlacedは原点基準の縞位相・黒/48・交差軸も含む1px fallbackを維持し、int64計算と可視領域だけの反復を使う。半透明NormalはRGBとAlphaの補間を分け、行/列ごとの端点Alpha、1px平均と鏡像の色反転を維持する。
+- `src/StatusLayout.h`: 本家の行/可変幅/矩形/先頭可視項目hitを共有する。GetItemRectの失敗を無視してRECTを使わない。半開境界/非表示/改行/既存setterのクランプと通知を保つ。
+- `src/Platform/macOS/NativeWindow.h/.mm`: 標準NSWindow/Traffic LightsとAppKit actionを使用するOS境界。主窓controllerの完成と混同しない。作成/操作/破棄はGUIメインスレッド、描画callback/dataはDestroyまで借用。共有描画guardを緩めず再利用sRGB bufferへ描き、16384 pixels/辺・64M pixels/非整列拒否を維持する。標準actionのアニメーション待機はテスト専用で、productionへ入れない。WindowServerなしのテストSKIPは成功と区別する。
+- `src/Platform/macOS/ThemeFont.h/.cpp`: 初期family一致/weight 0・400・700/italicをCreate-owned CTFontへ接続する。未対応family/weight/aliasを黙って代替せずnot_supportedとする。既定fontやGDI fallback全体の一致は未検証。
 - `CMakeLists.txt`, `.github/workflows/`: macOS基盤、Windows回帰確認。
 - `src/Platform/macOS/ThemeDraw.h/.cpp`の文字境界: CTFontRefは呼出し側が選択した物理ピクセルサイズを借用する。前景のNone/混色/Alpha無視、文字行列/位置・clip/CTMを保持する。MeasureThemeTextPixelsは未省略の行寸法を返し、失敗時は出力不変。leadingをGDI internal leadingやStyleの追加高さと混同しない。初期の単一行APIをDrawText全互換と扱わず、改行/制御文字の拒否と未検証のGDI省略/フォント差を維持する。
-将来のAppKit/Objective-C++はOS境界に集約し、TS/EPG/ARIBを再実装しない。
+AppKit/Objective-C++はOS境界に集約し、TS/EPG/ARIBを再実装しない。
 
 ## ビルドとテスト
 `BUILD_MACOS.md`と`TESTING.md`に従う。最低限Debug/ReleaseのビルドとCTestを実施する。
@@ -70,4 +73,4 @@ GPL-2.0-or-laterと第三者ライセンスを維持する。配布時は対応�
 作業・変更ファイル・実装機能・設計理由・可読性・ビルド・テスト・CI・未検証項目・問題・ライセンス/セキュリティ・残課題・次の優先作業を、成功/失敗/未実施を区別して報告する。
 会話は自然で親しみやすい日本語で行う。
 
-フォント境界: FontMetrics.hの行高式は元のGDI整数メトリクスで使い、CoreText leadingと混同しない。FontSettingsParsing.hは空項目/先頭ASCII空白/末尾空白と借用viewを保持し、数値変換は呼出し側へ残す。macOS FontInput.hの項目入力は63 UTF-16コード単位まで。ReadFontSizeSettingは.PointSize優先/0はUndefined/欠落と空だけ高さから推定する。LOGFONT全体・旧Name/Size/Weight/Italic解決とフォント選択は未実装。SettingsInteger.hはCSettings intの15文字/StrToIntW規則で、Style数値やLOGFONTの63文字数値・flagsと混同しない。
+フォント境界: FontMetrics.hの行高式は元のGDI整数メトリクスで使い、CoreText leadingと混同しない。FontSettingsParsing.hは空項目/先頭ASCII空白/末尾空白と借用viewを保持し、数値変換は呼出し側へ残す。macOS FontInput.hの項目入力は63 UTF-16コード単位まで。ReadFontSizeSettingは.PointSize優先/0はUndefined/欠落と空だけ高さから推定する。LOGFONT全体・旧Name/Size/Weight/Italic解決と既定/設定フォントの全体対応付けは未実装。SettingsInteger.hはCSettings intの15文字/StrToIntW規則で、Style数値やLOGFONTの63文字数値・flagsと混同しない。
