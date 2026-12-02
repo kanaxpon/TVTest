@@ -243,6 +243,55 @@ bool ValidPixelContext(CGContextRef Context, CGRect Rect, CGFloat Scale)
 		&& transform.tx == std::trunc(transform.tx) && transform.ty == std::trunc(transform.ty);
 }
 
+bool NormalizeSingleLineText(std::u16string_view &Text)
+{
+	const auto end = Text.find(u'\0');
+	if (end != std::u16string_view::npos)
+		Text = Text.substr(0, end);
+	if (Text.size() > static_cast<std::size_t>((std::numeric_limits<CFIndex>::max)()))
+		return false;
+	for (std::size_t i = 0; i < Text.size(); ++i) {
+		const auto ch = Text[i];
+		if (ch < 0x20 || (ch >= 0x7f && ch <= 0x9f) || ch == 0x2028 || ch == 0x2029)
+			return false;
+		if (ch >= 0xd800 && ch <= 0xdbff) {
+			if (++i == Text.size() || Text[i] < 0xdc00 || Text[i] > 0xdfff)
+				return false;
+		} else if (ch >= 0xdc00 && ch <= 0xdfff) {
+			return false;
+		}
+	}
+	return true;
+}
+
+CTLineRef CreateTextLine(CTFontRef Font, std::u16string_view Text, CGColorRef Color = nullptr)
+{
+	const void *keys[] = {kCTFontAttributeName, kCTForegroundColorAttributeName};
+	const void *values[] = {Font, Color};
+	CFPtr<CFDictionaryRef> attributes(CFDictionaryCreate(kCFAllocatorDefault, keys, values, Color ? 2 : 1,
+		&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks), CFRelease);
+	if (!attributes)
+		return nullptr;
+	CFPtr<CFStringRef> string(CFStringCreateWithCharacters(kCFAllocatorDefault,
+		reinterpret_cast<const UniChar *>(Text.data()), static_cast<CFIndex>(Text.size())), CFRelease);
+	if (!string)
+		return nullptr;
+	CFPtr<CFAttributedStringRef> attributed(CFAttributedStringCreate(kCFAllocatorDefault,
+		string.get(), attributes.get()), CFRelease);
+	return attributed ? CTLineCreateWithAttributedString(attributed.get()) : nullptr;
+}
+
+bool GetLineMetrics(CTLineRef Line, ThemeTextMetrics *Metrics)
+{
+	ThemeTextMetrics result;
+	result.Width = CTLineGetTypographicBounds(Line, &result.Ascent, &result.Descent, &result.Leading);
+	if (!std::isfinite(result.Width) || !std::isfinite(result.Ascent)
+			|| !std::isfinite(result.Descent) || !std::isfinite(result.Leading))
+		return false;
+	*Metrics = result;
+	return true;
+}
+
 }
 
 bool DrawTheme(CGContextRef Context, CGRect Rect, const Theme::SolidStyle &Style)
@@ -447,6 +496,18 @@ bool DrawThemeBackgroundPixels(CGContextRef Context, CGRect *PixelRect, CGFloat 
 	return true;
 }
 
+bool MeasureThemeTextPixels(CTFontRef Font, std::u16string_view Text, ThemeTextMetrics *Metrics)
+{
+	if (!Font || !Metrics || !NormalizeSingleLineText(Text))
+		return false;
+	if (Text.empty()) {
+		*Metrics = {};
+		return true;
+	}
+	CFPtr<CTLineRef> line(CreateTextLine(Font, Text), CFRelease);
+	return line && GetLineMetrics(line.get(), Metrics);
+}
+
 bool DrawThemeTextPixels(CGContextRef Context, CGRect PixelRect, CGFloat BackingScale,
 	const Theme::ForegroundStyle &Style, CTFontRef Font, std::u16string_view Text,
 	ThemeTextOptions Options)
@@ -458,22 +519,8 @@ bool DrawThemeTextPixels(CGContextRef Context, CGRect PixelRect, CGFloat Backing
 		return true;
 	if ((Style.Fill.Type != Theme::FillType::Solid && Style.Fill.Type != Theme::FillType::Gradient) || !Font)
 		return false;
-	const auto end = Text.find(u'\0');
-	if (end != std::u16string_view::npos)
-		Text = Text.substr(0, end);
-	if (Text.size() > static_cast<std::size_t>((std::numeric_limits<CFIndex>::max)()))
+	if (!NormalizeSingleLineText(Text))
 		return false;
-	for (std::size_t i = 0; i < Text.size(); ++i) {
-		const auto ch = Text[i];
-		if (ch < 0x20 || (ch >= 0x7f && ch <= 0x9f) || ch == 0x2028 || ch == 0x2029)
-			return false;
-		if (ch >= 0xd800 && ch <= 0xdbff) {
-			if (++i == Text.size() || Text[i] < 0xdc00 || Text[i] > 0xdfff)
-				return false;
-		} else if (ch >= 0xdc00 && ch <= 0xdfff) {
-			return false;
-		}
-	}
 	if (Text.empty())
 		return true;
 	const auto color = Style.Fill.GetSolidColor();
@@ -484,26 +531,11 @@ bool DrawThemeTextPixels(CGContextRef Context, CGRect PixelRect, CGFloat Backing
 	CFPtr<CGColorRef> foreground(CGColorCreate(space.get(), components), CFRelease);
 	if (!foreground)
 		return false;
-	const void *keys[] = {kCTFontAttributeName, kCTForegroundColorAttributeName};
-	const void *values[] = {Font, foreground.get()};
-	CFPtr<CFDictionaryRef> attributes(CFDictionaryCreate(kCFAllocatorDefault, keys, values, 2,
-		&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks), CFRelease);
-	if (!attributes)
-		return false;
-	const auto createLine = [&](std::u16string_view text) -> CTLineRef {
-		CFPtr<CFStringRef> string(CFStringCreateWithCharacters(kCFAllocatorDefault,
-			reinterpret_cast<const UniChar *>(text.data()), static_cast<CFIndex>(text.size())), CFRelease);
-		if (!string)
-			return nullptr;
-		CFPtr<CFAttributedStringRef> attributed(CFAttributedStringCreate(kCFAllocatorDefault,
-			string.get(), attributes.get()), CFRelease);
-		return attributed ? CTLineCreateWithAttributedString(attributed.get()) : nullptr;
-	};
-	CFPtr<CTLineRef> line(createLine(Text), CFRelease);
+	CFPtr<CTLineRef> line(CreateTextLine(Font, Text, foreground.get()), CFRelease);
 	if (!line)
 		return false;
 	if (Options.EndEllipsis && CTLineGetTypographicBounds(line.get(), nullptr, nullptr, nullptr) > PixelRect.size.width) {
-		CFPtr<CTLineRef> token(createLine(u"\u2026"), CFRelease);
+		CFPtr<CTLineRef> token(CreateTextLine(Font, u"\u2026", foreground.get()), CFRelease);
 		if (!token)
 			return false;
 		// CoreText returns null when the token cannot fit. Keep the original
@@ -513,12 +545,11 @@ bool DrawThemeTextPixels(CGContextRef Context, CGRect PixelRect, CGFloat Backing
 		if (truncated)
 			line = std::move(truncated);
 	}
-	CGFloat ascent = 0, descent = 0;
-	const auto width = CTLineGetTypographicBounds(line.get(), &ascent, &descent, nullptr);
-	if (!std::isfinite(width) || !std::isfinite(ascent) || !std::isfinite(descent))
+	ThemeTextMetrics metrics;
+	if (!GetLineMetrics(line.get(), &metrics))
 		return false;
-	const auto x = PixelRect.origin.x + (Options.HorizontalCenter ? (PixelRect.size.width - width) / 2 : 0);
-	const auto y = PixelRect.origin.y + (PixelRect.size.height - ascent - descent) / 2 + ascent;
+	const auto x = PixelRect.origin.x + (Options.HorizontalCenter ? (PixelRect.size.width - metrics.Width) / 2 : 0);
+	const auto y = PixelRect.origin.y + (PixelRect.size.height - metrics.Ascent - metrics.Descent) / 2 + metrics.Ascent;
 	if (!std::isfinite(x) || !std::isfinite(y))
 		return false;
 	// Text matrix/position are not covered by SaveGState. Preserve them too.

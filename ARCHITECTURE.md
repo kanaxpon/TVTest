@@ -138,3 +138,5 @@ macOS ReadColorSchemeFileは一回の全値入力の成功後に指定されたn
 初回のSetDefaultと再読込の前値保持は従来どおり。GUI反映・保存・視聴は未実装。文字/窓の表示境界を次に進める。
 
 CoreText初期境界（22回目）: DrawThemeTextPixelsは既存ForegroundStyleからGetSolidColorで色を解決し、OS側でCTLineへ接続する。フォントとContextは借用、生成したCF/CGオブジェクトはRAIIで所有する。フォントサイズ/矩形は物理ピクセルで受け、backing倍率を一度だけ除く。文字位置/文字行列はgraphics stateに依存せず明示復元する。UIのフォント選択・状態/コマンド・ウィンドウは別責務として未実装。GDI全フラグ/省略/フォント一致を提供する汎用互換層ではない。
+
+文字寸法境界（23回目）: MeasureThemeTextPixelsとDrawThemeTextPixelsはNUL/UTF-16検証、CTLine生成と有限値の測定を共有する。測定結果は未省略のtypographic boundsで、出力は成功時だけ更新する。CoreText leadingをGDI internal leadingや本家Styleの追加高さへ変換しない。比較テストでは要求フォントに加えて実フォント名を記録し、OSの暗黙fallbackを同じフォントと誤認しない。

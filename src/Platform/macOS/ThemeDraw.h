@@ -34,6 +34,19 @@ namespace TVTest::MacOS
 	// Empty/inverted interiors have no fill pixels; the border still succeeds.
 	bool DrawThemeBackgroundPixels(CGContextRef Context, CGRect *PixelRect, CGFloat BackingScale,
 		const Theme::BackgroundStyle &Style, int DPI);
+	struct ThemeTextMetrics
+	{
+		double Width = 0;
+		CGFloat Ascent = 0;
+		CGFloat Descent = 0;
+		CGFloat Leading = 0;
+	};
+	// Untruncated CoreText line metrics, in the same physical-pixel units as
+	// DrawThemeTextPixels. Not GDI TEXTMETRIC / an integer widget height.
+	// Same NUL/control/UTF-16 rules. Empty text gives zeros. Failure preserves
+	// output; Font is borrowed and no graphics context is touched.
+	bool MeasureThemeTextPixels(CTFontRef Font, std::u16string_view Text, ThemeTextMetrics *Metrics);
+
 	struct ThemeTextOptions
 	{
 		bool HorizontalCenter = false;

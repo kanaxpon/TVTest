@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "Platform/macOS/ThemeDraw.h"
 #include "Platform/macOS/ThemeInput.h"
+#include "text_reference_samples.h"
 #include <array>
 #include <filesystem>
+#include <fstream>
+#include <iomanip>
 #include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <limits>
+#include <memory>
+#include <type_traits>
 #include <vector>
 
 namespace {
@@ -131,6 +136,64 @@ bool TextCases(CTFontRef font)
 	return ok;
 }
 
+bool Measurements(CTFontRef font)
+{
+	bool ok = true;
+	MacOS::ThemeTextMetrics metrics{123, 4, 5, 6};
+	ok &= Check(MacOS::MeasureThemeTextPixels(font, u"M", &metrics), "Measurement failed");
+	const UniChar character = 'M';
+	CGGlyph glyph = 0;
+	CGSize advance{};
+	ok &= Check(CTFontGetGlyphsForCharacters(font, &character, &glyph, 1), "Reference glyph missing");
+	CTFontGetAdvancesForGlyphs(font, kCTFontOrientationHorizontal, &glyph, &advance, 1);
+	ok &= Check(std::abs(metrics.Width - advance.width) < 0.000001 && metrics.Ascent > 0
+		&& metrics.Descent >= 0 && std::isfinite(metrics.Leading), "Measured width differs from native glyph advance");
+	for (auto text : TextReferenceSamples)
+		ok &= Check(MacOS::MeasureThemeTextPixels(font, text, &metrics) && metrics.Width > 0, "Sample measurement failed");
+	ok &= Check(MacOS::MeasureThemeTextPixels(font, u"", &metrics) && metrics.Width == 0
+		&& metrics.Ascent == 0 && metrics.Descent == 0 && metrics.Leading == 0, "Empty measurement differs");
+	const char16_t nul[] = {u'M', 0, 0xd800};
+	ok &= Check(MacOS::MeasureThemeTextPixels(font, {nul, 3}, &metrics)
+		&& std::abs(metrics.Width - advance.width) < 0.000001, "Measured NUL rule differs");
+	metrics = {123, 4, 5, 6};
+	const char16_t invalid[] = {0xd800};
+	ok &= Check(!MacOS::MeasureThemeTextPixels(font, {invalid, 1}, &metrics)
+		&& !MacOS::MeasureThemeTextPixels(font, u"a\nb", &metrics)
+		&& !MacOS::MeasureThemeTextPixels(nullptr, u"M", &metrics)
+		&& !MacOS::MeasureThemeTextPixels(font, u"M", nullptr)
+		&& metrics.Width == 123 && metrics.Ascent == 4 && metrics.Descent == 5 && metrics.Leading == 6,
+		"Failed measurement changed output");
+	return ok;
+}
+
+bool MetricReference(const char *path)
+{
+	const auto font = CTFontCreateWithName(CFSTR("Arial"), 18, nullptr);
+	if (!font) return false;
+	const std::unique_ptr<std::remove_pointer_t<CTFontRef>, decltype(&CFRelease)> owned(font, CFRelease);
+	const auto name = CTFontCopyPostScriptName(font);
+	if (!name) return false;
+	const std::unique_ptr<std::remove_pointer_t<CFStringRef>, decltype(&CFRelease)> ownedName(name, CFRelease);
+	char actual[256]{};
+	if (!CFStringGetCString(name, actual, sizeof(actual), kCFStringEncodingUTF8)) return false;
+	std::ofstream output(path);
+	output << "# requested=Arial; size=18 physical pixels; actual-postscript=" << actual << '\n';
+	output << "case\twidth\tascent\tdescent\tleading\tinput_utf16\n";
+	output << std::setprecision(17);
+	int index = 0;
+	for (auto text : TextReferenceSamples) {
+		MacOS::ThemeTextMetrics metrics;
+		if (!MacOS::MeasureThemeTextPixels(font, text, &metrics)) return false;
+		output << index++ << '\t' << metrics.Width << '\t' << metrics.Ascent << '\t'
+			<< metrics.Descent << '\t' << metrics.Leading << '\t';
+		output << std::hex << std::setfill('0');
+		for (char16_t ch : text) output << std::setw(4) << static_cast<unsigned>(ch);
+		output << std::dec << '\n';
+	}
+	output.flush();
+	return static_cast<bool>(output);
+}
+
 bool ThemeFiles(const std::filesystem::path &directory, CTFontRef font)
 {
 	namespace D = TVTest::ColorSchemeData;
@@ -177,12 +240,14 @@ bool ThemeFiles(const std::filesystem::path &directory, CTFontRef font)
 
 int main(int argc, char **argv)
 {
-	if (argc != 2)
+	if (argc != 3)
 		return 2;
 	const auto font = CTFontCreateWithName(CFSTR("Helvetica"), 18, nullptr);
 	if (!font)
 		return 1;
 	bool ok = TextCases(font);
+	ok &= Measurements(font);
+	ok &= MetricReference(argv[2]);
 	ok &= ThemeFiles(argv[1], font);
 	CFRelease(font);
 	return ok ? 0 : 1;

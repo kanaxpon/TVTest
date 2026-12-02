@@ -549,3 +549,10 @@ ReadColorSchemeFileを追加し、一回の全値入力に成功した後だけ�
 開始HEAD 1063bb01、macos-port。AGENTS/PLAN/STATUS/ビルド・テスト資料、直前差分/履歴/サブモジュールを確認。前回macOS 46787730316・Windows 46787730323は成功済み。既存.DS_Store/docsは保持する。
 Windows専用windows-text-reference-testを独立CTestへ追加。CreateFontWの要求Arial/-18と実際のGetTextFaceW/DPI、GetTextMetricsWの高さ/上昇/下降/internal leading、GetTextExtentPoint32W幅、DrawTextWのSINGLELINE/VCENTER/NOPREFIX/END_ELLIPSISの結果を36ケースのTSVとして保存する。英語の連続文字/単語/記号と日本語、1〜512pxの幅を使う。DT_MODIFYSTRINGは診断だけで、追加4文字と終端・ガード用の余裕を確保し、文字列はUTF-16 hexで記録する。本家アプリの呼出し・フォント・GUIは変更しない。
 公式DrawTextW仕様 https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-drawtextw を確認した。実フォントや寸法を決め打ちせず、CoreTextとの一致を主張しない。Windows実行はCIで確認する。次にMac側の描画と同じ行による寸法測定を追加する。
+
+## 継続作業23回目: 課題B CoreTextの寸法測定境界
+MeasureThemeTextPixelsとThemeTextMetricsを追加。未省略の幅/上昇/下降/leadingを物理ピクセルで返す。描画とNUL/UTF-16/制御文字規則、CTLine生成、有限値検証を共有し、測定失敗は出力不変、空文字は全0。フォント/Contextを新規所有せず、既定フォントやウィジェット高さへの変換を追加しない。既存文字描画の配置/色/省略アルゴリズムは維持する。
+WindowsとMacの比較用4文字列をtests/text_reference_samples.hへ共有した。Macのテストは要求Arial/18と実PostScript名、未省略の行寸法をmac-text-reference.tsvへ保存する。測定は単一MのCTFontGetAdvancesForGlyphs、NUL/空/不正UTF-16/改行/無効出力/失敗時保持を検証。実測値はMacの要求ArialがArialMT、英語行と日本語fallback行のleadingにも差があるため、元のGDI高さを推測で置き換えない。
+ローカル最終Debug/Release/ASan+UBSanビルドと全CTest各22/22成功。Debug/Releaseの20対象ずつの解析レポートはdiagnostics全0件。ヘッダ整理後もDebug全ビルド/22テスト成功、Windowsの共有fixtureは次CIで確認する。初回のWindows実測テストはCIの独立検証ステップで成功済み、全体ビルドと成果物はまだ確認中。
+変更: ThemeDraw.h/.cpp、tests/theme_text.cpp、tests/windows_text_reference.cpp、tests/text_reference_samples.h、CMakeLists.txt、macOS workflow、AGENTS/ARCHITECTURE/BUILD/GUI_COMPATIBILITY/PLAN/STATUS/TESTING。自己レビューで所有権・借用view・成功時のみ出力更新・CFIndex範囲・元の描画状態/色/倍率・共有fixtureの一致・OS分離を確認。GPL/本家GUI/固定サブモジュールを維持。新規依存/秘密情報/実放送素材なし。既存.DS_Store/docsと生成ログ/TSVは非コミット。本家push/履歴書換/マージ/正式公開なし。
+Windows/GDIとCoreTextのフォントメトリクス、単語単位の省略・極小幅、GUI実画像の一致は未検証。フォント設定の適用とStyle行高/主窓/操作接続も未実装。次は実測値を確認し、根拠が得られた省略/フォント差から修正する。

@@ -2,11 +2,13 @@
 // Record native GDI behavior; no installed font or font metrics are assumed.
 #define NOMINMAX
 #include <windows.h>
+#include "text_reference_samples.h"
 #include <algorithm>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -59,13 +61,12 @@ int main(int argc, char **argv)
 	output << "# requested=Arial; lfHeight=-18; actual-face-utf16=" << Hex(face)
 		<< "; dpi=" << GetDeviceCaps(context.DC, LOGPIXELSY) << '\n';
 	output << "case\twidth\theight\textent\ttmHeight\tascent\tdescent\tinternalLeading\tinput_utf16\tmodified_utf16\n";
-	const std::wstring_view samples[] = {L"ABCDEFGHIJKLMNO", L"alpha beta gamma", L"TVTest & &&",
-		L"\u65e5\u672c\u8a9e\u306e\u756a\u7d44\u540d"};
 	int cases = 0;
-	for (const auto sample : samples) {
+	for (const auto text : TextReferenceSamples) {
+		const std::wstring sample(text.begin(), text.end());
 		SIZE extent{};
 		if (!GetTextExtentPoint32W(context.DC, sample.data(), static_cast<int>(sample.size()), &extent)) return 1;
-		for (const int width : {1, 5, 10, 20, 40, 80, 120, 180, 512}) {
+		for (const int width : TextReferenceWidths) {
 			// DT_MODIFYSTRING can append four characters; retain a guard beyond them.
 			std::vector<wchar_t> buffer(sample.size() + 6, 0);
 			std::copy(sample.begin(), sample.end(), buffer.begin());

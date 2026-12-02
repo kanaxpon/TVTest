@@ -6,7 +6,7 @@ macOSでは描画にCoreGraphics.framework、INI文字コード変換にCoreFoun
 最低OSでの実行は未検証。実機確認環境は`PORTING_STATUS.md`参照。
 Styleの単位変換と物理ピクセル描画もテスト対象。AppKitのウィンドウや画面倍率選択の実装があるという意味ではない。
 テーマ描画ライブラリには単色/通常（半透明を含む）/光沢/縞グラデーションに加え、単色・凹み・浮き出し枠線の物理ピクセル描画を含む。新しい依存パッケージは不要。
-FillStyleの振り分けと枠→内側を描くBackgroundStyleの合成も実装済み。Style数値トークンの共有パーサーは実装済み。INIの行/セクション/項目切分けも共有化済み。macOSの読込専用INI入力も実装済み。既定CP932、明示UTF-8、UTF-16LE BOMを読み、共有解析へ渡せるUTF-16文字列を返す。ReadStyleEntriesで最初のStyles節の数値/bool/引用符文字列を型付きsetterへ渡せる。Settings節のDPI/4フラグの入力も接続済み。GUI反映、文字描画・保存は未実装。
+FillStyleの振り分けと枠→内側を描くBackgroundStyleの合成も実装済み。Style数値トークンの共有パーサーは実装済み。INIの行/セクション/項目切分けも共有化済み。macOSの読込専用INI入力も実装済み。既定CP932、明示UTF-8、UTF-16LE BOMを読み、共有解析へ渡せるUTF-16文字列を返す。ReadStyleEntriesで最初のStyles節の数値/bool/引用符文字列を型付きsetterへ渡せる。Settings節のDPI/4フラグの入力も接続済み。限定的な単一行文字描画と寸法測定は実装済み。GUI反映・保存は未実装。
 
 必要なもの: Git、Apple ClangとmacOS SDK（Xcode/Command Line Tools 15.3以降が目安）、CMake 3.24以上、Python 3。
 今回の検証はCMake 3.31.6。本家LibISDBに合わせC++20を使用する。
@@ -97,3 +97,5 @@ CIのmacOS標準ランナーはmacos-26（公式arm64ラベル）へ固定する
 CIは単一のarm64ジョブでDebug→Releaseを順次検証する。ローカルでも `bash tools/ci-macos.sh Debug` / `bash tools/ci-macos.sh Release` で同じ手順を実行できる（CMake/CTestがPATHに必要）。構成別build/debug・build/releaseへビルド/CTestログと19対象の解析結果を保存する。Debug失敗時もホスト検証が成功し取消されていなければReleaseを実行し、Debugの失敗は保持する。30分制限は実行時間であり、割当待ちを延長するものではない。
 
 単一行文字描画の初期境界DrawThemeTextPixelsを追加したため、描画ライブラリはOS標準のCoreText/CoreFoundationもリンクする。フォントは呼出し側が物理ピクセルサイズのCTFontRefで指定する。既定フォントの選択・設定フォントの対応付け・AppKit主窓は未実装。CIの解析対象は文字テストを含む20対象になった。
+
+文字寸法はMeasureThemeTextPixelsで未省略のCoreText行から取得できる。フォント/サイズ/入力規則は文字描画と共通で、結果は物理ピクセルの幅・上昇・下降・leading。ウィジェット高さやWindows TEXTMETRICに自動変換せず、既存Styleの寸法処理とは分離する。テスト/CI成果物のmac-text-reference.tsvに実フォント名を含めて記録する。

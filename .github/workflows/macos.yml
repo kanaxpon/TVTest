@@ -40,8 +40,10 @@ jobs:
             build/debug/Testing/Temporary/
             build/debug/tvtest-tsinspect
             build/debug/*.plist
+            build/debug/mac-text-reference.tsv
             build/release/build.log
             build/release/Testing/Temporary/
             build/release/tvtest-tsinspect
             build/release/*.plist
+            build/release/mac-text-reference.tsv
           retention-days: 7
