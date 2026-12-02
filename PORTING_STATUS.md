@@ -685,3 +685,5 @@ Mac ReadFontSettingsは一回のINI入力からprimary/旧Name/Size/Weight/Itali
 この設定全体のローカル最終確認: Debug/Release/ASan+UBSan各29/29（native窓省略なし）、独立共通18/18成功。font-settings/settings-integer/ini-inputのClang解析diagnostics各0件。長い数値を15文字で切らないこと、face31コード単位でsurrogateが分割されても入力段階では勝手に正規化しないこと、primary/legacyのリセット差・欠落/明示0・失敗時出力保持をレビュー/検証した。Windowsの元LOGFONT型はaliasとして維持し、数値読込は元APIのまま。全native整数/flags比較と既存アプリのMSVCビルドはpush後のCIで確認する。次はこのStyle::FontをCoreText選択へ接続する。
 
 Windows a61540d1の46825613438でnative flagsの比較が失敗（共通検証で停止、全アプリビルドは未実施）。StrToIntWと異なり、wcstoulは多数のUTF-16空白/数字を受け入れることを全先頭文字の実測で確認した。ASCIIだけとした実装判断を修正し、観測されたwide CRTの固定表へ合わせる。ホストのlocale/Unicode版へ依存せず、全65,536比較を残す。Microsoft公式CRT資料も確認したが、文字分類の詳細はnative実測を基準にする: https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/strtoul-strtoul-l-wcstoul-wcstoul-l 。Unicodeゼロ/hex前置き/複数字の系列比較も追加し、修正のCIを優先する。
+
+e826d175のWindows 46826341050で残った差は17数字体系のゼロのみ。系列診断で全角/Arabicゼロもoctal/hex前置き判定へ使われることを実測（全角0x7→7、全角08→0）。digit変換を基数判定にも使用するよう修正。テストの期待値を緩めずnative比較を継続する。

@@ -35,6 +35,12 @@ bool Cases()
 		&& flags("0x7") == 7 && flags("07") == 7 && flags("08") == 0 && flags("0x") == 0
 		&& flags("4294967296") == 0xffffffffU && flags("-4294967295") == 1
 		&& flags("-4294967296") == 0xffffffffU && flags("0X100000000") == 0xffffffffU;
+	if constexpr (sizeof(CharT) > 1) {
+		const CharT unicodeHex[] = {CharT(0xff10),CharT('x'),CharT('7')};
+		const CharT unicodeOctal[] = {CharT(0x0660),CharT('1'),CharT('2')};
+		ok &= TVTest::SettingsParsing::ParseFontFlags(View(unicodeHex,3)) == 7
+			&& TVTest::SettingsParsing::ParseFontFlags(View(unicodeOctal,3)) == 10;
+	}
 	std::basic_string<CharT> longNumber(62, CharT('0'));
 	longNumber += CharT('7');
 	ok &= TVTest::SettingsParsing::ParseDecimalPrefix(View(longNumber)) == 7

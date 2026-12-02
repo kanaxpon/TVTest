@@ -72,8 +72,8 @@ std::uint32_t ParseFontFlags(std::basic_string_view<CharT> Text) noexcept
 		if (ch >= CharT('A') && ch <= CharT('F')) return static_cast<unsigned>(ch - CharT('A')) + 10;
 		return 16;
 	};
-	unsigned base = !Text.empty() && Text.front() == CharT('0') ? 8 : 10;
-	if (Text.size() >= 3 && Text[0] == CharT('0') && (Text[1] == CharT('x') || Text[1] == CharT('X')) && digit(Text[2]) < 16) {
+	unsigned base = !Text.empty() && digit(Text.front()) == 0 ? 8 : 10;
+	if (Text.size() >= 3 && digit(Text[0]) == 0 && (Text[1] == CharT('x') || Text[1] == CharT('X')) && digit(Text[2]) < 16) {
 		base = 16;
 		Text.remove_prefix(2);
 	}
