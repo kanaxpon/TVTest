@@ -488,3 +488,7 @@ ColorSchemeStyle.hへ本家GetGradientStyle/GetFillStyle/GetBorderStyleを共有
 開始HEAD 6f47a423。AGENTS/PLAN/STATUS/関連資料、履歴・サブモジュールと前回CIを確認。87b0ceb8のWindowsは成功済み、macOSは開始時点でまだランナー待機。既存未追跡.DS_Store/docsを保持する。
 ColorSchemeFile.hのFileNameFallbackへ本家Load(path)の127コード単位切捨て→拡張子削除を共有化し、WindowsはPathFindFileNameを維持して同じ補完処理を使う。空白/末尾ドット/先頭ドット/複数ドット/終端NULと無正規化を保つ。公式PathFindExtension仕様の空白制限を確認し、実装の細部はWindows PathRemoveExtensionWとの比較で検証する。
 独立13/13成功。3文字型のルールと上限順序を検証し、Windowsでは5,471件の実API比較を実行するよう追加。自己レビュー後に保存し、macOSパス状態との接続へ進む。Windows実行結果は終了時に記録する。
+
+## 継続作業20回目: 課題B macOSファイル名/パス状態
+ReadColorSchemeFileを追加し、一回の全値入力に成功した後だけ指定されたネイティブパスを保持し、最終Nameが空ならファイル名補完を使う。元のCColorScheme::Load(path)と同じく既存の非空名・空白だけの名前を維持し、明示空名は補完対象とする。パスの絶対化/正規化/実体解決はしない。I/O/必須節失敗は全出力不変、変換/割当例外は伝播して途中更新を巻き戻さない。
+日本語名・複数拡張子・127コード単位での切捨て、保持名・空白名、指定パスの./保持、全状態の失敗時保持を検証。Debug/Release/ASan+UBSanビルドと最終CTest各21/21、独立13/13成功、ファイル名/ファイル統合の静的解析2対象各0件。自己レビューでPath/LoadedPathの寿命・代入順・前値保持と元の固定長を確認した。Windowsの実API比較と全体ビルドはpush後に確認する。

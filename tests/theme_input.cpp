@@ -205,6 +205,44 @@ bool WholeSchemeInputs(const std::filesystem::path &directory)
 	return Check(count == 21, "Expected 21 full theme fixtures") && ok;
 }
 
+bool SchemeFileBoundary()
+{
+	namespace D = TVTest::ColorSchemeData;
+	namespace T = TVTest::Theme;
+	Fixture file;
+	file.Path = file.Directory / "." / "日本語.theme.httheme";
+	file.Write("[ColorScheme]\nName=\"\"\nBase=light\nStatusBack=#123456\n");
+	std::array<Color, D::NUM_COLORS> colors;
+	std::array<T::FillStyle, D::NUM_GRADIENTS> fills;
+	std::array<T::BorderType, D::NUM_BORDERS> borders;
+	std::bitset<D::NUM_COLORS> loaded;
+	D::StateView<Color, T::FillStyle> state{colors, loaded, fills, borders};
+	D::SetDefaultValues(state, D::ToThemeColor);
+	std::u16string name = u"old"; bool light = false;
+	std::filesystem::path loadedPath = "old.httheme";
+	std::error_code error;
+	bool ok = Check(Mac::ReadColorSchemeFile(file.Path, state, name, light, loadedPath, error) && !error
+		&& name == u"日本語.theme" && light && loadedPath.native() == file.Path.native()
+		&& colors[D::COLOR_STATUSBACK1] == Color(0x12, 0x34, 0x56), "File boundary name/path/full-values differ");
+	file.Write("[ColorScheme]\n");
+	name = u"retained";
+	ok &= Check(Mac::ReadColorSchemeFile(file.Path, state, name, light, loadedPath, error) && name == u"retained", "Retained name replaced by path");
+	file.Write("[ColorScheme]\nName=\" \"\n");
+	ok &= Check(Mac::ReadColorSchemeFile(file.Path, state, name, light, loadedPath, error) && name == u" ", "Whitespace name trimmed/fallback applied");
+	const auto savedColors = colors; const auto savedFills = fills; const auto savedBorders = borders; const auto savedLoaded = loaded;
+	const auto savedName = name; const auto savedPath = loadedPath; const bool savedLight = light;
+	file.Write("[Other]\nx=1\n");
+	ok &= Check(!Mac::ReadColorSchemeFile(file.Path, state, name, light, loadedPath, error) && error == std::errc::invalid_argument
+		&& colors == savedColors && fills == savedFills && borders == savedBorders && loaded == savedLoaded
+		&& name == savedName && light == savedLight && loadedPath == savedPath, "Missing section changed path/file state");
+	ok &= Check(!Mac::ReadColorSchemeFile(file.Directory / "missing", state, name, light, loadedPath, error) && error
+		&& loadedPath == savedPath && colors == savedColors && name == savedName, "Failed file read changed state");
+	file.Path = file.Directory / (std::string(130, 'a') + ".httheme");
+	file.Write("[ColorScheme]\nName=\"\"\n");
+	ok &= Check(Mac::ReadColorSchemeFile(file.Path, state, name, light, loadedPath, error) && name == std::u16string(127, u'a'), "Long basename truncation order differs");
+	return ok;
+}
+
 bool UpstreamThemes(const std::filesystem::path &directory)
 {
 	bool ok = true;
@@ -310,7 +348,7 @@ int main(int argc, char **argv)
 {
 	try {
 		if (argc != 2) return 2;
-		bool ok = InputRules(); ok &= StyleInputs(); ok &= FileColorFallbacks(); ok &= ResolvedFillInputs(); ok &= HeaderInputs(); ok &= WholeSchemeInputs(argv[1]); ok &= UpstreamThemes(argv[1]); ok &= FileToPixels(argv[1]);
+		bool ok = InputRules(); ok &= StyleInputs(); ok &= FileColorFallbacks(); ok &= ResolvedFillInputs(); ok &= HeaderInputs(); ok &= WholeSchemeInputs(argv[1]); ok &= SchemeFileBoundary(); ok &= UpstreamThemes(argv[1]); ok &= FileToPixels(argv[1]);
 		return ok ? 0 : 1;
 	} catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }

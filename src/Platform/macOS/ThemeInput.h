@@ -7,6 +7,7 @@
 #include "../../ThemeParsing.h"
 #include "../../ColorSchemeSettings.h"
 #include "../../ColorSchemeLoad.h"
+#include "../../ColorSchemeFile.h"
 #include <span>
 
 namespace TVTest::MacOS
@@ -159,6 +160,29 @@ bool ReadColorScheme(const std::filesystem::path &Path,
 	};
 	ColorSchemeData::LoadValues(State, Light, get, ColorSchemeData::ToThemeColor,
 		[](Theme::ThemeColor A, Theme::ThemeColor B) { return Theme::MixColor(A, B); });
+	return true;
+}
+
+
+// Path-overload boundary from CColorScheme::Load(path). Keep the supplied
+// native path exactly (no canonicalization). Only an empty final Name uses
+// the basename fallback, including explicit Name="". A retained nonempty name
+// wins. Value-read failure leaves path and all other outputs unchanged.
+// Native path-to-UTF16 conversion/allocation exceptions propagate with possible
+// partial updates, as with the existing load API. No GUI application or saving.
+template<typename Fill>
+bool ReadColorSchemeFile(const std::filesystem::path &Path,
+	ColorSchemeData::StateView<Theme::ThemeColor, Fill> State,
+	std::u16string &Name, bool &Light, std::filesystem::path &LoadedPath,
+	std::error_code &Error, IniEncoding Encoding = IniEncoding::Windows932)
+{
+	if (!ReadColorScheme(Path, State, Name, Light, Error, Encoding))
+		return false;
+	LoadedPath = Path;
+	if (Name.empty()) {
+		const auto fileName = Path.filename().u16string();
+		Name = ColorSchemeData::FileNameFallback(std::u16string_view(fileName));
+	}
 	return true;
 }
 
