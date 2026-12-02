@@ -26,6 +26,7 @@
 #include "StyleParsing.h"
 #include "StyleEntries.h"
 #include "StyleLayout.h"
+#include "FontMetrics.h"
 #include "Settings.h"
 #include "DPIUtil.h"
 #include "Common/DebugDef.h"
@@ -633,10 +634,7 @@ int GetFontHeight(HDC hdc, HFONT hfont, const IntValue &Extra, TEXTMETRIC *pText
 	if (pTextMetric != nullptr)
 		*pTextMetric = tm;
 
-	if (tm.tmInternalLeading < Extra)
-		tm.tmHeight += Extra - tm.tmInternalLeading;
-
-	return tm.tmHeight;
+	return GetFontTextHeight(tm.tmHeight, tm.tmInternalLeading, Extra).value_or(0);
 }
 
 

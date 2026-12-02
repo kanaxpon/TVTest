@@ -567,3 +567,8 @@ Windows実測では省略はU+2026ではなく3文字のperiodで、1〜20pxで�
 最終f4337012の[macOS 46790815168](https://github.com/kanaxpon/TVTest/actions/runs/46790815168)は全成功。arm64、Debug/Release各22/22と解析/成果物保存を確認。取得した両構成20レポートずつはdiagnostics全0件、mac-text-reference.tsvの実フォントは両方ArialMT。生ログ/成果物はbuild/ci-text-metrics-macos.log・build/ci-text-metrics-macosへ非コミット保存。capacity constraintsの情報注釈は残るがジョブ成功。
 [Windows 46790815181](https://github.com/kanaxpon/TVTest/actions/runs/46790815181)も本家基準/移植両ジョブ成功。独立14/14（実測36ケース含む）、本家7ケース85 assertions、既存Visual Studio全体ビルド成功。TSV36行とログをbuild/ci-text-metrics-windows・build/ci-text-metrics-windows.logへ取得。ローカル最終3構成各22/22、直前全20解析および最終変更2解析0件も成功。最終差分/サブモジュール/ライセンス/未追跡保持を確認した。資料だけは[skip ci]で保存する。
 次の接続箇所はStatusOptions.cppのStyleUtil::ReadFontSettings(Font, compatible=true)、Settings.cppのLOGFONT読込、Style.cpp::GetFontHeightとStatusView::CalcTextHeight。LOGFONTのカンマ順・空項目/前値・固定バッファ・旧設定互換とpointサイズを先に確認する。行高は元のtmHeightにmax(Extra-internalLeading,0)を加え、EM用FontHeightはtmHeight-internalLeadingを使う。今回のCoreText行寸法へ無条件置換しない。フォント設定/行高の移植、単語/RTL/中央極小幅/フォント/画像比較、AppKit主窓・操作・保存・視聴は残る。成功済みの今回CIや測定/省略を理由なく繰り返さず、この契約から再開する。
+
+## 継続作業24回目: 課題A 本家の行高計算共有
+開始HEAD 2dd7afe3、macos-port。AGENTS/PLAN/STATUS/ビルド・テスト資料、履歴/差分/固定サブモジュールを確認。前回macOS 46790815168とWindows 46790815181は成功済み。既存.DS_Store/docsは保持する。
+FontMetrics.hへStyle::GetFontTextHeightを共有化し、Windows Style.cppのGetFontHeightも同じ式へ接続。通常値はtmHeight+max(Extra-internalLeading,0)を維持し、int64で計算してint範囲外だけnullopt/呼出し側0で拒否する（元の符号付きオーバーフローを防ぐ）。TEXTMETRIC出力は従来どおり未調整の値で、EM用の高さやCoreText leadingへ置換しない。
+実測21/3とExtraの境界、159,681通りの有効な組合せ、int上下限/オーバーフローを検証する独立テストを追加。Debug全体ビルド/CTest結果は確認後追記。自己レビューで既存式の順序・IntValue変換・未調整TEXTMETRICと固定サブモジュール保持を確認。次にLOGFONTの文字列フィールド分割を共有化する。
