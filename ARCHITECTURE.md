@@ -136,3 +136,5 @@ ColorSchemeStyle.hは補完後の色配列から既存Themeスタイルを取得
 ColorSchemeFile.hのFileNameFallbackは本家Load(path)の127コード単位の固定長コピー→拡張子除去を共有する。先頭/末尾/複数ドット、空白、終端NULを保持し、trim・case・Unicode正規化はしない。basenameの取得はWindows PathFindFileNameとmacOS native path.filename()の各OSへ残す。拡張子の空白制限はMicrosoft仕様を参照し、細部はWindows PathRemoveExtensionWとの5,471件比較で照合する。
 macOS ReadColorSchemeFileは一回の全値入力の成功後に指定されたnativeパスをそのまま記録し、最終Nameが空の場合だけbasenameで補完する。明示空名は補完、既存非空名と空白だけの名前は維持する。I/O/必須節の失敗はパスを含む全出力不変。名前変換/割当例外は伝播して部分更新を巻き戻さない。パスの絶対化・正規化・実体解決はしない。POSIXの不正Unicodeファイル名からUTF-16への変換例外はこの契約に従う。
 初回のSetDefaultと再読込の前値保持は従来どおり。GUI反映・保存・視聴は未実装。文字/窓の表示境界を次に進める。
+
+CoreText初期境界（22回目）: DrawThemeTextPixelsは既存ForegroundStyleからGetSolidColorで色を解決し、OS側でCTLineへ接続する。フォントとContextは借用、生成したCF/CGオブジェクトはRAIIで所有する。フォントサイズ/矩形は物理ピクセルで受け、backing倍率を一度だけ除く。文字位置/文字行列はgraphics stateに依存せず明示復元する。UIのフォント選択・状態/コマンド・ウィンドウは別責務として未実装。GDI全フラグ/省略/フォント一致を提供する汎用互換層ではない。

@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "Platform/macOS/ThemeDraw.h"
+#include "Platform/macOS/ThemeInput.h"
+#include <array>
+#include <filesystem>
 #include <algorithm>
 #include <cmath>
 #include <iostream>
@@ -89,6 +92,19 @@ bool TextCases(CTFontRef font)
 	Bitmap centered;
 	MacOS::DrawThemeTextPixels(centered.Context, rect, 1, red, font, u"A", {true, false});
 	ok &= Check(!centered.Empty() && centered.Bytes != plain.Bytes && centered.ClippedTo(rect), "Horizontal center failed");
+	Bitmap taller;
+	MacOS::DrawThemeTextPixels(taller.Context, CGRectMake(10, 0, 180, 56), 1, red, font, u"A");
+	ok &= Check(taller.Bytes == plain.Bytes, "Vertical centering changed with an unchanged center");
+	Bitmap existingClip;
+	const auto smallClip = CGRectMake(12, 22, 24, 8);
+	CGContextClipToRect(existingClip.Context, smallClip);
+	const auto savedClip = CGContextGetClipBoundingBox(existingClip.Context);
+	MacOS::DrawThemeTextPixels(existingClip.Context, rect, 1, red, font, u"ABC");
+	ok &= Check(!existingClip.Empty() && existingClip.ClippedTo(smallClip)
+		&& CGRectEqualToRect(savedClip, CGContextGetClipBoundingBox(existingClip.Context)), "Existing clip lost");
+	Bitmap unicode;
+	ok &= Check(MacOS::DrawThemeTextPixels(unicode.Context, rect, 1, red, font, u"e\u0301 \U0001f4fa")
+		&& !unicode.Empty(), "Combining/supplementary text rejected");
 	Bitmap clipped, ellipsis;
 	const auto narrow = CGRectMake(10, 10, 55, 36);
 	MacOS::DrawThemeTextPixels(clipped.Context, narrow, 1, red, font, u"ABCDEFGHIJKLMNOPQRSTUVWXYZ", {false, false});
@@ -101,7 +117,8 @@ bool TextCases(CTFontRef font)
 	Theme::ForegroundStyle invalid = red;
 	invalid.Fill.Type = static_cast<Theme::FillType>(99);
 	ok &= Check(!MacOS::DrawThemeTextPixels(noOp.Context, rect, 1, invalid, font, u"A"), "Unknown fill accepted");
-	for (const auto text : {std::u16string_view(u"a\nb"), std::u16string_view(u"a\tb"), std::u16string_view(u"\u2028")})
+	for (const auto text : {std::u16string_view(u"a\nb"), std::u16string_view(u"a\tb"),
+		std::u16string_view(u"\u0090"), std::u16string_view(u"\u2028")})
 		ok &= Check(!MacOS::DrawThemeTextPixels(noOp.Context, rect, 1, red, font, text), "Unsupported control accepted");
 	for (const char16_t ch : {char16_t(0xd800), char16_t(0xdc00)})
 		ok &= Check(!MacOS::DrawThemeTextPixels(noOp.Context, rect, 1, red, font, {&ch, 1}), "Malformed UTF-16 accepted");
@@ -113,14 +130,60 @@ bool TextCases(CTFontRef font)
 		&& noOp.Empty(), "Invalid text inputs changed bitmap");
 	return ok;
 }
+
+bool ThemeFiles(const std::filesystem::path &directory, CTFontRef font)
+{
+	namespace D = TVTest::ColorSchemeData;
+	bool ok = true;
+	int count = 0;
+	for (const auto &entry : std::filesystem::directory_iterator(directory)) {
+		if (entry.path().extension() != ".httheme")
+			continue;
+		std::array<Color, D::NUM_COLORS> colors;
+		std::array<Theme::FillStyle, D::NUM_GRADIENTS> fills;
+		std::array<Theme::BorderType, D::NUM_BORDERS> borders;
+		std::bitset<D::NUM_COLORS> loaded;
+		D::StateView<Color, Theme::FillStyle> state{colors, loaded, fills, borders};
+		D::SetDefaultValues(state, D::ToThemeColor);
+		std::u16string name;
+		bool light = false;
+		std::filesystem::path loadedPath;
+		std::error_code error;
+		if (!MacOS::ReadColorSchemeFile(entry.path(), state, name, light, loadedPath, error))
+			return Check(false, "Text theme file load failed");
+		const auto color = colors[D::COLOR_STATUSTEXT];
+		if (entry.path().filename() == "Classic.httheme")
+			ok &= Check(color == Color(0x33, 0x33, 0x33), "Classic text color changed");
+		const Theme::ForegroundStyle foreground(Theme::FillStyle(Theme::SolidStyle{color}));
+		Bitmap reference, doubled(2);
+		const auto rect = CGRectMake(10, 10, 180, 36);
+		ok &= Check(MacOS::DrawThemeTextPixels(reference.Context, rect, 1, foreground, font, u"TVTest 日本語")
+			&& MacOS::DrawThemeTextPixels(doubled.Context, rect, 2, foreground, font, u"TVTest 日本語")
+			&& !reference.Empty() && reference.Bytes == doubled.Bytes, "File text differs across backing scales");
+		bool foundOpaque = false;
+		for (std::size_t i = 0; i < reference.Bytes.size(); i += 4) {
+			if (reference.Bytes[i + 3] == 255) {
+				foundOpaque = true;
+				ok &= Check(reference.Bytes[i] == color.Red && reference.Bytes[i + 1] == color.Green
+					&& reference.Bytes[i + 2] == color.Blue, "Loaded text RGB changed");
+			}
+		}
+		ok &= Check(foundOpaque, "Loaded text has no opaque glyph pixels");
+		++count;
+	}
+	return Check(count == 21, "Expected 21 text themes") && ok;
+}
 }
 
-int main()
+int main(int argc, char **argv)
 {
+	if (argc != 2)
+		return 2;
 	const auto font = CTFontCreateWithName(CFSTR("Helvetica"), 18, nullptr);
 	if (!font)
 		return 1;
-	const bool ok = TextCases(font);
+	bool ok = TextCases(font);
+	ok &= ThemeFiles(argv[1], font);
 	CFRelease(font);
 	return ok ? 0 : 1;
 }

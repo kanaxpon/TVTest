@@ -42,6 +42,7 @@ RAII、所有権の明確化、型安全性、const、境界検証を徹底す�
 - `src/Platform/macOS/IniInput.h/.cpp`: 読込専用INI入力。1MiB上限と短いファイル規則、既定CP932/明示UTF-8/UTF-16LE BOMを区別する。特殊ファイルを拒否し、失敗時は出力不変。同期APIをGUI作業中に呼ばない。
 - `src/Platform/macOS/`: CoreGraphics等のOS描画境界。対応外のスタイルを成功扱いしない。Glossyは本家の白混合比96/48、符号付き整数分割、Alpha無視を保ち、Normalの1px処理と区別する。Interlacedは原点基準の縞位相・黒/48・交差軸も含む1px fallbackを維持し、int64計算と可視領域だけの反復を使う。半透明NormalはRGBとAlphaの補間を分け、行/列ごとの端点Alpha、1px平均と鏡像の色反転を維持する。
 - `CMakeLists.txt`, `.github/workflows/`: macOS基盤、Windows回帰確認。
+- `src/Platform/macOS/ThemeDraw.h/.cpp`の文字境界: CTFontRefは呼出し側が選択した物理ピクセルサイズを借用する。前景のNone/混色/Alpha無視、文字行列/位置・clip/CTMを保持する。初期の単一行APIをDrawText全互換と扱わず、改行/制御文字の拒否と未検証のGDI省略/フォント差を維持する。
 将来のAppKit/Objective-C++はOS境界に集約し、TS/EPG/ARIBを再実装しない。
 
 ## ビルドとテスト

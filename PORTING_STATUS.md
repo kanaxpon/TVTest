@@ -533,3 +533,10 @@ ReadColorSchemeFileを追加し、一回の全値入力に成功した後だけ�
 これは最初の限定的な描画境界で、DrawText全体の互換実装ではない。改行/制御文字/不正UTF-16を無描画で拒否し、先頭NULで終端する。CoreTextのU+2026省略とGDIの単語境界/極小幅の挙動、Windowsとのフォントメトリクス/実画像一致は未検証。主窓・GUI接続・フォント設定読込は未実装。本家WindowsソースとGUI資産は変更しない。
 初回ビルドのCoreFoundation未リンクを修正。状態テストは文字位置設定が文字行列も更新する仕様に合わせて前値取得を修正。最終Debug/Release/ASan+UBSanビルドとCTest各22/22成功、描画/新テストのClang解析は各0件。ReleaseのCIスクリプト解析段階は実行中のファイル更新で中断したため、最終スクリプトを後で再検証する（ビルド/22テストは完了証跡あり）。
 変更はThemeDraw.h/.cpp・CMakeLists.txt・tests/theme_text.cpp・tools/ci-macos.sh・本記録。自己レビューで所有権、失敗前検証、文字状態の復元、二重倍率なし、元の前景色計算とWindows影響なしを確認。ライセンス/サブモジュールを維持し、秘密情報/放送素材なし。次に実テーマ入力→文字描画の接続と追加のクリップ/倍率検証へ進む。
+
+## 継続作業22回目: 課題B 実テーマの文字色との接続
+21本家テーマについてReadColorSchemeFileの全補完後のCOLOR_STATUSTEXTを既存ForegroundStyleへ渡し、CoreTextで日本語を含む文字を描く統合検証を追加した。Classicの#333333と各テーマの不透明画素RGB、1x/2xの同一物理画素を検証する。縦中央の同一中心テスト、既存clip内への描画とclip復元、結合文字/補助文字、C1制御文字の拒否も追加。テストのフォント指定はテスト内だけのHelveticaで、本体に既定フォントを新設していない。
+最終Debug/Release/ASan+UBSanビルド・CTest各22/22成功。実行中に変更した旧スクリプトの解析中断後、最終スクリプトでDebug/Releaseをそれぞれ完走させ、20対象ずつの静的解析diagnosticsは全0件。最後の制御文字テスト追加後も両通常構成を再ビルド/全CTest成功。サニタイザも追加後の全体22/22成功。新規依存パッケージはなし。既存LibISDB非推奨警告は残り、固定サブモジュールを無関係に変更しない。
+前回4063bf5dのmacOS 46785890764はホスト/生成CLI arm64、Debug/Releaseのビルド・各21テスト・解析・成果物保存まで全成功、Windows 46785890773も全成功。macOS証跡はbuild/ci-single-arm64-success.log。これは前回CI修正の実行証拠で、今回の文字描画のCI成功とは区別する。
+資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.mdを更新。自己レビューでCoreText/CFの所有権、初期失敗で無描画、原文字列/矩形の不変、CTM/文字状態復元、元の色計算、OS分離、CI解析範囲、実テーマ色と未検証項目の区分を確認した。本家Windows/GUI資産/ライセンス/固定サブモジュールは保持し、秘密情報・実放送素材・有料サービスの追加なし。既存.DS_Store/docsは非コミット。本家push・履歴書換・マージ・正式Releaseなし。
+次はWindowsの同一条件で単一行の省略/フォントメトリクスと画面基準を確保し、フォント設定/寸法測定を接続してからStatusView/TitleBarの実窓へ進む。限定APIをDrawText全互換やPhase 2完了と扱わない。現在Phase 2の文字描画境界まで進み、主窓/メニュー/入力/コマンド/GUI比較と視聴は未実装。今回のコミット・CI番号は終了確認に追記する。

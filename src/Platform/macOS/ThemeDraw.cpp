@@ -465,7 +465,7 @@ bool DrawThemeTextPixels(CGContextRef Context, CGRect PixelRect, CGFloat Backing
 		return false;
 	for (std::size_t i = 0; i < Text.size(); ++i) {
 		const auto ch = Text[i];
-		if (ch < 0x20 || ch == 0x7f || ch == 0x85 || ch == 0x2028 || ch == 0x2029)
+		if (ch < 0x20 || (ch >= 0x7f && ch <= 0x9f) || ch == 0x2028 || ch == 0x2029)
 			return false;
 		if (ch >= 0xd800 && ch <= 0xdbff) {
 			if (++i == Text.size() || Text[i] < 0xdc00 || Text[i] > 0xdfff)

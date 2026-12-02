@@ -127,3 +127,5 @@ macOSランナー追加対応: ユーザー記事と[GitHub公式のランナー
 継続作業21回目: macOS CIの共通手順をtools/ci-macos.shへ移し、単一arm64ホストでDebug/Releaseを順次実行する。新スクリプトそのものによるローカル両構成ビルドとCTest各21/21成功、各19対象のClang解析diagnosticsはすべて0件。bash構文/YAML構文/差分確認も成功。CIの割当失敗はテスト失敗と区別し、check-runのannotationsも確認する。ASan+UBSanはアプリ変更なしのため今回は再実行せず、前回21/21の証跡を維持する。
 
 Runner未確保の切分け: `gh run view <run-id> --repo kanaxpon/TVTest --json status,conclusion,jobs` でstepsが空なら、`--log-failed`が空でも成功と判断しない。`gh api repos/kanaxpon/TVTest/check-runs/<job-id>/annotations` で実行前の割当エラーを確認する。UIでは該当run/jobのAnnotationsを見る。`The job was not acquired by Runner of type hosted even after multiple attempts` はコンパイラ/テストの失敗ではなくホスト未確保であり、アプリの修正対象を推測しない。再実行は新しい割当要求で、成功を保証しない。標準の無料arm64以外へ無断で切替えず、待機を成功扱いせずSTATUSにrun URLと状態を記録する。
+
+継続作業22回目: tvtest-theme-textを追加。UTF-16の日本語・結合文字/補助文字・文字どおりの&・NUL終端・前景色/128:127混色・入力Alpha無視、同じ物理矩形/フォントの1x/2x一致、縦/水平中央、末尾省略/clipと既存clip、CTM/文字行列/文字位置の保持、None/空/不正入力を検証する。実際の21テーマのReadColorSchemeFile→StatusText→CoreText文字描画を接続し、Classicの既知RGBと全テーマの不透明画素/倍率一致を確認する。フォントはテストだけでHelveticaを明示する。Windowsの同一フォント/実画像、GDIの単語境界省略との完全一致は未検証であり、このテストをGUI互換性の完了証拠とはしない。
