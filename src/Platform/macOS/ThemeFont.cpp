@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "ThemeFont.h"
+#include "../../StyleScaling.h"
 #include <cmath>
 #include <limits>
 #include <memory>
@@ -43,4 +44,38 @@ CTFontRef CreateThemeFont(std::u16string_view Family, CGFloat PixelSize, int Wei
 	Error.clear();
 	return result.release();
 }
+CTFontRef CreateThemeFont(const Style::Font &Font, int DPI, std::error_code &Error, bool ScaleFont)
+{
+	Error = std::make_error_code(std::errc::invalid_argument);
+	if (DPI < 1) return nullptr;
+	const auto &lf = Font.LogFont;
+	std::int64_t height = lf.lfHeight;
+	if (ScaleFont && Font.Size.Unit != Style::UnitType::Undefined) {
+		const auto pixels = Style::ToPhysicalPixels(Font.Size, DPI);
+		if (!pixels) { Error = std::make_error_code(std::errc::result_out_of_range); return nullptr; }
+		// RealizeFontSize preserves the original height when scaling gives zero.
+		if (*pixels != 0) height = height >= 0 ? static_cast<std::int64_t>(*pixels) : -static_cast<std::int64_t>(*pixels);
+	}
+	if (height < (std::numeric_limits<int>::min)() || height > (std::numeric_limits<int>::max)()) {
+		Error = std::make_error_code(std::errc::result_out_of_range);
+		return nullptr;
+	}
+	Error = std::make_error_code(std::errc::not_supported);
+	if (height >= 0 || lf.lfWidth != 0 || lf.lfEscapement != 0 || lf.lfOrientation != 0
+		|| lf.lfUnderline != 0 || lf.lfStrikeOut != 0 || lf.lfCharSet > 1
+		|| lf.lfOutPrecision != 0 || lf.lfClipPrecision != 0 || lf.lfQuality > 1 || lf.lfPitchAndFamily != 0)
+		return nullptr;
+	if (-height > (std::numeric_limits<int>::max)()) {
+		Error = std::make_error_code(std::errc::result_out_of_range);
+		return nullptr;
+	}
+	const auto end = std::find(std::begin(lf.lfFaceName), std::end(lf.lfFaceName), char16_t(0));
+	if (end == std::end(lf.lfFaceName)) {
+		Error = std::make_error_code(std::errc::invalid_argument);
+		return nullptr;
+	}
+	return CreateThemeFont(std::u16string_view(lf.lfFaceName, static_cast<std::size_t>(end - lf.lfFaceName)),
+		static_cast<CGFloat>(-height), lf.lfWeight, lf.lfItalic != 0, Error);
+}
+
 }

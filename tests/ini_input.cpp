@@ -2,6 +2,7 @@
 #include "Platform/macOS/IniInput.h"
 #include "Platform/macOS/StyleInput.h"
 #include "Platform/macOS/FontInput.h"
+#include "Platform/macOS/ThemeFont.h"
 #include "IniParsing.h"
 #include "StyleParsing.h"
 #include "StyleScaling.h"
@@ -299,8 +300,22 @@ bool FontInputs(const std::filesystem::path &root)
 	ok &= Check(Mac::ReadFontSettings(path,u"Status",u"Font",&font,true,96,&explicitSize,error)
 		&& font.LogFont.lfFaceName[30] == 0xd83d && font.LogFont.lfFaceName[31] == 0,
 		"Font face truncation normalized UTF-16 code units");
+	const auto invalidFace = Mac::CreateThemeFont(font,96,error);
+	ok &= Check(!invalidFace && error == std::errc::invalid_argument, "OS font selection accepted a split surrogate face");
+	if (invalidFace) CFRelease(invalidFace);
 	font = initial;
 	font.Size = TVTest::Style::IntValue(18,TVTest::Style::UnitType::Point);
+	Write(path, "[Status]\nFont=Arial,-16,700,1\nFont.PointSize=12\n");
+	ok &= Check(Mac::ReadFontSettings(path,u"Status",u"Font",&font,true,96,&explicitSize,error),
+		"Cannot read end-to-end font fixture");
+	const auto nativeFont = Mac::CreateThemeFont(font,192,error);
+	ok &= Check(nativeFont && !error && CTFontGetSize(nativeFont) == 32
+		&& (CTFontGetSymbolicTraits(nativeFont) & (kCTFontBoldTrait | kCTFontItalicTrait)) == (kCTFontBoldTrait | kCTFontItalicTrait),
+		"INI/shared font/physical DPI/CoreText connection differs");
+	if (nativeFont) CFRelease(nativeFont);
+	font = initial;
+	font.Size = TVTest::Style::IntValue(18,TVTest::Style::UnitType::Point);
+	Write(path, "[Status]\nFontName=Ignored\nFontSize=-16\n");
 	const auto beforeFailure = font;
 	explicitSize = true;
 	ok &= Check(!Mac::ReadFontSettings(path,u"Status",u"Font",&font,true,0,&explicitSize,error)

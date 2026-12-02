@@ -687,3 +687,14 @@ Mac ReadFontSettingsは一回のINI入力からprimary/旧Name/Size/Weight/Itali
 Windows a61540d1の46825613438でnative flagsの比較が失敗（共通検証で停止、全アプリビルドは未実施）。StrToIntWと異なり、wcstoulは多数のUTF-16空白/数字を受け入れることを全先頭文字の実測で確認した。ASCIIだけとした実装判断を修正し、観測されたwide CRTの固定表へ合わせる。ホストのlocale/Unicode版へ依存せず、全65,536比較を残す。Microsoft公式CRT資料も確認したが、文字分類の詳細はnative実測を基準にする: https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/strtoul-strtoul-l-wcstoul-wcstoul-l 。Unicodeゼロ/hex前置き/複数字の系列比較も追加し、修正のCIを優先する。
 
 e826d175のWindows 46826341050で残った差は17数字体系のゼロのみ。系列診断で全角/Arabicゼロもoctal/hex前置き判定へ使われることを実測（全角0x7→7、全角08→0）。digit変換を基数判定にも使用するよう修正。テストの期待値を緩めずnative比較を継続する。
+
+### Phase 2継続中: 設定からCoreText選択への接続（作業ツリー）
+共有Style::Fontを受けるCreateThemeFontを追加。元のRealizeFontSizeの符号/0/ScaleFont無効時の高さ保持と既存ToPhysicalPixelsを使い、DPI変換を一度だけ行う。負のEM高さと既定charset/precision/pitch/qualityの初期範囲だけを選択し、正のcell高さ・幅・回転・下線/打消線等は黙って捨てずnot_supported。既定font/全weight/GDI画素一致は未完。1回INI入力→共有設定→192DPIの32px bold/italic CTFontという結合テスト、ScaleFont無効/Undefined/0・INT_MIN・不正face/未対応属性の拒否を追加。同期INI入力はCLIテストで行い、GUI/libraryの描画ループへは追加していない。
+
+### Phase 2継続: 既存windowコマンドのOS接続（作業ツリー）
+MainWindow.cppのCM_MINIMIZE/CM_MAXIMIZE、AppCommand.cppのCM_FULLSCREEN/CM_CLOSEとresource.hを確認。WindowCommands.hで既存IDを標準AppKit actionへ接続する小さな関数を追加。最小化は本家と同じ待機/復帰toggleで、拡大はnative zoom、全画面はnative fullscreenへ委譲。CM_CLOSEは本家で待機/復帰を含み、CM_EXITも終了確認等を含むため、このOS関数が横取りせずアプリcontroller側へ残す。command manager/checked state/メニュー/入力全体は未接続。実操作テストを既存ID経由へ切替え、productionに待機を入れない。
+
+windowコマンドの実操作で全画面が通らず調査。標準マスク/要求受付は正常だがNSApp.active/keyがfalseだった。読み取り診断で前面com.apple.loginwindow・locked=1を確認し、画面ロックという実行環境制約を特定。ロック解除/認証操作は行っていない。通常AppKit lifecycle/active key前提をテストへ反映し、前提を満たせない場合は77/SKIPとして実装成功と区別する。通常の描画/ライフサイクルCTestは成功、今回の既存ID経由fullscreen実操作は検証待ち。最小化/復帰/zoomの途中結果だけで全体を合格と扱わない。診断用バンドルはbuild内だけで、製品TVTest.appを追加していない。ここを理由にPhase 2完了条件を変更しない。
+
+011927e4のmacOS 46826661757/Windows 46826661625は全成功。Mac arm64 Debug/Release各29/29、Windows独立19/19（全65,536のStrToIntW/wcstoul比較、Unicodeゼロ系列を含む）、本家7ケース85 assertions・本家/移植全アプリビルド成功。生ログ/成果物はbuild/ci-font-full-*へ保存。先行2回のwide CRT比較失敗を無視せず修正済みで、ASCIIのCSettings整数規則は変更していない。
+後続のCoreText/command接続もローカルDebug/Release/ASan+UBSan各29/29と独立共通18/18成功。変更5解析diagnostics各0件。通常native-windowは2xで実行され、省略なし。明示window-actionsだけは画面ロックでactive/key前提を満たせず77/SKIPとなることを確認し、全画面操作の成功とは扱わない。例外握りつぶしや無制限待機/再試行なし、C++共有型/WindowsGUI/固定サブモジュール/OSSを維持、新依存/秘密情報/実放送素材なし。

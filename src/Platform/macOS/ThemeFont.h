@@ -2,6 +2,7 @@
 #ifndef TVTEST_MACOS_THEME_FONT_H
 #define TVTEST_MACOS_THEME_FONT_H
 #include <CoreText/CoreText.h>
+#include "../../StyleFont.h"
 #include <string_view>
 #include <system_error>
 namespace TVTest::MacOS
@@ -12,5 +13,12 @@ namespace TVTest::MacOS
 // Other weights/aliases and per-glyph fallback parity remain unverified.
 CTFontRef CreateThemeFont(std::u16string_view Family, CGFloat PixelSize, int Weight,
 	bool Italic, std::error_code &Error);
+// Apply original point/unit scaling to the shared request, once (DPI includes
+// the intended physical scale; no backing multiplier is applied here).
+// Initial GDI negative EM-height/default charset/precision/pitch/quality only.
+// Positive cell heights, decorations, width/rotation and other GDI constraints
+// are rejected rather than silently dropped. Does not mutate Font.
+CTFontRef CreateThemeFont(const Style::Font &Font, int DPI, std::error_code &Error,
+	bool ScaleFont = true);
 }
 #endif
