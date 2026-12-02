@@ -710,6 +710,9 @@
     <ClInclude Include="ColorSchemeSettings.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ColorSchemeLoad.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="ThemeParsing.h">
       <Filter>Header Files</Filter>
     </ClInclude>

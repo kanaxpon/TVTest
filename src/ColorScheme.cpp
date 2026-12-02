@@ -27,6 +27,7 @@
 #include "ThemeParsing.h"
 #include "ColorSchemeFallback.h"
 #include "ColorSchemeSettings.h"
+#include "ColorSchemeLoad.h"
 #include "ThemeManager.h"
 #include "resource.h"
 #include "Common/DebugDef.h"
@@ -217,47 +218,21 @@ bool CColorScheme::Load(CSettings &Settings)
 			m_BaseScheme = *light ? BaseSchemeType::Light : BaseSchemeType::Dark;
 	}
 
-	m_LoadedFlags.reset();
-	for (int i = 0; i < NUM_COLORS; i++) {
-		if (Settings.ReadColor(m_ColorInfoList[i].pszText, &m_ColorList[i]))
-			SetLoadedFlag(i);
-	}
-
-	ColorSchemeData::ApplyGradientColorFallbacks(std::span(m_ColorList), m_LoadedFlags, std::span(m_FillList));
-
-	ColorSchemeData::ApplyColorFallbacks(std::span(m_ColorList), m_LoadedFlags,
-		[](COLORREF A, COLORREF B) { return MixColor(A, B); });
-
-	ColorSchemeData::LoadFillSettings(std::span(m_FillList), [&](const std::wstring &Name) -> std::optional<std::wstring_view> {
-		if (!Settings.Read(Name.c_str(), szText, lengthof(szText)))
+	ColorSchemeData::StateView<COLORREF, FillStyle> state{m_ColorList, m_LoadedFlags, m_FillList, m_BorderList};
+	std::wstring_view section = L"ColorScheme";
+	bool selected = true;
+	const auto get = [&](std::wstring_view Section, const std::wstring &Name) -> std::optional<std::wstring_view> {
+		if (section != Section) {
+			section = Section;
+			selected = Settings.SetSection(Section.data());
+		}
+		if (!selected || !Settings.Read(Name.c_str(), szText, lengthof(szText)))
 			return std::nullopt;
 		return std::wstring_view(szText);
-	}, equals);
-
-	ColorSchemeData::ApplyGradientInheritance(std::span(m_ColorList), m_LoadedFlags, std::span(m_FillList));
-
-	bool BorderLoaded[NUM_BORDERS];
-
-	for (int i = 0; i < NUM_BORDERS; i++) {
-		m_BorderList[i] = m_BorderInfoList[i].DefaultType;
-		BorderLoaded[i] = false;
-	}
-	if (Settings.SetSection(TEXT("Style"))) {
-		for (int i = 0; i < NUM_BORDERS; i++) {
-			if (Settings.Read(m_BorderInfoList[i].pszText, szText, lengthof(szText))) {
-				if (const auto value = Theme::ParseBorderType(std::wstring_view(szText), equals)) {
-					m_BorderList[i] = *value;
-					BorderLoaded[i] = true;
-				}
-			}
-		}
-	}
-
-	ColorSchemeData::ApplyBorderInheritance(std::span(m_ColorList), m_LoadedFlags,
-		std::span(m_BorderList), std::span<const bool, NUM_BORDERS>(BorderLoaded));
-
-	ColorSchemeData::ApplyBaseColorFallbacks(std::span(m_ColorList), m_LoadedFlags,
-		m_BaseScheme != BaseSchemeType::Dark, [](std::uint32_t Color) { return static_cast<COLORREF>(Color); });
+	};
+	ColorSchemeData::LoadValues(state, m_BaseScheme != BaseSchemeType::Dark, get,
+		[](std::uint32_t Color) { return static_cast<COLORREF>(Color); },
+		[](COLORREF A, COLORREF B) { return MixColor(A, B); }, equals);
 
 	return true;
 }
@@ -381,17 +356,8 @@ void CColorScheme::SetDefault()
 {
 	m_BaseScheme = BaseSchemeType::Dark;
 
-	for (int i = 0; i < NUM_COLORS; i++)
-		m_ColorList[i] = m_ColorInfoList[i].DefaultColor;
-
-	for (int i = 0; i < NUM_GRADIENTS; i++) {
-		m_FillList[i].Type = Theme::FillType::Gradient;
-		m_FillList[i].Gradient.Type = Theme::GradientType::Normal;
-		m_FillList[i].Gradient.Direction = m_GradientInfoList[i].Direction;
-	}
-
-	for (int i = 0; i < NUM_BORDERS; i++)
-		m_BorderList[i] = m_CustomDefaultBorderList[i];
+	ColorSchemeData::StateView<COLORREF, FillStyle> state{m_ColorList, m_LoadedFlags, m_FillList, m_BorderList};
+	ColorSchemeData::SetDefaultValues(state, [](std::uint32_t Color) { return static_cast<COLORREF>(Color); });
 }
 
 

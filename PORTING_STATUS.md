@@ -455,3 +455,8 @@ CI中間確認: 最終44541b02のmacOS Debugはビルド・CTest19/19・静的�
 18回目終了確認: 最終44541b02のWindows本家基準/移植両ジョブ成功。LibISDB・TVTest x64 Release全体ビルド、本家7ケース/85 assertions、独立11/11成功。build/ci-late-theme-final-windows.logに証跡を保存。macOS Debugもビルド・CTest19/19・静的解析・成果物保存まで成功、Releaseはランナー待機中。未完了を成功扱いしない。
 ローカルDebug/Release/ASan+UBSanは各19/19、独立11/11、静的解析3対象各0件が成功。最後のBase bool判定修正はWindows固有であり、修正後の上記Windows CIで全体ビルド成功を確認した。今回の3課題とレビュー修正は機能別コミットへ保存済み。最終資料だけは[skip ci]でCIを重複/中止しない。
 次回はReleaseの結果確認から再開し、失敗があれば修正を優先する。その後は一回のファイル読込で全順序へ接続する。共有済みの後半補完・Fill設定解決・名前/Baseを重複実装しない。視聴GUIの完成やWindows実画像一致は主張しない。
+
+## 継続作業19回目: 課題A 全体の読込順共有（2026-12-02）
+開始HEAD 0d953d9f。AGENTS/PLAN/STATUS/関連資料、履歴・ブランチ/サブモジュールを確認。前回44541b02のmacOS Releaseは実行前にランナー未確保で失敗、Debug/Windowsは成功済み。注釈を確認する。既存未追跡.DS_Store/docsは保持する。
+ColorSchemeLoad.hのStateViewは既存配列/bitsetへの借用viewだけとし、独自の所有状態を追加しない。SetDefaultValuesは元の既定値だけ、LoadValuesは明示色→初期補完→Fill解決→GradientMap→枠線入力→BorderMap→Base補完の順を共有する。WindowsのName/Base入力・公開型・SetDefault時のLoaded/名前保持、Load時の前色保持、節切替・バッファ・lstrcmpiを維持する。
+独立12/12成功。既定値/Loadのライフサイクル、全順序・読み順・連鎖・塗りの上書き・再読込を検証。最初の枠線検証は元の色を入力しないテスト条件で失敗したためfixtureを補い、型と色の独立性を確認して成功。自己レビュー後に保存し、一回のmacOSファイル入力へ接続する。
