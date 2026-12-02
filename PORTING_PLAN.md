@@ -202,3 +202,5 @@ macOS CI追加対応: macos-15は公式arm64ラベルだったが待機が継続
 23回目の比較結果: GDIの3periodと最低先頭保持を根拠としてMacの省略表示を修正。Arial要求でも英字の未省略幅はWindows176とMac178.0224609375で差があり、GDIの21-3=18という高さ契約をCoreText行高へ直接置換しない。次はフォント設定と本家Style/行高の接続、Windowsの同一条件画像を優先し、文字描画の完了や主窓完成を主張しない。
 
 24回目: 行高の原式をFontMetrics.hへ共有し、Windows呼出しも接続。LOGFONTのフィールド字句規則も共有し、Windowsの数値変換/固定バッファとMacのraw項目入力を分けた。フォント設定の完了にはStyleUtil::ReadFontSettingsの旧Name/Size/Weight/Italicと.PointSize、AssignFontSizeFromLogFontのサイズ解決、OS別フォント選択が残る。CoreTextの行高で原式やEM高さを置換せず、GUIへのフォント適用とWindows画面比較を次へ進める。
+
+25回目: 高さ→pointサイズを共有しabs(INT_MIN)/overflowを防止、明示.PointSizeの0/非0単位規則をWindowsと共有した。Macのサイズ成分は.PointSize優先と空/欠落時だけ旧高さへ戻る。SettingsIntegerの15文字・部分変換・下位32bitをnative比較する。残りは旧Name/Size/Weight/Italicを含むフォント全体の状態/既存初期化順、OSフォント選択・GUI適用と画像比較。サイズ成分の完成を主窓/フォント全体の完成と混同しない。

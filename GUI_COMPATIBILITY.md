@@ -81,3 +81,5 @@ ReadColorSchemeFileは全値入力に加えて、成功時の指定パス保持�
 23回目の実測修正: Windowsの36ケースで3periodと狭幅の先頭文字保持を確認し、MacもU+2026から「...」へ変更した。最低表示は先頭composed cluster+...をclipする。通常の末尾切詰めはCoreTextを利用する。英語/日本語の未省略幅にOS間の差があり、単語・RTL・中央揃えの極小幅・実画素/フォントメトリクスの完全一致は引き続き未検証。
 
 24回目: 行高計算は原GDI全高/internalLeading/Extraの式を保持し、フォント入力は末尾空白や空項目による前値保持を維持する。Macはraw項目の入力境界までで、既定フォント変更や旧設定/PointSizeからのCTFont選択は行っていない。今回の共通化だけでフォント寸法/GUI画面の一致を保証しない。
+
+25回目: 明示.PointSizeの0はUndefinedで旧高さへのfallbackを禁止する。負の明示値も元の単位規則を保持する。高さ推定は元のMulDiv丸めと比較し、invalid DPI/overflowはサイズ状態を変更しない。native StrToIntWの符号/部分変換を使い、数値を勝手に正規化しない。フォント全体/選択・画面寸法の一致は未実証のまま。

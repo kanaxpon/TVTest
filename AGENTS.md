@@ -62,4 +62,4 @@ GPL-2.0-or-laterと第三者ライセンスを維持する。配布時は対応�
 作業・変更ファイル・実装機能・設計理由・可読性・ビルド・テスト・CI・未検証項目・問題・ライセンス/セキュリティ・残課題・次の優先作業を、成功/失敗/未実施を区別して報告する。
 会話は自然で親しみやすい日本語で行う。
 
-フォント境界: FontMetrics.hの行高式は元のGDI整数メトリクスで使い、CoreText leadingと混同しない。FontSettingsParsing.hは空項目/先頭ASCII空白/末尾空白と借用viewを保持し、数値変換は呼出し側へ残す。macOS FontInput.hは63 UTF-16コード単位までの項目入力だけで、LOGFONT変換・旧Name/Size・PointSize解決・フォント選択を実装済みと扱わない。
+フォント境界: FontMetrics.hの行高式は元のGDI整数メトリクスで使い、CoreText leadingと混同しない。FontSettingsParsing.hは空項目/先頭ASCII空白/末尾空白と借用viewを保持し、数値変換は呼出し側へ残す。macOS FontInput.hの項目入力は63 UTF-16コード単位まで。ReadFontSizeSettingは.PointSize優先/0はUndefined/欠落と空だけ高さから推定する。LOGFONT全体・旧Name/Size/Weight/Italic解決とフォント選択は未実装。SettingsInteger.hはCSettings intの15文字/StrToIntW規則で、Style数値やLOGFONTの63文字数値・flagsと混同しない。

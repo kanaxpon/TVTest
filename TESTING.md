@@ -135,3 +135,5 @@ Runner未確保の切分け: `gh run view <run-id> --repo kanaxpon/TVTest --json
 23回目の省略修正検証: Windows実測36ケースに基づき、3periodと狭幅の先頭保持を追加。Macでは英字/結合文字/補助文字の最低表示と、既知のABC...に一致する切詰め画素を検証。最終3構成各22/22成功、変更2対象のClang解析0件。GDIとCoreTextの文字幅の相違はテスト失敗を隠して補正せず、フォント/ヒンティング/fallbackの未解決事項として記録する。
 
 24回目: font-metricsは159,681通りとint境界/オーバーフロー、font-settingsは3文字型・元の分割実装との58,824ケースを検証する。INI入力では最初の節/キー・引用符・日本語/末尾空白・空項目・失敗時無通知・63コード単位切捨て順を追加し、UTF-16ペアを切る元のバッファ境界も勝手に正規化しない。raw項目はLOGFONT faceの31文字制限や有効なCoreTextフォント名とは区別する。ローカルDebug/Release/ASan+UBSan最終各24/24、独立15/15、変更3対象の解析0件。WindowsはCI結果をSTATUSへ記録する。
+
+25回目: font-sizeで0/負の明示サイズ・INT_MIN・無効DPI/overflowと16,008組の丸めを検証し、Windowsでは実MulDivと照合。settings-integerは3文字型の固定ケース、Windowsでは全65,536 UTF-16先頭文字とStrToIntWの比較、overflow/15文字切捨てを確認する。Mac INIは.PointSizeの0/不正非空/負の部分変換/空/欠落・重複キー・失敗時両出力保持・明示値でのDPI非依存を検証する。native診断の+12とタブ先頭は0という観測を優先し、StrToIntExやCRTの空白/符号規則へ置換しない。最終CI結果はSTATUSへ記録する。

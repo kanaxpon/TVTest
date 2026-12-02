@@ -101,3 +101,5 @@ CIは単一のarm64ジョブでDebug→Releaseを順次検証する。ローカ�
 文字寸法はMeasureThemeTextPixelsで未省略のCoreText行から取得できる。フォント/サイズ/入力規則は文字描画と共通で、結果は物理ピクセルの幅・上昇・下降・leading。ウィジェット高さやWindows TEXTMETRICに自動変換せず、既存Styleの寸法処理とは分離する。テスト/CI成果物のmac-text-reference.tsvに実フォント名を含めて記録する。
 
 24回目: ReadFontSettingFieldsは単一フォント設定のカンマ項目を読める（原規則の63コード単位上限）。旧Name/Size/Weight/Italic・PointSizeの解決とCTFont生成は未実装。共有行高/設定項目テストを追加し、通常macOS CTestは24件、独立共通構成は15件（Windowsは実測診断を含む16件）、CI解析は22対象になった。
+
+25回目: FontSizeFromLogHeightとMakeFontPointSize、ReadFontSizeSettingを追加。後者は.PointSizeと高さの優先順位を解決するサイズ成分で、旧Name/Size/Weight/ItalicやCTFont生成は含まない。CSettings intと同じ15コード単位の部分変換を使う。通常macOS CTestは26件、独立共通構成は17件（Windowsは18件）、CI解析は24対象。

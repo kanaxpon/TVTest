@@ -13,6 +13,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <limits>
 #include <stdexcept>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -229,6 +230,40 @@ bool FontInputs(const std::filesystem::path &root)
 	ok &= Check(Mac::ReadFontSettingFields(path, u"Status", u"Font", set, error) && calls == 1
 		&& values[0].size() == 63 && values[0].back() == 0xd83d,
 		"Font truncation normalized UTF-16 instead of preserving the original code-unit limit");
+	using TVTest::Style::IntValue;
+	using TVTest::Style::UnitType;
+	IntValue size(99, UnitType::PhysicalPixel);
+	bool explicitSize = false;
+	Write(path, "[Status]\nFont.PointSize=0\nFont.PointSize=12\n");
+	ok &= Check(Mac::ReadFontSizeSetting(path, u"Status", u"Font", -18, 0, &size, &explicitSize, error)
+		&& !error && explicitSize && size == IntValue(0, UnitType::Undefined), "Explicit zero incorrectly fell back");
+	Write(path, "[Status]\nFont.PointSize=invalid\n");
+	ok &= Check(Mac::ReadFontSizeSetting(path, u"Status", u"Font", -18, 96, &size, &explicitSize, error)
+		&& explicitSize && size == IntValue(0, UnitType::Undefined), "Nonempty invalid point size treated as absent");
+	Write(path, "[Status]\nFont.PointSize=\"-12tail\"\n");
+	ok &= Check(Mac::ReadFontSizeSetting(path, u"Status", u"Font", -18, 96, &size, &explicitSize, error)
+		&& explicitSize && size == IntValue(-12, UnitType::Point), "Explicit partial negative conversion changed");
+	Write(path, "[Status]\nFont.PointSize=\n");
+	ok &= Check(Mac::ReadFontSizeSetting(path, u"Status", u"Font", -18, 96, &size, &explicitSize, error)
+		&& !explicitSize && size == IntValue(14, UnitType::Point), "Empty point size failed to use height");
+	Write(path, "[Other]\nFont.PointSize=20\n");
+	ok &= Check(Mac::ReadFontSizeSetting(path, u"Status", u"Font", 18, 96, &size, nullptr, error)
+		&& size == IntValue(14, UnitType::Point), "Missing point section failed to use height");
+	const auto oldSize = size;
+	explicitSize = true;
+	ok &= Check(!Mac::ReadFontSizeSetting(path, u"Status", u"Font", 18, 0, &size, &explicitSize, error)
+		&& error == std::errc::invalid_argument && size == oldSize && explicitSize,
+		"Invalid fallback modified font size state");
+	ok &= Check(!Mac::ReadFontSizeSetting(root / "missing-size", u"Status", u"Font", 18, 96, &size, &explicitSize, error)
+		&& error && size == oldSize && explicitSize, "Failed point size I/O modified outputs");
+	ok &= Check(!Mac::ReadFontSizeSetting(path, u"Status", u"Font", (std::numeric_limits<int>::min)(), 72,
+		&size, &explicitSize, error) && error == std::errc::result_out_of_range && size == oldSize && explicitSize,
+		"Overflowing font size changed outputs");
+	ok &= Check(!Mac::ReadFontSizeSetting(path, u"Status", u"Font", 18, 96, nullptr, &explicitSize, error)
+		&& error == std::errc::invalid_argument && explicitSize, "Null font size output accepted");
+	Write(path, "[Status]\nFont.PointSize=\"   \"\n");
+	ok &= Check(Mac::ReadFontSizeSetting(path, u"Status", u"Font", 18, 0, &size, &explicitSize, error)
+		&& !error && explicitSize && size == IntValue(0, UnitType::Undefined), "Quoted whitespace incorrectly fell back");
 	return ok;
 }
 

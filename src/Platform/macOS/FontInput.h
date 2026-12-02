@@ -4,6 +4,8 @@
 #include "IniInput.h"
 #include "../../IniParsing.h"
 #include "../../FontSettingsParsing.h"
+#include "../../FontSize.h"
+#include "../../SettingsInteger.h"
 
 namespace TVTest::MacOS
 {
@@ -29,5 +31,41 @@ bool ReadFontSettingFields(const std::filesystem::path &Path, std::u16string_vie
 	}
 	return true;
 }
+// Resolve only the size component: a nonempty .PointSize wins, including
+// zero/invalid-to-zero. Missing/empty falls back to the supplied LOGFONT height.
+// Does not read legacy Name/Size keys or construct/select a CTFont. Success
+// updates Size and optional ExplicitPointSize; all failures preserve both.
+inline bool ReadFontSizeSetting(const std::filesystem::path &Path, std::u16string_view Section,
+	std::u16string_view Name, int LogHeight, int DPI, Style::IntValue *Size,
+	bool *ExplicitPointSize, std::error_code &Error, IniEncoding Encoding = IniEncoding::Windows932)
+{
+	if (!Size) {
+		Error = std::make_error_code(std::errc::invalid_argument);
+		return false;
+	}
+	std::u16string text;
+	if (!LoadIniText(Path, &text, Error, Encoding))
+		return false;
+	std::u16string key(Name);
+	key += u".PointSize";
+	const auto value = Ini::FindFirstValue(std::u16string_view(text), Section, std::u16string_view(key));
+	const auto point = value ? SettingsParsing::ParseInteger(*value) : std::optional<int>();
+	Style::IntValue result;
+	if (point) {
+		result = Style::MakeFontPointSize(*point);
+	} else {
+		const auto fallback = Style::FontSizeFromLogHeight(LogHeight, DPI);
+		if (!fallback) {
+			Error = std::make_error_code(DPI < 1 ? std::errc::invalid_argument : std::errc::result_out_of_range);
+			return false;
+		}
+		result = *fallback;
+	}
+	*Size = result;
+	if (ExplicitPointSize)
+		*ExplicitPointSize = point.has_value();
+	return true;
+}
+
 }
 #endif

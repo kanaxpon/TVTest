@@ -598,3 +598,8 @@ FontSize.hへ明示PointSizeの0→Undefined/非0→Pointと、abs(lfHeight)*72/
 5814b12dのWindows 46803205595は本家基準/移植とも成功。native整数診断22ケースをbuild/ci-size-reference内へ取得した。StrToIntW実測は+12とタブ先頭を0、数字の後ろの文字は打切り、overflowは下位32bit（2147483648→INT_MIN、4294967296→0）だった。公式ページの符号/空白説明から推測せず、実APIを基準とする。
 SettingsInteger.h::ParseIntegerはCSettings::Read(int)の15コード単位上限・NUL終端・空だけ失敗/非空不正は0・先頭minus/10進部分変換・下位32bitを実装。符号付きoverflowは使わずuint32/bit_castで表現する。Styleの厳格数値/単位解析、LOGFONTの63文字項目、flagsのbase0解釈とは区別する。WindowsのCSettings::Read(int)はnative APIのまま維持する。
 3文字型の固定ケースに加え、Windowsでは全65,536 UTF-16先頭文字とoverflow/上限例をStrToIntWと比較するテストを用意した。Macの固定ケースは成功済み、全native比較は最終CIで確認する。前段macOS 46803205593も成功し、サイズ変換のWindows側16,008組のMulDiv比較を含め全体成功を確認した。
+
+## 継続作業25回目: 課題C MacのPointSize/高さのサイズ解決
+ReadFontSizeSettingを追加。.PointSizeの非空は0/不正文字→0/負値も明示扱いとして優先し、0はUndefined。欠落/空だけ、渡されたLOGFONT高さとDPIから共有のサイズ推定を行う。明示値はDPIを使わず、失敗時はSize/ExplicitPointSizeの両出力を保持する。最初の節/キー・引用符/15コード単位上限と既存INI読込を使う。旧Name/Size/Weight/ItalicとLOGFONT全体の状態解決/CTFont選択はまだ含まない。
+最終ローカルDebug/Release/ASan+UBSanビルドと全CTest各26/26成功、独立17/17成功。24対象ずつの解析の後、native観測による符号規則修正と最終I/O検証追加を行い、変更3対象のClang解析を再実行し各0件。差分/bash/XML/YAML/CRLF、数値範囲/uint32計算、元の単位/出力保持/借用と所有権を自己レビューした。全UTF-16先頭文字のWindows比較は最終CIで確認する。
+変更: FontSize.h/SettingsInteger.h、Style.cpp/StyleUtil.cpp、TVTest.vcxproj/.filters、FontInput.h、font_size/settings_integer/ini_input/Windows実測テスト、CMake/CIと関連資料。GPL・本家GUI/公開型・固定サブモジュールを維持し、新規依存・秘密情報・実放送素材・有料サービスなし。既存.DS_Store/docs、生成TSV/ログは非コミット。本家push/履歴書換/マージ/正式公開なし。次は旧形式を含むフォント全体の解決とOS選択/GUI反映の契約を進める。
