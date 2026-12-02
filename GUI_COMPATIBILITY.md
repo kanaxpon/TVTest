@@ -79,3 +79,5 @@ ReadColorSchemeFileは全値入力に加えて、成功時の指定パス保持�
 文字寸法の比較基準（23回目）: WindowsのGetTextMetricsW/GetTextExtentPoint32W/DrawTextWとMacの未省略CoreText行寸法を、共有の英語/記号/日本語fixtureで記録する。要求フォント/実フォントと単位を記録し、異なるフォントファイルやfallbackの可能性を残す。測定APIは追加済みだが、本家の整数行高・余白・省略文字列・GUI画像との一致はまだ別途検証する。
 
 23回目の実測修正: Windowsの36ケースで3periodと狭幅の先頭文字保持を確認し、MacもU+2026から「...」へ変更した。最低表示は先頭composed cluster+...をclipする。通常の末尾切詰めはCoreTextを利用する。英語/日本語の未省略幅にOS間の差があり、単語・RTL・中央揃えの極小幅・実画素/フォントメトリクスの完全一致は引き続き未検証。
+
+24回目: 行高計算は原GDI全高/internalLeading/Extraの式を保持し、フォント入力は末尾空白や空項目による前値保持を維持する。Macはraw項目の入力境界までで、既定フォント変更や旧設定/PointSizeからのCTFont選択は行っていない。今回の共通化だけでフォント寸法/GUI画面の一致を保証しない。

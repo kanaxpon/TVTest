@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "Platform/macOS/IniInput.h"
 #include "Platform/macOS/StyleInput.h"
+#include "Platform/macOS/FontInput.h"
 #include "IniParsing.h"
 #include "StyleParsing.h"
 #include "StyleScaling.h"
 #include "StyleLayout.h"
 #include <map>
+#include <array>
 #include <type_traits>
 #include <filesystem>
 #include <fstream>
@@ -199,6 +201,37 @@ bool Failures(const std::filesystem::path &root)
 }
 }
 
+bool FontInputs(const std::filesystem::path &root)
+{
+	const auto path = root / "font.ini";
+	std::array<std::u16string, 4> values;
+	int calls = 0;
+	const auto set = [&](std::size_t index, std::u16string_view value) { ++calls; values[index] = value; };
+	std::error_code error;
+	Write(path, UTF16(u"[Status]\nFont=\" 日本語 , -18,,0x7\"\nFont=ignored,1\n[Status]\nFont=other,2\n"));
+	bool ok = Check(Mac::ReadFontSettingFields(path, u"status", u"font", set, error) && !error && calls == 3
+		&& values[0] == u"日本語 " && values[1] == u"-18" && values[2].empty() && values[3] == u"0x7",
+		"Font file first-key/section/quotes/fields differ");
+	const auto saved = values;
+	calls = 0;
+	Write(path, "[Status]\nFont=,18,700,1\nFont=valid,20\n");
+	ok &= Check(!Mac::ReadFontSettingFields(path, u"Status", u"Font", set, error)
+		&& error == std::errc::invalid_argument && calls == 0 && values == saved, "Invalid first font notified setters");
+	ok &= Check(!Mac::ReadFontSettingFields(root / "missing-font", u"Status", u"Font", set, error)
+		&& error && calls == 0 && values == saved, "Failed font I/O changed fields");
+	Write(path, "[Other]\nFont=Arial,18\n");
+	ok &= Check(!Mac::ReadFontSettingFields(path, u"Status", u"Font", set, error) && calls == 0, "Missing section accepted");
+	Write(path, "[Status]\nFont=" + std::string(70, 'a') + ",99\n");
+	ok &= Check(Mac::ReadFontSettingFields(path, u"Status", u"Font", set, error) && !error && calls == 1
+		&& values[0] == std::u16string(63, u'a') && values[1] == saved[1], "Font fixed-buffer truncation order differs");
+	calls = 0;
+	Write(path, UTF16(u"[Status]\nFont=" + std::u16string(62, u'a') + u"\U0001f4fa,18\n"));
+	ok &= Check(Mac::ReadFontSettingFields(path, u"Status", u"Font", set, error) && calls == 1
+		&& values[0].size() == 63 && values[0].back() == 0xd83d,
+		"Font truncation normalized UTF-16 instead of preserving the original code-unit limit");
+	return ok;
+}
+
 int main(int argc, char **argv)
 {
 	if (argc != 2)
@@ -207,6 +240,7 @@ int main(int argc, char **argv)
 		Directory directory;
 		bool ok = Inputs(directory.Path, argv[1]);
 		ok &= Failures(directory.Path);
+		ok &= FontInputs(directory.Path);
 		return ok ? 0 : 1;
 	} catch (const std::exception &error) {
 		std::cerr << error.what() << '\n';

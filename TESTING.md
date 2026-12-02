@@ -133,3 +133,5 @@ Runner未確保の切分け: `gh run view <run-id> --repo kanaxpon/TVTest --json
 継続作業23回目: Windows独立構成にwindows-text-reference（Windowsのみ）を追加し、Arial/-18要求と実フォント/DPI、TEXTMETRIC、文字幅、末尾省略の変更文字列を36ケース記録する。成果物windows-text-reference.tsvはフォント非同梱の診断値であり、同一フォント/ラスタ画像の互換性を保証しない。Mac側は共有fixtureの同じ4文字列でArial/18要求と実PostScript名、未省略幅/上昇/下降/leadingをmac-text-reference.tsvに記録する。MeasureThemeTextPixelsは単一文字のネイティブglyph advance、NUL、空値、失敗時出力保持と既存描画22テストで検証する。Windows TEXTMETRICのinternal leadingやStyle余白とCoreTextのleadingを同一視しない。
 
 23回目の省略修正検証: Windows実測36ケースに基づき、3periodと狭幅の先頭保持を追加。Macでは英字/結合文字/補助文字の最低表示と、既知のABC...に一致する切詰め画素を検証。最終3構成各22/22成功、変更2対象のClang解析0件。GDIとCoreTextの文字幅の相違はテスト失敗を隠して補正せず、フォント/ヒンティング/fallbackの未解決事項として記録する。
+
+24回目: font-metricsは159,681通りとint境界/オーバーフロー、font-settingsは3文字型・元の分割実装との58,824ケースを検証する。INI入力では最初の節/キー・引用符・日本語/末尾空白・空項目・失敗時無通知・63コード単位切捨て順を追加し、UTF-16ペアを切る元のバッファ境界も勝手に正規化しない。raw項目はLOGFONT faceの31文字制限や有効なCoreTextフォント名とは区別する。ローカルDebug/Release/ASan+UBSan最終各24/24、独立15/15、変更3対象の解析0件。WindowsはCI結果をSTATUSへ記録する。

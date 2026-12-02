@@ -576,3 +576,10 @@ FontMetrics.hへStyle::GetFontTextHeightを共有化し、Windows Style.cppのGe
 ## 継続作業24回目: 課題B フォント設定フィールド規則の共有
 FontSettingsParsing.h::ReadFontFieldsへ元のLOGFONT文字列の分割規則を共有化し、Windows Settings.cppも使用する。先頭ASCII空白だけ除去し、末尾空白・タブ・NUL終端・空の先頭項目で失敗・後続空項目の前値保持・追加項目無視を維持。Windowsは元の64文字入力バッファ、faceの31文字コピー、StrToInt/StrToUIntと初期化/代入順をそのまま使う。借用viewはcallback中のみ有効で、数値解釈/LOGFONT適用は共有パーサーに混ぜない。
 char/wchar_t/char16_tの固定ケースと、元の可変バッファ分割処理を比較する計58,824ケースを追加。Debug全体24/24成功（行高の単独追加時は23/23成功）。MSVCの本家アプリを含むWindows実行結果はpush後確認する。ヘッダ/プロジェクトのCRLF、XMLフィルター名、数値変換前のNUL終端と最大63文字、空項目での元状態保持をレビューした。
+
+## 継続作業24回目: 課題C Macのフォント設定項目入力
+Platform/macOS/FontInput.h::ReadFontSettingFieldsを追加。既存LoadIniTextとFindFirstValue→先頭63 UTF-16コード単位→共有フィールド分割へ接続する。最初のセクション/キー・引用符・既定CP932/UTF-16LEなどの既存入力を再利用し、欠落/不正face/IO失敗でcallbackを呼ばない。借用viewは保持時コピー、callback例外は伝播し巻戻ししない。同期入力はGUIから呼ばない。
+これはLOGFONT値/旧Name/Size/PointSizeを解決するAPIではなく、raw4項目の入力境界。face31文字化やCTFont選択は未実装。元の63コード単位上限でsurrogateが分割される場合も字句段階で勝手に正規化せず、将来のOSフォント選択境界と区別する。日本語名/引用符/重複/空項目・欠落/IO失敗・長い入力/上限順序を検証した。
+最終ローカルDebug/Release/ASan+UBSanの全ビルド/CTest各24/24、独立共通構成15/15成功。22対象の解析を実行した後、最終変更のfont-metrics/font-settings/ini-inputのClang解析を再実行して各0件。XML/YAML/bash/差分・CRLF・IntValue変換・fieldコピーの63文字上限とNUL終端・所有権/失敗時保持を自己レビューした。Windows実行はpush後確認する。
+変更: FontMetrics.h/FontSettingsParsing.h、Style.cpp/Settings.cpp、TVTest.vcxproj/.filters、Mac FontInput.h、tests/font_metrics.cpp/font_settings.cpp/ini_input.cpp、CMake/独立CMake/CI解析と関連資料。GPL/本家GUI資産・公開型/固定サブモジュールを維持し、新規依存/秘密情報/実放送素材/有料サービスなし。既存.DS_Store/docsとログは非コミット。本家push/履歴書換/マージ/正式公開なし。
+残課題は旧フォント設定とPointSizeの解決・CTFont選択・GUIへの適用/画像比較。今回の3部品をフォント設定全体の完了と扱わず、次回はStyleUtil::ReadFontSettingsとサイズ変換から再開する。
