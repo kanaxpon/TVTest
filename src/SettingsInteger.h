@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <bit>
 #include <limits>
+#include <initializer_list>
 namespace TVTest::SettingsParsing
 {
 // Native StrToIntW decimal prefix, without an input-buffer limit. Callers
@@ -40,14 +41,21 @@ std::optional<int> ParseInteger(std::basic_string_view<CharT> Text) noexcept
 	return ParseDecimalPrefix(Text);
 }
 // Original StrToUInt uses the Windows 32-bit unsigned long CRT, base zero.
-// Preserve ASCII C-locale whitespace, octal/hex prefixes, partial conversion,
+// Preserve the native wide CRT character tables, octal/hex prefixes, partial conversion,
 // unsigned negation, and saturation on magnitude overflow (before negation).
 template<typename CharT>
 std::uint32_t ParseFontFlags(std::basic_string_view<CharT> Text) noexcept
 {
 	Text = Text.substr(0, Text.find(CharT(0)));
-	while (!Text.empty() && (Text.front() == CharT(' ') || (Text.front() >= CharT('\t') && Text.front() <= CharT('\r'))))
-		Text.remove_prefix(1);
+	// Fixed tables observed against the Windows wide CRT over all UTF-16
+	// prefixes. Do not use the host locale or a newer Unicode digit category.
+	const auto space = [](CharT ch) {
+		const auto c = static_cast<std::uint32_t>(ch);
+		return c == 0x20 || (c >= 0x09 && c <= 0x0d) || c == 0x85 || c == 0xa0
+			|| c == 0x1680 || c == 0x180e || (c >= 0x2000 && c <= 0x200a)
+			|| c == 0x2028 || c == 0x2029 || c == 0x202f || c == 0x205f || c == 0x3000;
+	};
+	while (!Text.empty() && space(Text.front())) Text.remove_prefix(1);
 	bool negative = false;
 	if (!Text.empty() && (Text.front() == CharT('-') || Text.front() == CharT('+'))) {
 		negative = Text.front() == CharT('-');
@@ -55,6 +63,11 @@ std::uint32_t ParseFontFlags(std::basic_string_view<CharT> Text) noexcept
 	}
 	const auto digit = [](CharT ch) -> unsigned {
 		if (ch >= CharT('0') && ch <= CharT('9')) return static_cast<unsigned>(ch - CharT('0'));
+		for (const std::uint32_t first : {0x0660U,0x06f0U,0x0966U,0x09e6U,0x0a66U,0x0ae6U,0x0b66U,
+			0x0c66U,0x0ce6U,0x0d66U,0x0e50U,0x0ed0U,0x0f20U,0x1040U,0x17e0U,0x1810U,0xff10U}) {
+			const auto c = static_cast<std::uint32_t>(ch);
+			if (c >= first && c <= first + 9) return c - first;
+		}
 		if (ch >= CharT('a') && ch <= CharT('f')) return static_cast<unsigned>(ch - CharT('a')) + 10;
 		if (ch >= CharT('A') && ch <= CharT('F')) return static_cast<unsigned>(ch - CharT('A')) + 10;
 		return 16;

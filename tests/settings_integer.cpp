@@ -68,9 +68,16 @@ int main()
 		ok &= TVTest::SettingsParsing::ParseInteger(sample) == StrToIntW(capped.c_str());
 	}
 	for (const std::wstring_view sample : {L"+7", L"-1", L"\t-4294967295", L"-4294967296", L"4294967296",
+		L"\uff10x7", L"\uff108", L"0x\uff17", L"\u0660x7", L"\u06608", L"0x\u0667", L"\u3000+\uff17",
 		L"077777777777", L"0xffffffff", L"0x100000000", L"0x", L"08", L"0000000000000000000000000000000007"}) {
 		const std::wstring text(sample);
-		ok &= TVTest::SettingsParsing::ParseFontFlags(sample) == std::wcstoul(text.c_str(),nullptr,0);
+		const auto flags = TVTest::SettingsParsing::ParseFontFlags(sample);
+		const auto native = std::wcstoul(text.c_str(),nullptr,0);
+		if (flags != native) {
+			std::cerr << "Native font flag sequence mismatch first=U+" << std::hex << static_cast<unsigned>(text[0])
+				<< std::dec << " expected=" << native << " actual=" << flags << '\n';
+			ok = false;
+		}
 		ok &= TVTest::SettingsParsing::ParseDecimalPrefix(sample) == StrToIntW(text.c_str());
 	}
 #endif
