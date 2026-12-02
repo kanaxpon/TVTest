@@ -619,3 +619,14 @@ StatusLayout.hへ本家CalcRowsの推定/実適用を共有化し、Windows Stat
 ### Phase 2進行中: 可変幅・項目矩形・Windows実画面候補
 StatusLayoutに最後の可変項目への余幅配分とRECT互換の項目矩形計算を共有化。Windows CalcLayout/GetItemRectByIndexを接続し、空/非表示項目、改行を可視性より先に評価、クライアント外へ伸びる幅をclipしない元の規則を維持した。加算はint64、矩形overflow/無効index/null出力は拒否する。既存SetActualWidthのクランプ/通知は変更しない。Debug27/27成功、他構成とCIは継続確認中。
 Windows実GUI候補取得を追加。ビルドした本家TVTestを明示INI・nodriver/nodshow/noview/noplugin/noepg/silent・固定800x450で起動し、実クライアント寸法/DPI/クラス名とPrintWindow画像候補を保存する。GUI環境がなければcapture.jsonに理由を残す診断であり、GUI比較成功とは扱わない。パーサー/ビルド/テストの失敗とは分離し、比較は未検証のまま。MacにPowerShellがないためscript実行はWindows CIで確認する。
+
+### Phase 2進行中: OSフォント選択とAppKit境界
+ThemeFontで要求familyが存在する場合のnormal/bold/italicをCreate-owned CTFontへ接続。存在しないfamilyや未対応weightを別fontへ黙って置換せずnot_supported。0はfamily default、400 normal、700 boldを初期範囲とし、その他weight/alias/GDI glyph fallbackの一致は未検証として残す。
+NativeWindowライブラリを追加し、AppKitの作成/リサイズ/破棄/GUIメインスレッド所有、反転content view、物理pixels/backing倍率、既存Theme/CoreTextへの借用paint callbackを実装。TVTest.appや完成GUIのダミーは追加していない。通常の制限下でWindowServer未接続を検出したが、GUI接続を許可した実行ではライフサイクルと描画が成功した。
+AppKitのimplicit base transformと明示bitmap CTMの差を実測/Apple資料で確認。共有pixel rendererの検証を緩めず、ネイティブ境界に再利用する64M pixel上限のsRGB bitmapを置いて描画/合成する。キャッシュの色判定はdisplay/calibrated NSColorへの変換と保存成分を区別し、上下markerのRGB/Alpha完全一致で検証する。空のキャプチャ先を描画前にsRGBタグへ揃える。描画例外はnoexcept callbackの呼出し側で明示観測する。サブピクセルサイズ/過大なbufferは拒否し、file I/Oは境界に入れない。
+Windows 46813636552は本家/移植全ビルド/テスト成功。実client画像候補を取得して視覚確認し、元PNG/metadataをtests/reference/windowsへ保存した。786x436/96DPIで本家title/statusが描画されている。MacとのGUI比較成功ではない。Macの主窓controller/メニュー/入力・既定font/旧設定の全体解決は未完であり、Phase 2継続中。
+
+### Phase 2追加指示: native title bar/window management
+管理者の明示例外をAGENTS/PLAN/GUI_COMPATIBILITYへ反映。作成途中のNativeWindowは既に標準NSWindow(titled/closable/miniaturizable/resizable)であり、Windows風ボタンは未実装なので流用する。full-screen-primary/managed Spacesと標準操作の委譲・コントロール実体の検証を追加する。Windows版やTVTest固有UIをこの例外で再設計しない。Phase 2全体は継続中。
+
+追加指示反映後の確認: 標準NSButton実体/左右順序、FullScreenPrimary/Managed、performCloseによる非表示を実WindowServer(2x)で確認。Debug/Release/ASan+UBSan全ビルドと各29/29テスト成功、変更3対象Clang解析0件。fullscreen/zoom/minimizeのアニメーションとMission Control/Spacesの手動操作は未検証で、Phase 2完了条件から除外しない。前段167eb9d6のmacOS 46813636853も成功。新変更はこれからCIへ送り、その間に次の未完項目を進める。自己レビューでbitmapの辺上限を描画時にも適用し、異種enum演算警告を明示型変換で修正した。固定サブモジュール/Windows window処理/OSS資産保持、新依存/実放送素材/秘密情報なし。

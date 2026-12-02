@@ -1,10 +1,10 @@
 # macOSビルド
 
 現在作れるのはLibISDB共通ライブラリ、CoreGraphicsテーマ描画ライブラリ、移植テスト、TS診断CLI。TVTest.appは未実装。
-macOSでは描画にCoreGraphics.framework、INI文字コード変換にCoreFoundation.frameworkをリンクする。追加パッケージの導入は不要で、GUIテストはウィンドウを開かずメモリ上のビットマップへ描画する。
+macOSでは描画にCoreGraphics.framework、INI文字コード変換にCoreFoundation.frameworkをリンクする。追加パッケージの導入は不要。描画単体テストはメモリ上のビットマップ、native-windowテストは実AppKitウィンドウを使用する。
 最低デプロイターゲットは暫定macOS 13.3、必須対象はApple Silicon arm64。
 最低OSでの実行は未検証。実機確認環境は`PORTING_STATUS.md`参照。
-Styleの単位変換と物理ピクセル描画もテスト対象。AppKitのウィンドウや画面倍率選択の実装があるという意味ではない。
+Styleの単位変換と物理ピクセル描画もテスト対象。AppKit境界は後述のnative-windowで検証する。主窓controllerと実画面間移動時の倍率選択は未完。
 テーマ描画ライブラリには単色/通常（半透明を含む）/光沢/縞グラデーションに加え、単色・凹み・浮き出し枠線の物理ピクセル描画を含む。新しい依存パッケージは不要。
 FillStyleの振り分けと枠→内側を描くBackgroundStyleの合成も実装済み。Style数値トークンの共有パーサーは実装済み。INIの行/セクション/項目切分けも共有化済み。macOSの読込専用INI入力も実装済み。既定CP932、明示UTF-8、UTF-16LE BOMを読み、共有解析へ渡せるUTF-16文字列を返す。ReadStyleEntriesで最初のStyles節の数値/bool/引用符文字列を型付きsetterへ渡せる。Settings節のDPI/4フラグの入力も接続済み。限定的な単一行文字描画と寸法測定は実装済み。GUI反映・保存は未実装。
 
@@ -96,10 +96,18 @@ CIのmacOS標準ランナーはmacos-26（公式arm64ラベル）へ固定する
 
 CIは単一のarm64ジョブでDebug→Releaseを順次検証する。ローカルでも `bash tools/ci-macos.sh Debug` / `bash tools/ci-macos.sh Release` で同じ手順を実行できる（CMake/CTestがPATHに必要）。構成別build/debug・build/releaseへビルド/CTestログと19対象の解析結果を保存する。Debug失敗時もホスト検証が成功し取消されていなければReleaseを実行し、Debugの失敗は保持する。30分制限は実行時間であり、割当待ちを延長するものではない。
 
-単一行文字描画の初期境界DrawThemeTextPixelsを追加したため、描画ライブラリはOS標準のCoreText/CoreFoundationもリンクする。フォントは呼出し側が物理ピクセルサイズのCTFontRefで指定する。既定フォントの選択・設定フォントの対応付け・AppKit主窓は未実装。CIの解析対象は文字テストを含む20対象になった。
+単一行文字描画の初期境界DrawThemeTextPixelsを追加したため、描画ライブラリはOS標準のCoreText/CoreFoundationもリンクする。フォントは呼出し側が物理ピクセルサイズのCTFontRefで指定する。初期family選択は後述のThemeFontへ追加したが、既定フォント/設定全体の対応付け・AppKit主窓controllerは未実装。CIの解析対象は文字テストを含む20対象になった。
 
 文字寸法はMeasureThemeTextPixelsで未省略のCoreText行から取得できる。フォント/サイズ/入力規則は文字描画と共通で、結果は物理ピクセルの幅・上昇・下降・leading。ウィジェット高さやWindows TEXTMETRICに自動変換せず、既存Styleの寸法処理とは分離する。テスト/CI成果物のmac-text-reference.tsvに実フォント名を含めて記録する。
 
 24回目: ReadFontSettingFieldsは単一フォント設定のカンマ項目を読める（原規則の63コード単位上限）。旧Name/Size/Weight/Italic・PointSizeの解決とCTFont生成は未実装。共有行高/設定項目テストを追加し、通常macOS CTestは24件、独立共通構成は15件（Windowsは実測診断を含む16件）、CI解析は22対象になった。
 
 25回目: FontSizeFromLogHeightとMakeFontPointSize、ReadFontSizeSettingを追加。後者は.PointSizeと高さの優先順位を解決するサイズ成分で、旧Name/Size/Weight/ItalicやCTFont生成は含まない。CSettings intと同じ15コード単位の部分変換を使う。通常macOS CTestは26件、独立共通構成は17件（Windowsは18件）、CI解析は24対象。
+
+## Phase 2: AppKitウィンドウ境界と標準ウィンドウ管理
+
+管理者の明示例外として、macOSのタイトルバーとウィンドウ管理は標準NSWindowへ委譲する。赤・黄・緑はstandardWindowButtonの実体を使用し、閉じる/最小化/zoom/fullscreenは標準actionへ送る。Managed/FullScreenPrimaryでSpaces/Mission Controlへの参加を維持する。Windows風ボタンは描画しない。Windows側のウィンドウ管理は変更しない。TVTest固有のステータス/サイドバー/操作パネル/メニュー/番組表/設定/OSD/テーマの再現方針は維持する。
+
+tvtest-macos-windowはARC/Objective-C++20とOS標準AppKitのライブラリ境界であり、主窓controllerや完成TVTest.appではない。メインスレッドで作成/操作/破棄し、描画callbackとdataは借用する。再利用sRGB bitmapは16384 pixels/辺、64M pixelsまでとし、共有描画の物理pixel契約を維持する。ThemeFontはfamily完全一致と0(default)/400/700・italicの初期範囲のみで、未対応family/weightは成功扱いしない。
+
+tvtest-native-windowは実WindowServer上で標準3ボタン、作成/リサイズ/閉じる、2x backingの寸法と描画上下のRGB/Alpha完全一致を検証する。WindowServerがなければ77でSKIPし、検証成功と区別する。fullscreen/zoom/最小化のアニメーション、Mission Control/Spacesの実操作は未検証。CTestは29項目、Clang解析は29対象。tests/reference/windowsの実画面候補は786x436/96DPI。Windowsタイトルバーは保持した原本のままとし、Macとの比較では標準chromeを除いたTVTest固有領域を比較する。GUI一致の合格証拠ではない。

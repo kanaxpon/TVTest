@@ -137,3 +137,11 @@ Runner未確保の切分け: `gh run view <run-id> --repo kanaxpon/TVTest --json
 24回目: font-metricsは159,681通りとint境界/オーバーフロー、font-settingsは3文字型・元の分割実装との58,824ケースを検証する。INI入力では最初の節/キー・引用符・日本語/末尾空白・空項目・失敗時無通知・63コード単位切捨て順を追加し、UTF-16ペアを切る元のバッファ境界も勝手に正規化しない。raw項目はLOGFONT faceの31文字制限や有効なCoreTextフォント名とは区別する。ローカルDebug/Release/ASan+UBSan最終各24/24、独立15/15、変更3対象の解析0件。WindowsはCI結果をSTATUSへ記録する。
 
 25回目: font-sizeで0/負の明示サイズ・INT_MIN・無効DPI/overflowと16,008組の丸めを検証し、Windowsでは実MulDivと照合。settings-integerは3文字型の固定ケース、Windowsでは全65,536 UTF-16先頭文字とStrToIntWの比較、overflow/15文字切捨てを確認する。Mac INIは.PointSizeの0/不正非空/負の部分変換/空/欠落・重複キー・失敗時両出力保持・明示値でのDPI非依存を検証する。native診断の+12とタブ先頭は0という観測を優先し、StrToIntExやCRTの空白/符号規則へ置換しない。最終CI結果はSTATUSへ記録する。
+
+## Phase 2: AppKitウィンドウ境界と標準ウィンドウ管理
+
+管理者の明示例外として、macOSのタイトルバーとウィンドウ管理は標準NSWindowへ委譲する。赤・黄・緑はstandardWindowButtonの実体を使用し、閉じる/最小化/zoom/fullscreenは標準actionへ送る。Managed/FullScreenPrimaryでSpaces/Mission Controlへの参加を維持する。Windows風ボタンは描画しない。Windows側のウィンドウ管理は変更しない。TVTest固有のステータス/サイドバー/操作パネル/メニュー/番組表/設定/OSD/テーマの再現方針は維持する。
+
+tvtest-macos-windowはARC/Objective-C++20とOS標準AppKitのライブラリ境界であり、主窓controllerや完成TVTest.appではない。メインスレッドで作成/操作/破棄し、描画callbackとdataは借用する。再利用sRGB bitmapは16384 pixels/辺、64M pixelsまでとし、共有描画の物理pixel契約を維持する。ThemeFontはfamily完全一致と0(default)/400/700・italicの初期範囲のみで、未対応family/weightは成功扱いしない。
+
+tvtest-native-windowは実WindowServer上で標準3ボタン、作成/リサイズ/閉じる、2x backingの寸法と描画上下のRGB/Alpha完全一致を検証する。WindowServerがなければ77でSKIPし、検証成功と区別する。fullscreen/zoom/最小化のアニメーション、Mission Control/Spacesの実操作は未検証。CTestは29項目、Clang解析は29対象。tests/reference/windowsの実画面候補は786x436/96DPI。Windowsタイトルバーは保持した原本のままとし、Macとの比較では標準chromeを除いたTVTest固有領域を比較する。GUI一致の合格証拠ではない。

@@ -1,0 +1,12 @@
+{
+  "status": "captured-candidate",
+  "reason": "Requires visual inspection; not a GUI parity pass",
+  "revision": "167eb9d6cb0e8973d270920be0fcc57476b45ac7",
+  "mode": "nodriver-nodshow-noview",
+  "requestedWidth": 800,
+  "requestedHeight": 450,
+  "windowClass": "TVTest Window",
+  "clientWidth": 786,
+  "clientHeight": 436,
+  "dpi": 96
+}

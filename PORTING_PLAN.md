@@ -213,3 +213,7 @@ macOS CI追加対応: macos-15は公式arm64ラベルだったが待機が継続
 - Windows版の同条件画像/操作による比較と必要な修正。
 - 最終のarm64 Debug/Release、Windows回帰、テスト/Actions/レビューと資料の一致。
 個別課題やCI成功で終了せず、制約で進められない課題は理由を記録して同フェーズの別課題へ進む。Phase 2完了後のPhase 3移行は管理者の指示待ちとする。
+
+### Phase 2の明示例外: macOS標準ウィンドウ管理
+管理者追加指示により、タイトルバーとウィンドウ管理は標準NSWindow/Traffic Lightsを使用する。左上3ボタンはOSの実コントロールで、close/minimize/fullscreen/zoomと移動/resize/Mission Control/SpacesをOSへ委譲する。Windows風の管理ボタンは実装しない。Windows版は変更しない。
+既存Phase 2の比較条件はTVTest固有のクライアントUIを対象として維持する。Windows参照画像内のWindows側タイトルバー/管理ボタンはmacOSの再現対象から除き、macOSのネイティブ領域と分けて評価する。ステータス/サイドバー/パネル/右クリック/番組表/設定/OSD/テーマ等はこの例外で再設計しない。Phase 2全体の必須実装/検証条件は引き続き未達のまま。

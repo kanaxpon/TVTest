@@ -144,3 +144,11 @@ CoreText初期境界（22回目）: DrawThemeTextPixelsは既存ForegroundStyle�
 フォント入力/行高（24回目）: FontMetrics.hは元のGDI全高とinternalLeading/Extraから追加分だけを加える共通式で、int64計算により表現不能値を拒否する。Settings.cppのLOGFONTフィールド分割はFontSettingsParsing.hと共有するが、元の64文字バッファ・faceコピー・StrToInt/StrToUInt・初期化順はWindows境界に残す。MacのFontInput.hは同じ項目をborrowed callbackへ渡す。INI入力/字句分割とフォントモデル/サイズ解決/OSフォント選択を分離し、代替LOGFONTモデルや既定フォントを新設しない。
 
 フォントサイズ解決（25回目）: FontSize.hは既存Style::IntValueを返すサイズ成分で、明示0のUndefinedと高さ/DPIからの丸めを共有する。高さの絶対値は64bitで取り、無効DPI/結果overflowで出力を変更しない。Mac ReadFontSizeSettingはファイルの.PointSizeを優先し、CSettings intの空/非空の区別を維持してから必要な時だけ高さへfallbackする。旧フォント全体の読込とOSのフォント選択は別責務。SettingsInteger.hはnative StrToIntWの実測に合わせ、符号付きoverflowを使わず下位32bitを表す。
+
+## Phase 2: AppKitウィンドウ境界と標準ウィンドウ管理
+
+管理者の明示例外として、macOSのタイトルバーとウィンドウ管理は標準NSWindowへ委譲する。赤・黄・緑はstandardWindowButtonの実体を使用し、閉じる/最小化/zoom/fullscreenは標準actionへ送る。Managed/FullScreenPrimaryでSpaces/Mission Controlへの参加を維持する。Windows風ボタンは描画しない。Windows側のウィンドウ管理は変更しない。TVTest固有のステータス/サイドバー/操作パネル/メニュー/番組表/設定/OSD/テーマの再現方針は維持する。
+
+tvtest-macos-windowはARC/Objective-C++20とOS標準AppKitのライブラリ境界であり、主窓controllerや完成TVTest.appではない。メインスレッドで作成/操作/破棄し、描画callbackとdataは借用する。再利用sRGB bitmapは16384 pixels/辺、64M pixelsまでとし、共有描画の物理pixel契約を維持する。ThemeFontはfamily完全一致と0(default)/400/700・italicの初期範囲のみで、未対応family/weightは成功扱いしない。
+
+tvtest-native-windowは実WindowServer上で標準3ボタン、作成/リサイズ/閉じる、2x backingの寸法と描画上下のRGB/Alpha完全一致を検証する。WindowServerがなければ77でSKIPし、検証成功と区別する。fullscreen/zoom/最小化のアニメーション、Mission Control/Spacesの実操作は未検証。CTestは29項目、Clang解析は29対象。tests/reference/windowsの実画面候補は786x436/96DPI。Windowsタイトルバーは保持した原本のままとし、Macとの比較では標準chromeを除いたTVTest固有領域を比較する。GUI一致の合格証拠ではない。

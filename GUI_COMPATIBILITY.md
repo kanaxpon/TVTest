@@ -83,3 +83,7 @@ ReadColorSchemeFileは全値入力に加えて、成功時の指定パス保持�
 24回目: 行高計算は原GDI全高/internalLeading/Extraの式を保持し、フォント入力は末尾空白や空項目による前値保持を維持する。Macはraw項目の入力境界までで、既定フォント変更や旧設定/PointSizeからのCTFont選択は行っていない。今回の共通化だけでフォント寸法/GUI画面の一致を保証しない。
 
 25回目: 明示.PointSizeの0はUndefinedで旧高さへのfallbackを禁止する。負の明示値も元の単位規則を保持する。高さ推定は元のMulDiv丸めと比較し、invalid DPI/overflowはサイズ状態を変更しない。native StrToIntWの符号/部分変換を使い、数値を勝手に正規化しない。フォント全体/選択・画面寸法の一致は未実証のまま。
+
+## 明示例外: タイトルバーとウィンドウ管理（管理者追加指示）
+macOSでは左上の赤・黄・緑をNSWindowのstandardWindowButtonで提供し、独自のWindows風ボタンは描かない。close/minimize/fullscreen/zoomと移動/resize/Mission Control/SpacesはAppKit標準動作を使用する。Windows側は従来のまま。
+Windows参照画像のカスタムタイトルバー/管理ボタンとmacOSネイティブタイトルバーを同一画素比較しない。クライアント内のTVTest固有UIを揃えて比較し、ネイティブ枠/タイトルバーは別途OS仕様/操作を検証する。Traffic Lights以外のTVTest固有ステータス・サイドバー・パネル・右クリックメニュー・番組表・設定・OSD・テーマの再現要件は緩和しない。
