@@ -572,3 +572,7 @@ Windows実測では省略はU+2026ではなく3文字のperiodで、1〜20pxで�
 開始HEAD 2dd7afe3、macos-port。AGENTS/PLAN/STATUS/ビルド・テスト資料、履歴/差分/固定サブモジュールを確認。前回macOS 46790815168とWindows 46790815181は成功済み。既存.DS_Store/docsは保持する。
 FontMetrics.hへStyle::GetFontTextHeightを共有化し、Windows Style.cppのGetFontHeightも同じ式へ接続。通常値はtmHeight+max(Extra-internalLeading,0)を維持し、int64で計算してint範囲外だけnullopt/呼出し側0で拒否する（元の符号付きオーバーフローを防ぐ）。TEXTMETRIC出力は従来どおり未調整の値で、EM用の高さやCoreText leadingへ置換しない。
 実測21/3とExtraの境界、159,681通りの有効な組合せ、int上下限/オーバーフローを検証する独立テストを追加。Debug全体ビルド/CTest結果は確認後追記。自己レビューで既存式の順序・IntValue変換・未調整TEXTMETRICと固定サブモジュール保持を確認。次にLOGFONTの文字列フィールド分割を共有化する。
+
+## 継続作業24回目: 課題B フォント設定フィールド規則の共有
+FontSettingsParsing.h::ReadFontFieldsへ元のLOGFONT文字列の分割規則を共有化し、Windows Settings.cppも使用する。先頭ASCII空白だけ除去し、末尾空白・タブ・NUL終端・空の先頭項目で失敗・後続空項目の前値保持・追加項目無視を維持。Windowsは元の64文字入力バッファ、faceの31文字コピー、StrToInt/StrToUIntと初期化/代入順をそのまま使う。借用viewはcallback中のみ有効で、数値解釈/LOGFONT適用は共有パーサーに混ぜない。
+char/wchar_t/char16_tの固定ケースと、元の可変バッファ分割処理を比較する計58,824ケースを追加。Debug全体24/24成功（行高の単独追加時は23/23成功）。MSVCの本家アプリを含むWindows実行結果はpush後確認する。ヘッダ/プロジェクトのCRLF、XMLフィルター名、数値変換前のNUL終端と最大63文字、空項目での元状態保持をレビューした。

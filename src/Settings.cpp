@@ -22,6 +22,8 @@
 #include "TVTest.h"
 #include "Settings.h"
 #include "SettingsParsing.h"
+#include "FontSettingsParsing.h"
+#include <algorithm>
 #include <utility>
 #include "Common/DebugDef.h"
 
@@ -334,23 +336,18 @@ constexpr unsigned int FONT_FLAG_STRIKEOUT = 0x0004U;
 bool CSettings::Read(LPCTSTR pszValueName, LOGFONT *pFont)
 {
 	TCHAR szData[LF_FACESIZE + 32];
-
 	if (!Read(pszValueName, szData, sizeof(szData) / sizeof(TCHAR)) || szData[0] == '\0')
 		return false;
 
-	LPTSTR p = szData, q;
-	for (int i = 0; *p != _T('\0'); i++) {
-		while (*p == _T(' '))
-			p++;
-		q = p;
-		while (*p != _T('\0') && *p != _T(','))
-			p++;
-		if (*p != _T('\0'))
-			*p++ = _T('\0');
-		if (*q != _T('\0')) {
-			switch (i) {
+	return SettingsParsing::ReadFontFields(std::basic_string_view<TCHAR>(szData),
+		[&](std::size_t Index, std::basic_string_view<TCHAR> Field) {
+			// szData already limits every borrowed field to 63 characters.
+			TCHAR value[LF_FACESIZE + 32];
+			std::copy(Field.begin(), Field.end(), value);
+			value[Field.size()] = 0;
+			switch (Index) {
 			case 0:
-				StringCopy(pFont->lfFaceName, q);
+				StringCopy(pFont->lfFaceName, value);
 				pFont->lfWidth = 0;
 				pFont->lfEscapement = 0;
 				pFont->lfOrientation = 0;
@@ -365,25 +362,21 @@ bool CSettings::Read(LPCTSTR pszValueName, LOGFONT *pFont)
 				pFont->lfPitchAndFamily = DEFAULT_PITCH | FF_DONTCARE;
 				break;
 			case 1:
-				pFont->lfHeight = ::StrToInt(q);
+				pFont->lfHeight = ::StrToInt(value);
 				break;
 			case 2:
-				pFont->lfWeight = ::StrToInt(q);
+				pFont->lfWeight = ::StrToInt(value);
 				break;
 			case 3:
 				{
-					const unsigned int Flags = StrToUInt(q);
+					const unsigned int Flags = StrToUInt(value);
 					pFont->lfItalic = (Flags & FONT_FLAG_ITALIC) != 0;
 					pFont->lfUnderline = (Flags & FONT_FLAG_UNDERLINE) != 0;
 					pFont->lfStrikeOut = (Flags & FONT_FLAG_STRIKEOUT) != 0;
 				}
 				break;
 			}
-		} else if (i == 0) {
-			return false;
-		}
-	}
-	return true;
+		});
 }
 
 

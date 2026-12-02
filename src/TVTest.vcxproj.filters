@@ -629,6 +629,9 @@
     <ClInclude Include="RichEditUtil.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="FontSettingsParsing.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="FontMetrics.h">
       <Filter>Header Files</Filter>
     </ClInclude>
