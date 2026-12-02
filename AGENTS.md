@@ -51,7 +51,7 @@ RAII、所有権の明確化、型安全性、const、境界検証を徹底す�
 - `src/Platform/macOS/`: CoreGraphics等のOS描画境界。対応外のスタイルを成功扱いしない。Glossyは本家の白混合比96/48、符号付き整数分割、Alpha無視を保ち、Normalの1px処理と区別する。Interlacedは原点基準の縞位相・黒/48・交差軸も含む1px fallbackを維持し、int64計算と可視領域だけの反復を使う。半透明NormalはRGBとAlphaの補間を分け、行/列ごとの端点Alpha、1px平均と鏡像の色反転を維持する。
 - `src/StatusLayout.h`: 本家の行/可変幅/矩形/先頭可視項目hitを共有する。GetItemRectの失敗を無視してRECTを使わない。半開境界/非表示/改行/既存setterのクランプと通知を保つ。
 - `src/Platform/macOS/NativeWindow.h/.mm`: 標準NSWindow/Traffic LightsとAppKit actionを使用するOS境界。主窓controllerの完成と混同しない。作成/操作/破棄はGUIメインスレッド、描画callback/dataはDestroyまで借用。共有描画guardを緩めず再利用sRGB bufferへ描き、16384 pixels/辺・64M pixels/非整列拒否を維持する。標準actionのアニメーション待機はテスト専用で、productionへ入れない。WindowServerなしのテストSKIPは成功と区別する。
-- `src/Platform/macOS/ThemeFont.h/.cpp`: 初期family一致/weight 0・400・700/italicをCreate-owned CTFontへ接続する。未対応family/weight/aliasを黙って代替せずnot_supportedとする。既定fontやGDI fallback全体の一致は未検証。
+- `src/Platform/macOS/ThemeFont.h/.cpp`: 初期family一致/weight 0・400・700/italicをCreate-owned CTFontへ接続する。未対応family/weight/aliasを黙って代替せずnot_supportedとする。共有Style::Fontからの選択はDPI変換一回と高さ符号/ScaleFont無効を保つ。正のcell高さ・幅/回転/装飾など未対応制約は拒否する。既定fontやGDI fallback全体の一致は未検証。
 - `CMakeLists.txt`, `.github/workflows/`: macOS基盤、Windows回帰確認。
 - `src/Platform/macOS/ThemeDraw.h/.cpp`の文字境界: CTFontRefは呼出し側が選択した物理ピクセルサイズを借用する。前景のNone/混色/Alpha無視、文字行列/位置・clip/CTMを保持する。MeasureThemeTextPixelsは未省略の行寸法を返し、失敗時は出力不変。leadingをGDI internal leadingやStyleの追加高さと混同しない。初期の単一行APIをDrawText全互換と扱わず、改行/制御文字の拒否と未検証のGDI省略/フォント差を維持する。
 AppKit/Objective-C++はOS境界に集約し、TS/EPG/ARIBを再実装しない。

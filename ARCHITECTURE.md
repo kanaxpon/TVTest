@@ -156,3 +156,6 @@ tvtest-native-windowは実WindowServer上で標準3ボタン、作成/リサイ�
 標準タイトルバーでもTVTest固有のタイトル文字列（番組名等）の意味は維持する。NativeWindow::SetTitleは既存ロジックが組み立てたUTF-16文字列をNSWindow.titleへ更新し、不正UTF-16/NULは前タイトルを変えず拒否する。タイトル文字列の組立て自体は再実装せず、将来の主窓controller接続に残す。
 
 Phase 2フォント設定全体: StyleFont.hで元のStyle::Fontを共有する。WindowsはネイティブLOGFONT/既存比較のまま。Mac ReadFontSettingsは同じface初期化と既存INI/整数/サイズ解析を使い、一回の入力でprimary/旧形式/pointサイズを解決する。FontDescriptionはOS選択前のデータであり、GDIの完全互換を提供しない。装飾/幅/weight/charset等の実フォントへの対応付け、既定fontとGUI適用/比較は別の未完項目。同期ファイル入力をGUIスレッドへ追加しない。
+
+Phase 2続行: 共有Style::FontからCoreText選択へ接続。元の高さ符号/0/ScaleFont無効・ToPhysicalPixelsを使い、physical DPIを一度だけ適用する。負のEM高さ・既定属性と既存weight範囲のみ対応し、正のcell高さ/幅/回転/下線/打消線等は未対応として拒否する。INI→共有設定→192DPI/32px bold+italicを結合検証する。GDIの完全なfont matching/装飾/既定フォントやGUI比較の完了ではない。
+WindowCommands.hは既存CM_MINIMIZE（復帰toggle）/CM_MAXIMIZE/CM_FULLSCREENを標準NSWindow actionへ接続する。CM_CLOSEの待機/復帰とCM_EXITの終了処理はアプリcontrollerへ残す。checked state/メニュー/入力/主窓全体は未接続。明示--window-actionsテストは通常のNSApplication lifecycle上で動かし、active/keyになれない場合は77/SKIP（出力.resultもSKIP）で実操作未検証と区別する。2026-12-02の追加実測時は画面ロックでこの前提を満たせなかった。ロック解除や認証操作は行わない。通常のnative-window CTestは描画/ライフサイクルを別に検証する。
