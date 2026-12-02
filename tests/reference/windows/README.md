@@ -18,3 +18,7 @@ reference for that configuration only. It is not a macOS parity assertion or
 proof of matching fonts, other DPI settings, input behavior or Phase 2 completion.
 Use identical client size/configuration when comparing; preserve color-space and
 font differences as unresolved until measured, rather than widening tolerances.
+
+Explicit macOS exception: keep this original capture unchanged. Exclude its
+Windows caption/buttons when judging macOS chrome; the Mac title bar uses real
+NSWindow controls. Compare the remaining TVTest client UI without redesign.

@@ -441,17 +441,13 @@ LRESULT CStatusView::OnMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 					break;
 
 				const POINT pt = {x, y};
-				int i;
-				for (i = 0; i < static_cast<int>(m_ItemList.size()); i++) {
-					if (!m_ItemList[i]->GetVisible())
-						continue;
+				const auto hit = StatusLayout::HitTest(m_ItemList, pt, [&](std::size_t Index) -> std::optional<RECT> {
 					RECT rc;
-					GetItemRectByIndex(i, &rc);
-					if (::PtInRect(&rc, pt))
-						break;
-				}
-				if (i == static_cast<int>(m_ItemList.size()))
-					i = -1;
+					if (!GetItemRectByIndex(static_cast<int>(Index), &rc))
+						return std::nullopt;
+					return rc;
+				});
+				const int i = hit ? static_cast<int>(*hit) : -1;
 				if (i != m_HotItem)
 					SetHotItem(i);
 				m_MouseLeaveTrack.OnMouseMove();
@@ -459,7 +455,8 @@ LRESULT CStatusView::OnMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 
 			if (m_HotItem >= 0) {
 				RECT rc;
-				GetItemRectByIndex(m_HotItem, &rc);
+				if (!GetItemRectByIndex(m_HotItem, &rc))
+					return 0;
 				x -= rc.left;
 				y -= rc.top;
 				m_ItemList[m_HotItem]->OnMouseMove(x, y);
@@ -501,7 +498,8 @@ LRESULT CStatusView::OnMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 			int x = GET_X_LPARAM(lParam), y = GET_Y_LPARAM(lParam);
 			RECT rc;
 
-			GetItemRectByIndex(m_HotItem, &rc);
+			if (!GetItemRectByIndex(m_HotItem, &rc))
+				return 0;
 			x -= rc.left;
 			y -= rc.top;
 
@@ -560,7 +558,11 @@ LRESULT CStatusView::OnMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 			int x = GET_X_LPARAM(lParam), y = GET_Y_LPARAM(lParam);
 			RECT rc;
 
-			GetItemRectByIndex(m_HotItem, &rc);
+			if (!GetItemRectByIndex(m_HotItem, &rc)) {
+				if (::GetCapture() == hwnd)
+					::ReleaseCapture();
+				return 0;
+			}
 			x -= rc.left;
 			y -= rc.top;
 			switch (uMsg) {
@@ -586,7 +588,8 @@ LRESULT CStatusView::OnMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lPara
 			int x = GET_X_LPARAM(lParam), y = GET_Y_LPARAM(lParam);
 			RECT rc;
 
-			GetItemRectByIndex(m_HotItem, &rc);
+			if (!GetItemRectByIndex(m_HotItem, &rc))
+				return 0;
 			x -= rc.left;
 			y -= rc.top;
 			if (m_ItemList[m_HotItem]->OnMouseHover(x, y)) {
@@ -655,8 +658,7 @@ void CStatusView::RedrawItem(int ID)
 	if (m_hwnd != nullptr) {
 		RECT rc;
 
-		GetItemRect(ID, &rc);
-		if (rc.right > rc.left)
+		if (GetItemRect(ID, &rc) && rc.right > rc.left)
 			Invalidate(&rc);
 	}
 }

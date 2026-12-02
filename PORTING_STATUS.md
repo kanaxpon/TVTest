@@ -630,3 +630,13 @@ Windows 46813636552は本家/移植全ビルド/テスト成功。実client画�
 管理者の明示例外をAGENTS/PLAN/GUI_COMPATIBILITYへ反映。作成途中のNativeWindowは既に標準NSWindow(titled/closable/miniaturizable/resizable)であり、Windows風ボタンは未実装なので流用する。full-screen-primary/managed Spacesと標準操作の委譲・コントロール実体の検証を追加する。Windows版やTVTest固有UIをこの例外で再設計しない。Phase 2全体は継続中。
 
 追加指示反映後の確認: 標準NSButton実体/左右順序、FullScreenPrimary/Managed、performCloseによる非表示を実WindowServer(2x)で確認。Debug/Release/ASan+UBSan全ビルドと各29/29テスト成功、変更3対象Clang解析0件。fullscreen/zoom/minimizeのアニメーションとMission Control/Spacesの手動操作は未検証で、Phase 2完了条件から除外しない。前段167eb9d6のmacOS 46813636853も成功。新変更はこれからCIへ送り、その間に次の未完項目を進める。自己レビューでbitmapの辺上限を描画時にも適用し、異種enum演算警告を明示型変換で修正した。固定サブモジュール/Windows window処理/OSS資産保持、新依存/実放送素材/秘密情報なし。
+
+### Phase 2継続: 標準ウィンドウ操作の実測
+通常CTestを成功理由に終了せず、追加要件の最小化/復帰・zoom/復帰・fullscreen/解除へ進んだ。明示--window-actionsモードを追加し、実WindowServer/2xで6操作すべて成功。fullscreenはstyle bitだけではなくDidEnter/DidExit通知で完了を判定し、各待機はテスト専用event pump/5秒上限。通常CTestやproductionに待機を混ぜない。Mission Control/Spaces手動操作・複数画面・最低OS検証は残る。eb3474f0をpush済み、macOS 46819584829はqueued、Windows 46819584709は進行中。これらの完了を確認するまで新変更のpushで取消しない。次のPhase 2未完項目は旧形式を含むfont全体解決、TVTest主窓/ステータス/メニュー/コマンド入力と同条件GUI比較。
+
+レビュー継続で2点を修正: SetClientSizeのpixel整列検証はmainScreenではなく対象windowのbackingScaleを使う（異なる倍率の画面へ移動後の境界）。不正UTF-16/NUL title・未設定paint・失敗時size不変と半point整列を追加検証。共有矩形のoverflow拒否後にWindows StatusViewが未初期化RECTを読む経路を発見し、失敗時はhit/入力/再描画を行わず、button-upではcaptureを解放する。通常のWindows GUI/タイトルバー挙動は変更しない。矩形int境界の拒否/境界内成功を追加。
+
+### Phase 2継続: ステータス入力の当たり判定共有
+Windows WM_MOUSEMOVEの可視項目先頭優先/左上inclusive・右下exclusiveの判定をStatusLayout::HitTestへ接続。描画と同じ矩形getterを借用し、失敗/空/反転矩形はhitしない。capture/single-mode/HotItem通知は既存処理に残す。境界、非表示、重なり、取得失敗とWindows実PtInRectの5,989点比較を追加した。主窓command/input bridge全体の完了ではない。
+
+後続レビュー/入力共有のローカル最終確認: Debug/Release/ASan+UBSanの全ビルドと各29/29テスト成功（native-windowのSKIPなし）。変更3対象native-window/native-window-test/status-layoutのClang解析diagnostics各0件。先行eb3474f0のWindows 46819584709は成功、Mac 46819584829は実行中。最終Windows変更は次のpushで実MSVC/本家全体とPtInRect比較を確認する。自己レビューで標準actions以外の独自window状態変更を追加していないこと、失敗RECTの利用なし、借用callback寿命・buffer上限・CRLF維持を確認した。

@@ -13,6 +13,7 @@ AppKitは窓とイベントの境界、CoreGraphics/CoreTextは既存描画の�
 Windows専用フォントの無断同梱は禁止。TVTest.style.iniの既存キーの意味を変えない。
 
 ## 現在の対応状況
+標準NSWindowのnative Traffic Lights・最小化/復帰・zoom/復帰・fullscreen/解除を実機で確認済み。主窓controllerやTVTest固有GUI全体の一致は未完。以下は描画部品の段階的な実装記録であり、末尾の最新状況と区別する。
 画面全体の再現済み項目はまだない。RGBA/単色/グラデーション型と回転処理をDrawColor.h/ThemeGradient.hへ分離し、Windows側も同じ定義を参照する。
 CoreGraphics境界で単色、不透明NormalのHorz/Vert/HorzMirror/VertMirrorを部分実装した。元の単色Fillと同じくAlphaを無視し、通常グラデーションの1論理ピクセル幅では元のMixColor式を使う。
 Glossyの4方向も部分実装済み。本家FillGlossyGradientの整数分割、白の混合比96/48、通常/鏡像の中央色・終端色、COLORREF変換によるAlpha無視を維持する。1ピクセル幅でもNormalの全体midpointへ置き換えず、有効な半領域を描く。

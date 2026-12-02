@@ -102,5 +102,24 @@ std::optional<Rect> GetItemRect(const Items &List, std::size_t Index, Rect Area,
 	return Area;
 }
 
+// Original WM_MOUSEMOVE hit order: first visible item, left/top inclusive,
+// right/bottom exclusive. Failed or empty/inverted rectangles never hit.
+// GetRect returns the same optional RECT-compatible geometry used for drawing.
+template<typename Items, typename Point, typename RectGetter>
+std::optional<std::size_t> HitTest(const Items &List, Point Position, RectGetter GetRect)
+{
+	if (List.size() > static_cast<std::size_t>((std::numeric_limits<int>::max)()))
+		return std::nullopt;
+	for (std::size_t i = 0; i < List.size(); ++i) {
+		if (!List[i]->GetVisible())
+			continue;
+		const auto rect = GetRect(i);
+		if (rect && Position.x >= rect->left && Position.x < rect->right
+				&& Position.y >= rect->top && Position.y < rect->bottom)
+			return i;
+	}
+	return std::nullopt;
+}
+
 }
 #endif

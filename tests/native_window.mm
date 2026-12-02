@@ -6,6 +6,7 @@
 #include <iostream>
 #include <cmath>
 #include <exception>
+#include <string_view>
 struct PaintState { CTFontRef Font; bool Called = false; std::exception_ptr Error; };
 bool Paint(CGContextRef context, CGRect pixels, CGFloat scale, void *data) noexcept
 {
@@ -31,6 +32,20 @@ bool Paint(CGContextRef context, CGRect pixels, CGFloat scale, void *data) noexc
 		return background && text && top && bottom;
 	} catch (...) { state.Error = std::current_exception(); return false; }
 }
+// Test-only bounded event processing. Production actions never wait for animation.
+template<typename Predicate>
+bool WaitFor(Predicate Ready)
+{
+	NSDate *limit = [NSDate dateWithTimeIntervalSinceNow:5];
+	while (!Ready() && limit.timeIntervalSinceNow > 0) {
+		NSEvent *event = [NSApp nextEventMatchingMask:NSEventMaskAny
+			untilDate:[NSDate dateWithTimeIntervalSinceNow:0.02]
+			inMode:NSDefaultRunLoopMode dequeue:YES];
+		if (event) [NSApp sendEvent:event];
+		[NSApp updateWindows];
+	}
+	return Ready();
+}
 int main(int argc, char **argv)
 {
 	@autoreleasepool {
@@ -50,17 +65,25 @@ int main(int argc, char **argv)
 		if (!font) return 1;
 		PaintState paint{font};
 		bool ok = !window.IsVisible() && !window.SetClientSize(CGSizeMake(10,10));
+		const char16_t malformed[] = {0xd800};
+		ok &= !window.Create(CGSizeMake(320,180), {malformed,1});
+		ok &= !window.Create(CGSizeMake(320,180), std::u16string_view(u"A\0B",3));
 		ok &= window.Create(CGSizeMake(320,180), u"TVTest native window boundary");
 		ok &= window.UsesStandardWindowManagement() && !window.IsMiniaturized() && !window.IsFullScreen();
 		const auto scale = window.GetBackingScale();
 		std::cout << "Native AppKit backing scale=" << scale << '\n';
 		const auto rect = window.GetClientPixels();
 		ok &= scale > 0 && rect.size.width == 320 * scale && rect.size.height == 180 * scale;
+		// Point sizes may be fractional when they still land on backing pixels.
+		const bool halfPixelAligned = std::fmod(320.5 * scale, 1.0) == 0;
+		ok &= window.SetClientSize(CGSizeMake(320.5,180)) == halfPixelAligned;
 		ok &= window.SetClientSize(CGSizeMake(640,360));
 		const auto resized = window.GetClientPixels();
 		ok &= resized.size.width == 640 * scale && resized.size.height == 360 * scale;
 		ok &= !window.SetClientSize(CGSizeMake(-1,20)) && !window.SetClientSize(CGSizeMake(NAN,20));
 		ok &= !window.SetClientSize(CGSizeMake(1000000,1000000));
+		ok &= CGRectEqualToRect(window.GetClientPixels(), resized);
+		ok &= window.CopyClientImage() == nullptr; // no borrowed paint handler yet
 		ok &= window.Show() && window.IsVisible();
 		const bool handlerSet = window.SetDrawHandler(Paint, &paint);
 		const auto image = handlerSet ? window.CopyClientImage() : nullptr;
@@ -72,7 +95,7 @@ int main(int argc, char **argv)
 			NSUInteger top[4]{}, bottom[4]{};
 			[rep getPixel:top atX:1 y:1];
 			[rep getPixel:bottom atX:1 y:rep.pixelsHigh-2];
-			if (argc == 2) {
+			if (argc >= 2) {
 				NSData *data = [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
 				ok &= [data writeToFile:[NSString stringWithUTF8String:argv[1]] atomically:NO];
 			}
@@ -82,6 +105,34 @@ int main(int argc, char **argv)
 		if (image) CGImageRelease(image);
 		ok &= paintResult && paint.Called && !paint.Error;
 		if (!paintResult) std::cerr << "Paint called=" << paint.Called << " exception=" << bool(paint.Error) << '\n';
+		if (argc == 3 && std::string_view(argv[2]) == "--window-actions") {
+			const bool mini = window.Miniaturize() && WaitFor([&] { return window.IsMiniaturized(); });
+			const bool restore = window.Deminiaturize() && WaitFor([&] { return !window.IsMiniaturized(); });
+			const auto beforeZoom = window.GetClientPixels();
+			const bool zoom = window.Zoom() && WaitFor([&] {
+				const auto current = window.GetClientPixels();
+				return current.size.width != beforeZoom.size.width || current.size.height != beforeZoom.size.height;
+			});
+			const bool unzoom = window.Zoom() && WaitFor([&] {
+				return CGSizeEqualToSize(window.GetClientPixels().size, beforeZoom.size);
+			});
+			// Observe completion rather than treating a style bit at animation
+			// start, or an arbitrary sleep, as a successful transition.
+			bool entered = false, exited = false;
+			bool *enteredPtr = &entered, *exitedPtr = &exited;
+			const auto center = [NSNotificationCenter defaultCenter];
+			id enterObserver = [center addObserverForName:NSWindowDidEnterFullScreenNotification
+				object:nil queue:nil usingBlock:^(NSNotification *) { *enteredPtr = true; }];
+			id exitObserver = [center addObserverForName:NSWindowDidExitFullScreenNotification
+				object:nil queue:nil usingBlock:^(NSNotification *) { *exitedPtr = true; }];
+			const bool full = window.ToggleFullScreen() && WaitFor([&] { return entered && window.IsFullScreen(); });
+			const bool exitFull = window.IsFullScreen() && window.ToggleFullScreen() && WaitFor([&] { return exited && !window.IsFullScreen(); });
+			[center removeObserver:enterObserver];
+			[center removeObserver:exitObserver];
+			std::cout << "Native actions: minimize=" << mini << " restore=" << restore
+				<< " zoom=" << zoom << " unzoom=" << unzoom << " fullscreen=" << full << " exit=" << exitFull << '\n';
+			ok &= mini && restore && zoom && unzoom && full && exitFull;
+		}
 		ok &= window.RequestClose() && !window.IsVisible();
 		window.Destroy();
 		CFRelease(font);

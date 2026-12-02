@@ -66,9 +66,8 @@ namespace TVTest::MacOS
 {
 struct NativeWindow::Impl { NSWindow *Window = nil; };
 namespace {
-bool ValidSize(CGSize Size)
+bool ValidSize(CGSize Size, CGFloat scale)
 {
-	const auto scale = [NSScreen mainScreen].backingScaleFactor;
 	return std::isfinite(Size.width) && std::isfinite(Size.height) && Size.width > 0 && Size.height > 0
 		&& scale > 0 && Size.width * scale == std::trunc(Size.width * scale)
 		&& Size.height * scale == std::trunc(Size.height * scale)
@@ -80,7 +79,7 @@ NativeWindow::NativeWindow() : m_Impl(std::make_unique<Impl>()) {}
 NativeWindow::~NativeWindow() { Destroy(); }
 bool NativeWindow::Create(CGSize Size, std::u16string_view Title)
 {
-	if (![NSThread isMainThread] || NSApp == nil || m_Impl->Window || !ValidSize(Size)
+	if (![NSThread isMainThread] || NSApp == nil || m_Impl->Window || !ValidSize(Size, [NSScreen mainScreen].backingScaleFactor)
 		|| Title.size() > static_cast<std::size_t>((std::numeric_limits<CFIndex>::max)()))
 		return false;
 	for (std::size_t i = 0; i < Title.size(); ++i) {
@@ -146,7 +145,7 @@ CGImageRef NativeWindow::CopyClientImage()
 
 bool NativeWindow::SetClientSize(CGSize Size)
 {
-	if (![NSThread isMainThread] || !m_Impl->Window || !ValidSize(Size)) return false;
+	if (![NSThread isMainThread] || !m_Impl->Window || !ValidSize(Size, m_Impl->Window.backingScaleFactor)) return false;
 	[m_Impl->Window setContentSize:NSMakeSize(Size.width, Size.height)];
 	return true;
 }

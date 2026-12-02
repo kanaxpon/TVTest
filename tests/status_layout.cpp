@@ -2,6 +2,10 @@
 #include "StatusLayout.h"
 #include <vector>
 #include <iostream>
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#endif
 struct Item {
 	int Width, Actual;
 	bool Full, Force, Break = false;
@@ -13,6 +17,7 @@ struct Item {
 	bool IsVariableWidth() const { return Variable; }
 	bool GetVisible() const { return Visible; }
 };
+struct Point { int x, y; };
 struct Rect { int left, top, right, bottom; bool operator==(const Rect &) const = default; };
 // Original mutating loop, used as a compatibility oracle on safe int inputs.
 int Original(std::vector<Item> &items, int maxWidth, int padding, int maxRows)
@@ -73,6 +78,40 @@ int main()
 	items[1].Visible = false;
 	ok &= TVTest::StatusLayout::GetItemRect(ptrs, 1, area, 2, 20, 2, isBreak) == Rect{15,5,15,25};
 	ok &= !TVTest::StatusLayout::GetItemRect(ptrs, 4, area, 2, 20, 2, isBreak);
+	const int high = (std::numeric_limits<int>::max)();
+	const int low = (std::numeric_limits<int>::min)();
+	ok &= !TVTest::StatusLayout::GetItemRect(ptrs, 0, Rect{high-5,0,high,20}, 1, 20, 2, isBreak);
+	ok &= !TVTest::StatusLayout::GetItemRect(ptrs, 0, Rect{0,high-5,100,high}, 2, 20, 2, isBreak);
+	ok &= !TVTest::StatusLayout::GetItemRect(ptrs, 0, Rect{0,low+5,100,0}, 2, -20, 2, isBreak);
+	ok &= TVTest::StatusLayout::GetItemRect(ptrs, 0, Rect{high-12,0,high,20}, 1, 20, 2, isBreak)
+		== Rect{high-12,0,high,20};
+	const auto getRect = [&](std::size_t i) {
+		return TVTest::StatusLayout::GetItemRect(ptrs, i, area, 2, 20, 2, isBreak);
+	};
+	ok &= TVTest::StatusLayout::HitTest(ptrs, Point{3,5}, getRect) == 0;
+	ok &= TVTest::StatusLayout::HitTest(ptrs, Point{14,24}, getRect) == 0;
+	ok &= TVTest::StatusLayout::HitTest(ptrs, Point{15,5}, getRect) == 2; // hidden item skipped
+	ok &= TVTest::StatusLayout::HitTest(ptrs, Point{3,25}, getRect) == 3;
+	ok &= !TVTest::StatusLayout::HitTest(ptrs, Point{103,25}, getRect);
+	ok &= !TVTest::StatusLayout::HitTest(ptrs, Point{3,45}, getRect);
+	ok &= !TVTest::StatusLayout::HitTest(ptrs, Point{2,5}, getRect);
+	// Failed geometry is never read; overlapping items preserve first-hit order.
+	ok &= !TVTest::StatusLayout::HitTest(ptrs, Point{0,0}, [](auto) { return std::optional<Rect>(); });
+	ok &= TVTest::StatusLayout::HitTest(ptrs, Point{5,5}, [](auto) { return std::optional<Rect>(Rect{0,0,10,10}); }) == 0;
+	ok &= !TVTest::StatusLayout::HitTest(ptrs, Point{5,5}, [](auto) { return std::optional<Rect>(Rect{10,10,0,0}); });
+#ifdef _WIN32
+	for (int y = -2; y <= 50; ++y) for (int x = -2; x <= 110; ++x) {
+		std::optional<std::size_t> expected;
+		for (std::size_t i = 0; i < ptrs.size(); ++i) {
+			if (!ptrs[i]->GetVisible()) continue;
+			const auto rect = getRect(i);
+			if (!rect) continue;
+			const RECT native{rect->left, rect->top, rect->right, rect->bottom};
+			if (PtInRect(&native, POINT{x,y})) { expected = i; break; }
+		}
+		ok &= TVTest::StatusLayout::HitTest(ptrs, Point{x,y}, getRect) == expected;
+	}
+#endif
 	if (!ok) std::cerr << "Status row compatibility differs\n";
 	return ok ? 0 : 1;
 }

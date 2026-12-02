@@ -53,7 +53,7 @@ TVTestは`stdcpplatest`、LibISDB共通CMakeはC++20。別のLibISDB.slnとLibIS
 |---|---|---|
 | 0 調査 | コミット/ライセンス/OS依存を記録し、Windows基準とGUI方式を実証 | 初期調査済み。Windows基準CI成功。GUI実証は未完 |
 | 1 基盤 | arm64 Debug/Release、共通LibISDB、異常系テスト、CI実行成功 | ローカル3構成と53ed30a3のmacOS/Windows CI成功 |
-| 2 最小GUI | 本家レイアウト/資産/コマンドで主窓・ステータス・メニューを比較 | 共通描画型とCoreGraphicsの単色/通常（半透明を含む）/光沢/縞・枠線・背景境界を部分実装。主窓は未着手 |
+| 2 最小GUI | 本家レイアウト/資産/コマンドで主窓・ステータス・メニューを比較 | 共通描画型とCoreGraphicsの単色/通常（半透明を含む）/光沢/縞・枠線・背景境界を部分実装。標準AppKit窓/描画境界は実装・実機検証済み。TVTest主窓controller/メニュー/入力/同条件比較は未完 |
 | 3 TS再生 | 許諾TSでデコード/音声/同期/1080i→59.94pを実測 | 診断CLIのみ。再生未実装 |
 | 4 ネットワーク | 公式Mirakurun APIとHTTP/TCP/UDP、取消/再接続/切替のモック試験 | 未着手 |
 | 5 GUI機能 | EPG/OSD/字幕/設定/テーマ/操作を同条件比較 | 未着手 |
