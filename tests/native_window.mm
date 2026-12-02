@@ -9,6 +9,27 @@
 #include <exception>
 #include <string_view>
 #include <fstream>
+struct CloseDecision { bool Allow = false; int Requests = 0; };
+bool ShouldClose(void *data) noexcept
+{
+	auto &decision = *static_cast<CloseDecision *>(data);
+	++decision.Requests;
+	return decision.Allow;
+}
+struct WindowEvents {
+	TVTest::MacOS::NativeWindow *Window;
+	int Resized = 0, WillClose = 0;
+	CGRect Pixels = CGRectNull;
+};
+void ObserveWindow(TVTest::MacOS::NativeWindow::Event type, void *data) noexcept
+{
+	auto &events = *static_cast<WindowEvents *>(data);
+	using Event = TVTest::MacOS::NativeWindow::Event;
+	if (type == Event::Resized) {
+		++events.Resized;
+		events.Pixels = events.Window->GetClientPixels();
+	} else if (type == Event::WillClose) ++events.WillClose;
+}
 struct PaintState { CTFontRef Font; bool Called = false; std::exception_ptr Error; };
 bool Paint(CGContextRef context, CGRect pixels, CGFloat scale, void *data) noexcept
 {
@@ -69,6 +90,8 @@ int RunWindowTests(int argc, char **argv, bool windowActions)
 	ok &= !window.SetTitle({malformed,1}) && !window.SetTitle(std::u16string_view(u"A\0B",3))
 		&& [nativeWindow.title isEqualToString:@"TVTest — 日本語 📺"];
 	ok &= window.SetTitle(u"") && nativeWindow.title.length == 0 && window.UsesStandardWindowManagement();
+	WindowEvents events{&window};
+	ok &= window.SetEventHandler(ObserveWindow, &events);
 	const auto scale = window.GetBackingScale();
 	std::cout << "Native AppKit backing scale=" << scale << '\n';
 	const auto rect = window.GetClientPixels();
@@ -79,9 +102,15 @@ int RunWindowTests(int argc, char **argv, bool windowActions)
 	ok &= window.SetClientSize(CGSizeMake(640,360));
 	const auto resized = window.GetClientPixels();
 	ok &= resized.size.width == 640 * scale && resized.size.height == 360 * scale;
+	ok &= events.Resized > 0 && CGRectEqualToRect(events.Pixels, resized);
+	const int resizeCount = events.Resized;
 	ok &= !window.SetClientSize(CGSizeMake(-1,20)) && !window.SetClientSize(CGSizeMake(NAN,20));
 	ok &= !window.SetClientSize(CGSizeMake(1000000,1000000));
-	ok &= CGRectEqualToRect(window.GetClientPixels(), resized);
+	ok &= CGRectEqualToRect(window.GetClientPixels(), resized) && events.Resized == resizeCount;
+	ok &= window.SetEventHandler(nullptr,nullptr) && window.SetClientSize(CGSizeMake(641,360));
+	ok &= events.Resized == resizeCount;
+	ok &= window.SetEventHandler(ObserveWindow,&events) && window.SetClientSize(CGSizeMake(640,360));
+	ok &= events.Resized > resizeCount && CGRectEqualToRect(events.Pixels,resized);
 	ok &= window.CopyClientImage() == nullptr; // no borrowed paint handler yet
 	ok &= window.Show() && window.IsVisible();
 	ok &= !TVTest::MacOS::InvokeWindowCommand(window,CM_CLOSE)
@@ -165,8 +194,14 @@ int RunWindowTests(int argc, char **argv, bool windowActions)
 			<< " zoom=" << zoom << " unzoom=" << unzoom << " fullscreen=" << full << " exit=" << exitFull << '\n';
 		ok &= mini && restore && zoom && unzoom && full && exitFull;
 	}
-	ok &= window.RequestClose() && !window.IsVisible();
+	CloseDecision decision;
+	ok &= window.SetCloseHandler(ShouldClose,&decision);
+	ok &= window.RequestClose() && window.IsVisible() && events.WillClose == 0 && decision.Requests == 1;
+	decision.Allow = true;
+	ok &= window.RequestClose() && !window.IsVisible() && events.WillClose == 1 && decision.Requests == 2;
+	const int closed = events.WillClose;
 	window.Destroy();
+	ok &= events.WillClose == closed && decision.Requests == 2;
 	CFRelease(font);
 	ok &= !window.IsVisible() && window.GetBackingScale() == 0 && CGRectIsNull(window.GetClientPixels());
 	window.Destroy();

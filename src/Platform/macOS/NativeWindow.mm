@@ -63,9 +63,58 @@
 }
 @end
 
+// NSWindow.delegate is weak. Impl owns this adapter for the window lifetime.
+@interface TVTestNativeWindowDelegate : NSObject <NSWindowDelegate> {
+@public
+	TVTest::MacOS::NativeWindow::EventHandler Handler;
+	void *HandlerData;
+	TVTest::MacOS::NativeWindow::CloseHandler Close;
+	void *CloseData;
+}
+@end
+@implementation TVTestNativeWindowDelegate
+- (BOOL)windowShouldClose:(NSWindow *)sender {
+	(void)sender;
+	return !Close || Close(CloseData);
+}
+- (void)notify:(TVTest::MacOS::NativeWindow::Event)type {
+	if (Handler) Handler(type, HandlerData);
+}
+- (void)windowDidResize:(NSNotification *)notification {
+	(void)notification;
+	[self notify:TVTest::MacOS::NativeWindow::Event::Resized];
+}
+- (void)windowDidChangeBackingProperties:(NSNotification *)notification {
+	(void)notification;
+	[self notify:TVTest::MacOS::NativeWindow::Event::BackingChanged];
+}
+- (void)windowDidEnterFullScreen:(NSNotification *)notification {
+	(void)notification;
+	[self notify:TVTest::MacOS::NativeWindow::Event::EnteredFullScreen];
+}
+- (void)windowDidExitFullScreen:(NSNotification *)notification {
+	(void)notification;
+	[self notify:TVTest::MacOS::NativeWindow::Event::ExitedFullScreen];
+}
+- (void)windowDidMiniaturize:(NSNotification *)notification {
+	(void)notification;
+	[self notify:TVTest::MacOS::NativeWindow::Event::Miniaturized];
+}
+- (void)windowDidDeminiaturize:(NSNotification *)notification {
+	(void)notification;
+	[self notify:TVTest::MacOS::NativeWindow::Event::Deminiaturized];
+}
+- (void)windowWillClose:(NSNotification *)notification {
+	(void)notification;
+	[self notify:TVTest::MacOS::NativeWindow::Event::WillClose];
+}
+@end
 namespace TVTest::MacOS
 {
-struct NativeWindow::Impl { NSWindow *Window = nil; };
+struct NativeWindow::Impl {
+	NSWindow *Window = nil;
+	TVTestNativeWindowDelegate *Delegate = nil;
+};
 namespace {
 bool ValidSize(CGSize Size, CGFloat scale)
 {
@@ -107,7 +156,12 @@ bool NativeWindow::Create(CGSize Size, std::u16string_view Title)
 	// Standard Traffic Lights and OS-managed Spaces/Mission Control. Do not
 	// install Windows-style buttons or replace their target/action behavior.
 	window.collectionBehavior = NSWindowCollectionBehaviorManaged | NSWindowCollectionBehaviorFullScreenPrimary;
-	window.contentView = [[TVTestNativeContentView alloc] initWithFrame:NSMakeRect(0, 0, Size.width, Size.height)];
+	TVTestNativeContentView *view = [[TVTestNativeContentView alloc] initWithFrame:NSMakeRect(0, 0, Size.width, Size.height)];
+	TVTestNativeWindowDelegate *delegate = [[TVTestNativeWindowDelegate alloc] init];
+	if (!view || !delegate) { [window close]; return false; }
+	window.contentView = view;
+	m_Impl->Delegate = delegate;
+	window.delegate = delegate;
 	m_Impl->Window = window;
 	return true;
 }
@@ -118,8 +172,28 @@ void NativeWindow::Destroy()
 	auto view = static_cast<TVTestNativeContentView *>(m_Impl->Window.contentView);
 	view->Handler = nullptr;
 	view->HandlerData = nullptr;
+	m_Impl->Delegate->Handler = nullptr;
+	m_Impl->Delegate->HandlerData = nullptr;
+	m_Impl->Delegate->Close = nullptr;
+	m_Impl->Delegate->CloseData = nullptr;
+	m_Impl->Window.delegate = nil;
 	[m_Impl->Window close];
 	m_Impl->Window = nil;
+	m_Impl->Delegate = nil;
+}
+bool NativeWindow::SetEventHandler(EventHandler Handler, void *Data)
+{
+	if (![NSThread isMainThread] || !m_Impl->Window) return false;
+	m_Impl->Delegate->Handler = Handler;
+	m_Impl->Delegate->HandlerData = Data;
+	return true;
+}
+bool NativeWindow::SetCloseHandler(CloseHandler Handler, void *Data)
+{
+	if (![NSThread isMainThread] || !m_Impl->Window) return false;
+	m_Impl->Delegate->Close = Handler;
+	m_Impl->Delegate->CloseData = Data;
+	return true;
 }
 bool NativeWindow::SetDrawHandler(DrawHandler Handler, void *Data)
 {

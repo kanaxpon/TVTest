@@ -17,6 +17,18 @@ public:
 	~NativeWindow();
 	NativeWindow(const NativeWindow &) = delete;
 	NativeWindow &operator=(const NativeWindow &) = delete;
+	enum class Event { Resized, BackingChanged, EnteredFullScreen, ExitedFullScreen, Miniaturized, Deminiaturized, WillClose };
+	using EventHandler = void (*)(Event Type, void *Data) noexcept;
+	// Borrowed until replaced/cleared or Destroy; synchronous on GUI main thread.
+	// Destroy disarms callbacks before closing. Queries are
+	// permitted; do not destroy/mutate/reenter from the handler. WillClose is
+	// a pre-close notification, not an application quit/standby decision.
+	bool SetEventHandler(EventHandler Handler, void *Data);
+	using CloseHandler = bool (*)(void *Data) noexcept;
+	// Standard windowShouldClose decision; borrowed until replaced/Destroy.
+	// Default accepts. Caller retains application confirmation/standby policy.
+	// No synchronous destruction/reentry from this handler.
+	bool SetCloseHandler(CloseHandler Handler, void *Data);
 	using DrawHandler = bool (*)(CGContextRef, CGRect PixelRect, CGFloat BackingScale, void *Data) noexcept;
 	// Callback/data are borrowed until Destroy, GUI-thread only. Handler must
 	// not throw or destroy/reenter the window. False remains observable.
