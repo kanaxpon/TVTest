@@ -57,7 +57,8 @@ namespace TVTest::MacOS
 	// Uses y-down, pixel-aligned CTM as above, vertical centering and literal &.
 	// Text ends at its first NUL. Controls/newlines and malformed UTF-16 are
 	// rejected without drawing. Solid/gradient foregrounds ignore input alpha.
-	// Windows font metrics and word-level ellipsis parity remain unverified.
+	// End ellipsis uses three periods and retains at least the first composed
+	// cluster before clipping. Windows font metrics/word-level parity remain unverified.
 	bool DrawThemeTextPixels(CGContextRef Context, CGRect PixelRect, CGFloat BackingScale,
 		const Theme::ForegroundStyle &Style, CTFontRef Font, std::u16string_view Text,
 		ThemeTextOptions Options = {});

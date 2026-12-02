@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <string>
 #include <type_traits>
 
 namespace TVTest::MacOS
@@ -535,15 +536,33 @@ bool DrawThemeTextPixels(CGContextRef Context, CGRect PixelRect, CGFloat Backing
 	if (!line)
 		return false;
 	if (Options.EndEllipsis && CTLineGetTypographicBounds(line.get(), nullptr, nullptr, nullptr) > PixelRect.size.width) {
-		CFPtr<CTLineRef> token(CreateTextLine(Font, u"\u2026", foreground.get()), CFRelease);
-		if (!token)
+		// Native GDI reference cases retain at least the first character plus
+		// three periods, even when that minimum must be clipped. Keep a whole
+		// composed cluster here so UTF-16/combining sequences are not split.
+		CFPtr<CFStringRef> source(CFStringCreateWithCharacters(kCFAllocatorDefault,
+			reinterpret_cast<const UniChar *>(Text.data()), static_cast<CFIndex>(Text.size())), CFRelease);
+		if (!source)
 			return false;
-		// CoreText returns null when the token cannot fit. Keep the original
-		// line and clip it in that case, rather than hiding all the text.
-		CFPtr<CTLineRef> truncated(CTLineCreateTruncatedLine(line.get(), PixelRect.size.width,
-			kCTLineTruncationEnd, token.get()), CFRelease);
-		if (truncated)
+		const auto first = CFStringGetRangeOfComposedCharactersAtIndex(source.get(), 0);
+		if (first.location != 0 || first.length <= 0 || static_cast<std::size_t>(first.length) > Text.size())
+			return false;
+		std::u16string minimum(Text.substr(0, static_cast<std::size_t>(first.length)));
+		minimum += u"...";
+		CFPtr<CTLineRef> minimumLine(CreateTextLine(Font, minimum, foreground.get()), CFRelease);
+		if (!minimumLine)
+			return false;
+		if (CTLineGetTypographicBounds(minimumLine.get(), nullptr, nullptr, nullptr) > PixelRect.size.width) {
+			line = std::move(minimumLine);
+		} else {
+			CFPtr<CTLineRef> token(CreateTextLine(Font, u"...", foreground.get()), CFRelease);
+			if (!token)
+				return false;
+			CFPtr<CTLineRef> truncated(CTLineCreateTruncatedLine(line.get(), PixelRect.size.width,
+				kCTLineTruncationEnd, token.get()), CFRelease);
+			if (!truncated)
+				return false;
 			line = std::move(truncated);
+		}
 	}
 	ThemeTextMetrics metrics;
 	if (!GetLineMetrics(line.get(), &metrics))

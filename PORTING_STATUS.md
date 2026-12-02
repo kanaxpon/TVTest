@@ -556,3 +556,9 @@ WindowsとMacの比較用4文字列をtests/text_reference_samples.hへ共有し
 ローカル最終Debug/Release/ASan+UBSanビルドと全CTest各22/22成功。Debug/Releaseの20対象ずつの解析レポートはdiagnostics全0件。ヘッダ整理後もDebug全ビルド/22テスト成功、Windowsの共有fixtureは次CIで確認する。初回のWindows実測テストはCIの独立検証ステップで成功済み、全体ビルドと成果物はまだ確認中。
 変更: ThemeDraw.h/.cpp、tests/theme_text.cpp、tests/windows_text_reference.cpp、tests/text_reference_samples.h、CMakeLists.txt、macOS workflow、AGENTS/ARCHITECTURE/BUILD/GUI_COMPATIBILITY/PLAN/STATUS/TESTING。自己レビューで所有権・借用view・成功時のみ出力更新・CFIndex範囲・元の描画状態/色/倍率・共有fixtureの一致・OS分離を確認。GPL/本家GUI/固定サブモジュールを維持。新規依存/秘密情報/実放送素材なし。既存.DS_Store/docsと生成ログ/TSVは非コミット。本家push/履歴書換/マージ/正式公開なし。
 Windows/GDIとCoreTextのフォントメトリクス、単語単位の省略・極小幅、GUI実画像の一致は未検証。フォント設定の適用とStyle行高/主窓/操作接続も未実装。次は実測値を確認し、根拠が得られた省略/フォント差から修正する。
+
+## 継続作業23回目: 課題C 実測に基づく末尾省略の修正
+2af08c2aのWindows 46789287211は本家基準/移植とも成功。独立14/14、本家7ケース85 assertionsと全体ビルドを確認。成果物build/ci-text-reference-windows内のwindows-text-reference.tsvで36ケースを取得。Arial/-18、実face Arial、DPI96、tmHeight21/internalLeading3/ascent17/descent4。英字連続文字列は幅176に対してMacのArialMT/18の未省略幅178.0224609375で、単に同じ要求名でも寸法が一致しない。日本語のfallback/丸めも含めて未解決として残す。
+Windows実測では省略はU+2026ではなく3文字のperiodで、1〜20pxでも先頭文字+...を残していた。MacのU+2026と「tokenが入らなければ元文字列をclip」を修正し、3periodと最低先頭のcomposed cluster+...をclipする。最低表示が入る幅ではCoreTextの末尾切詰めを使う。サロゲート/結合文字を切断しないため先頭clusterを保持するが、これらのWindows側完全一致は未検証とする。単語/RTL/中央揃えの極小幅・実画素はまだ同等性を保証しない。
+3periodの既知文字列との描画一致、狭幅の英字/結合文字/絵文字のprefix保持を追加。初回のstd::u16string未定義ビルドエラーは<string>の明示includeで修正。最終Debug/Release/ASan+UBSanの全ビルド・全CTest各22/22成功、変更した描画/テストのClang解析は各0件。直前の測定実装で全20対象の解析も両通常構成0件で成功済み。差分/bash/YAML構文と自己レビューで所有権・失敗前検証・UTF-16/CFIndex範囲・state復元・倍率・元の公開型/GUI資産保持を確認した。
+前段macOS 46789287263も全成功（文字測定/省略修正より前のコード）。Windows生ログはbuild/ci-text-reference-windows.log、Mac/Windowsの実測ファイルはビルド/CI成果物で保持し、フォントファイルは同梱しない。新依存/有料サービス/秘密情報/実放送素材なし。次は最終版CIを確認し、フォント設定/行高とWindows画像の基準を進める。記録済みの未検証項目を省略修正だけで完了扱いしない。

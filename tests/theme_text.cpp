@@ -116,6 +116,23 @@ bool TextCases(CTFontRef font)
 	MacOS::DrawThemeTextPixels(ellipsis.Context, narrow, 1, red, font, u"ABCDEFGHIJKLMNOPQRSTUVWXYZ");
 	ok &= Check(!clipped.Empty() && !ellipsis.Empty() && clipped.Bytes != ellipsis.Bytes
 		&& clipped.ClippedTo(narrow) && ellipsis.ClippedTo(narrow), "Ellipsis missing or escaped clip");
+	for (auto sample : {std::u16string_view(u"ABCDE"), std::u16string_view(u"e\u0301ABCDE"),
+		std::u16string_view(u"\U0001f4faABCDE")}) {
+		Bitmap actual, expected;
+		const auto tiny = CGRectMake(10, 10, 20, 36);
+		std::u16string minimum(sample.substr(0, sample[0] == u'A' ? 1 : 2));
+		minimum += u"...";
+		ok &= Check(MacOS::DrawThemeTextPixels(actual.Context, tiny, 1, red, font, sample)
+			&& MacOS::DrawThemeTextPixels(expected.Context, tiny, 1, red, font, minimum, {false, false})
+			&& !actual.Empty() && actual.Bytes == expected.Bytes, "Minimum ellipsis split a cluster or lost the prefix");
+	}
+	Bitmap periods, expectedPeriods;
+	MacOS::ThemeTextMetrics periodsMetrics;
+	ok &= Check(MacOS::MeasureThemeTextPixels(font, u"ABC...", &periodsMetrics), "Period reference measure failed");
+	const auto periodRect = CGRectMake(10, 10, std::ceil(periodsMetrics.Width), 36);
+	MacOS::DrawThemeTextPixels(periods.Context, periodRect, 1, red, font, u"ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+	MacOS::DrawThemeTextPixels(expectedPeriods.Context, periodRect, 1, red, font, u"ABC...", {false, false});
+	ok &= Check(!periods.Empty() && periods.Bytes == expectedPeriods.Bytes, "End ellipsis does not use three periods");
 	Bitmap noOp;
 	ok &= Check(MacOS::DrawThemeTextPixels(noOp.Context, rect, 1, {}, nullptr, u"unused") && noOp.Empty(), "None drew text");
 	ok &= Check(MacOS::DrawThemeTextPixels(noOp.Context, rect, 1, red, font, u"") && noOp.Empty(), "Empty text drew pixels");

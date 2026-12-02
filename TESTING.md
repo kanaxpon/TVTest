@@ -131,3 +131,5 @@ Runner未確保の切分け: `gh run view <run-id> --repo kanaxpon/TVTest --json
 継続作業22回目: tvtest-theme-textを追加。UTF-16の日本語・結合文字/補助文字・文字どおりの&・NUL終端・前景色/128:127混色・入力Alpha無視、同じ物理矩形/フォントの1x/2x一致、縦/水平中央、末尾省略/clipと既存clip、CTM/文字行列/文字位置の保持、None/空/不正入力を検証する。実際の21テーマのReadColorSchemeFile→StatusText→CoreText文字描画を接続し、Classicの既知RGBと全テーマの不透明画素/倍率一致を確認する。フォントはテストだけでHelveticaを明示する。Windowsの同一フォント/実画像、GDIの単語境界省略との完全一致は未検証であり、このテストをGUI互換性の完了証拠とはしない。
 
 継続作業23回目: Windows独立構成にwindows-text-reference（Windowsのみ）を追加し、Arial/-18要求と実フォント/DPI、TEXTMETRIC、文字幅、末尾省略の変更文字列を36ケース記録する。成果物windows-text-reference.tsvはフォント非同梱の診断値であり、同一フォント/ラスタ画像の互換性を保証しない。Mac側は共有fixtureの同じ4文字列でArial/18要求と実PostScript名、未省略幅/上昇/下降/leadingをmac-text-reference.tsvに記録する。MeasureThemeTextPixelsは単一文字のネイティブglyph advance、NUL、空値、失敗時出力保持と既存描画22テストで検証する。Windows TEXTMETRICのinternal leadingやStyle余白とCoreTextのleadingを同一視しない。
+
+23回目の省略修正検証: Windows実測36ケースに基づき、3periodと狭幅の先頭保持を追加。Macでは英字/結合文字/補助文字の最低表示と、既知のABC...に一致する切詰め画素を検証。最終3構成各22/22成功、変更2対象のClang解析0件。GDIとCoreTextの文字幅の相違はテスト失敗を隠して補正せず、フォント/ヒンティング/fallbackの未解決事項として記録する。

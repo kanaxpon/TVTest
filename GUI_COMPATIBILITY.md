@@ -77,3 +77,5 @@ ReadColorSchemeFileは全値入力に加えて、成功時の指定パス保持�
 文字描画の初期境界（22回目）: DrawThemeTextPixelsは呼出し側のCTFontRefを借用し、既存ForegroundStyleのRGB/混色で単一行を描く。矩形/フォントは物理ピクセルで二重倍率を避け、縦中央・左/水平中央・literal &とクリップを検証する。末尾省略はCoreTextのU+2026を使用する初期実装で、GDIの単語/極小幅での省略・フォントメトリクスと同一性は未実証。改行/制御文字/不正UTF-16は未対応として拒否する。21テーマからの文字色入力は接続済みだが、AppKit主窓・既存GUIの画面/操作比較・既定フォント選択は未実装/未検証。
 
 文字寸法の比較基準（23回目）: WindowsのGetTextMetricsW/GetTextExtentPoint32W/DrawTextWとMacの未省略CoreText行寸法を、共有の英語/記号/日本語fixtureで記録する。要求フォント/実フォントと単位を記録し、異なるフォントファイルやfallbackの可能性を残す。測定APIは追加済みだが、本家の整数行高・余白・省略文字列・GUI画像との一致はまだ別途検証する。
+
+23回目の実測修正: Windowsの36ケースで3periodと狭幅の先頭文字保持を確認し、MacもU+2026から「...」へ変更した。最低表示は先頭composed cluster+...をclipする。通常の末尾切詰めはCoreTextを利用する。英語/日本語の未省略幅にOS間の差があり、単語・RTL・中央揃えの極小幅・実画素/フォントメトリクスの完全一致は引き続き未検証。
