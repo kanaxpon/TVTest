@@ -44,6 +44,7 @@ jobs:
           xcrun clang++ --analyze -std=c++20 -Isrc tests/style_entries.cpp -o build/style-entries.plist
           xcrun clang++ --analyze -std=c++20 -Isrc tests/settings_parsing.cpp -o build/settings-parsing.plist
           xcrun clang++ --analyze -std=c++20 -Isrc tests/style_layout.cpp -o build/style-layout.plist
+          xcrun clang++ --analyze -std=c++20 -Isrc tests/color_scheme_file.cpp -o build/color-scheme-file.plist
           xcrun clang++ --analyze -std=c++20 -Isrc tests/color_scheme_load.cpp -o build/color-scheme-load.plist
           xcrun clang++ --analyze -std=c++20 -Isrc tests/color_scheme_settings.cpp -o build/color-scheme-settings.plist
           xcrun clang++ --analyze -std=c++20 -Isrc tests/color_scheme_data.cpp -o build/color-scheme-data.plist
@@ -76,6 +77,7 @@ jobs:
             build/color-scheme-data.plist
             build/color-scheme-settings.plist
             build/color-scheme-load.plist
+            build/color-scheme-file.plist
             build/color-scheme-fallback.plist
             build/theme-parsing.plist
             build/ini-input.plist

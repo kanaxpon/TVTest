@@ -29,6 +29,7 @@
 #include "ColorSchemeSettings.h"
 #include "ColorSchemeLoad.h"
 #include "ColorSchemeStyle.h"
+#include "ColorSchemeFile.h"
 #include "ThemeManager.h"
 #include "resource.h"
 #include "Common/DebugDef.h"
@@ -300,10 +301,8 @@ bool CColorScheme::Load(LPCTSTR pszFileName)
 	SetFileName(pszFileName);
 
 	if (m_Name.empty()) {
-		TCHAR szName[MAX_COLORSCHEME_NAME];
-		StringCopy(szName, ::PathFindFileName(pszFileName));
-		::PathRemoveExtension(szName);
-		SetName(szName);
+		const auto Name = ColorSchemeData::FileNameFallback(std::wstring_view(::PathFindFileName(pszFileName)));
+		SetName(Name.c_str());
 	}
 
 	return true;

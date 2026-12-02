@@ -483,3 +483,8 @@ ColorSchemeStyle.hへ本家GetGradientStyle/GetFillStyle/GetBorderStyleを共有
 
 19回目終了確認: 実装87b0ceb8のWindows本家基準/移植両ジョブ成功。LibISDB・TVTest x64 Release全体ビルド、本家7ケース/85 assertions、独立12/12成功。証跡はbuild/ci-full-theme-windows.logへ保存。macOS Debug/Releaseはランナー待機中で成功扱いしない。ローカルDebug/Release/ASan+UBSan各20/20、独立12/12、静的解析2対象各0件は成功済み。
 機能別3コミットと最終資料をorigin/macos-portへ保存し、資料のみの最終コミットは[skip ci]で実装CIを重複/中止しない。次回はmacOS CIを確認し、失敗なら修正を優先する。テーマ値の全読込・最終スタイル取得は再実装せず、ファイル名補完/パス保持と文字/窓の境界へ進む。GUI反映・保存・視聴とWindows実画像比較は未実装/未検証。
+
+## 継続作業20回目: 課題A ファイル名補完共有（2026-12-02）
+開始HEAD 6f47a423。AGENTS/PLAN/STATUS/関連資料、履歴・サブモジュールと前回CIを確認。87b0ceb8のWindowsは成功済み、macOSは開始時点でまだランナー待機。既存未追跡.DS_Store/docsを保持する。
+ColorSchemeFile.hのFileNameFallbackへ本家Load(path)の127コード単位切捨て→拡張子削除を共有化し、WindowsはPathFindFileNameを維持して同じ補完処理を使う。空白/末尾ドット/先頭ドット/複数ドット/終端NULと無正規化を保つ。公式PathFindExtension仕様の空白制限を確認し、実装の細部はWindows PathRemoveExtensionWとの比較で検証する。
+独立13/13成功。3文字型のルールと上限順序を検証し、Windowsでは5,471件の実API比較を実行するよう追加。自己レビュー後に保存し、macOSパス状態との接続へ進む。Windows実行結果は終了時に記録する。
