@@ -46,7 +46,7 @@ std::vector<Item> ReadMenu(HMENU menu, unsigned depth, std::size_t &total)
 		info.cch = static_cast<UINT>(text.size());
 		if (!GetMenuItemInfoW(menu,static_cast<UINT>(i),TRUE,&info) || info.cch >= text.size())
 			throw std::runtime_error("Cannot read stock menu item");
-		Item item{info.wID,info.fType,info.fState,info.hSubMenu != nullptr,UTF8({text.data(),info.cch}),{}};
+		Item item{info.hSubMenu ? 0U : info.wID,info.fType,info.fState,info.hSubMenu != nullptr,UTF8({text.data(),info.cch}),{}};
 		if (info.hSubMenu) item.Children = ReadMenu(info.hSubMenu,depth+1,total);
 		items.push_back(std::move(item));
 	}
@@ -70,7 +70,10 @@ void WriteItems(std::ostream &out, const std::vector<Item> &items)
 	for (const auto &item : items) {
 		if (!first) out << ',';
 		first = false;
-		out << "{\"id\":" << item.ID << ",\"type\":" << item.Type << ",\"state\":" << item.State
+		out << "{\"id\":";
+		if (item.Submenu) out << "null";
+		else out << item.ID;
+		out << ",\"type\":" << item.Type << ",\"state\":" << item.State
 			<< ",\"submenu\":" << (item.Submenu ? "true" : "false") << ",\"text\":";
 		String(out,item.Text);
 		out << ",\"children\":";
@@ -82,7 +85,7 @@ void WriteItems(std::ostream &out, const std::vector<Item> &items)
 bool Contains(const std::vector<Item> &items, UINT id)
 {
 	for (const auto &item : items)
-		if (item.ID == id || Contains(item.Children,id)) return true;
+		if ((!item.Submenu && item.ID == id) || Contains(item.Children,id)) return true;
 	return false;
 }
 }
@@ -103,7 +106,7 @@ int wmain(int argc, wchar_t **argv)
 		for (UINT id : {CM_ZOOM_100,CM_FULLSCREEN,CM_CLOSE})
 			if (!Contains(items,id)) throw std::runtime_error("Required stock command missing");
 		std::ofstream out{std::filesystem::path(argv[2]),std::ios::binary};
-		out << "{\"schema\":1,\"resourceId\":" << IDM_MENU << ",\"itemCount\":" << total << ",\"items\":";
+		out << "{\"schema\":2,\"resourceId\":" << IDM_MENU << ",\"itemCount\":" << total << ",\"items\":";
 		WriteItems(out,items);
 		out << "}\n";
 		out.close();

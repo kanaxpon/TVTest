@@ -51,7 +51,7 @@ jobs:
           & ./build-style/Release/windows-menu-reference.exe ./src/x64/Release/TVTest.exe ./build-style/windows-menu-reference.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $menu = Get-Content -Raw -Encoding utf8 ./build-style/windows-menu-reference.json | ConvertFrom-Json -Depth 128
-          if ($menu.schema -ne 1 -or $menu.itemCount -le 0 -or $menu.items[0].children[0].text -ne '倍率(&Z)') {
+          if ($menu.schema -ne 2 -or $menu.items[0].id -ne $null -or $menu.itemCount -le 0 -or $menu.items[0].children[0].text -ne '倍率(&Z)') {
             throw 'Stock menu schema, hierarchy or Unicode text differs'
           }
       - name: Collect native GUI reference candidate

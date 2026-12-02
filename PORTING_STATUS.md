@@ -710,3 +710,5 @@ Windows専用windows-menu-referenceを追加。ビルドしたTVTest.exeをAS_DA
 メニュー取得のレビューで空のpopupとleafを区別するsubmenu boolも保存し、元のトポロジーを失わないようにした。出力はPowerShellの独立JSONパーサーでも検証し、先頭の元日本語メニューラベルをgoldenとして確認する。イベント/closeの最終ローカルDebug/Release/ASan+UBSan各29/29（native省略なし）、共通18/18、変更2解析0件。生成されたObjC++コンパイルフラグにもASan/UBSanが適用されていることを確認した。
 
 f0cc3071のWindows 46829978740は全成功。macOS 46829978858はsteps空のままhost未割当で失敗（job cancelled、workflow failure）。注釈は“The job was not acquired by Runner of type hosted even after multiple attempts”とarm64 capacity constraints。build/ci-connect-macos-annotations.jsonへ保存。アプリ/テスト失敗としては扱わないがCI成功とも扱わない。arm64/macOS-26/単一Debug+Releaseジョブは維持し、検証を削減・x86代替・有料runner・無制限再試行は行わない。後続のevent/close/menu資産追加を新コミットとして必要な最終CIへ送る。
+
+84714d45のWindows 46883795640は共通19/19、本家7ケース85 assertionsと本家/移植全build、menu抽出/独立JSON/日本語ラベル検証が成功。104項目の実データを取得した。レビューでpopupのMIIM_IDが一時的なHMENU由来値（root 3539583等）であることを確認。コマンドとして扱えないためschema2ではsubmenuのidをnullとし、一時的ハンドルを保存しない。leafの本来のコマンドIDは維持し、必須ID検証もleafのみ対象とする。階層/ラベル/type/state/submenu属性は保持する。runtimeで付加されるpopupの論理ID/動的項目は既存MenuOptions/command処理への接続が別途必要で、stock資産だけで再実装しない。
