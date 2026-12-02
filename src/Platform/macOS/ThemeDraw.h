@@ -6,6 +6,8 @@
 #include "../../ThemeBorder.h"
 #include "../../ThemeStyle.h"
 #include <CoreGraphics/CoreGraphics.h>
+#include <CoreText/CoreText.h>
+#include <string_view>
 
 namespace TVTest::MacOS
 {
@@ -32,6 +34,20 @@ namespace TVTest::MacOS
 	// Empty/inverted interiors have no fill pixels; the border still succeeds.
 	bool DrawThemeBackgroundPixels(CGContextRef Context, CGRect *PixelRect, CGFloat BackingScale,
 		const Theme::BackgroundStyle &Style, int DPI);
+	struct ThemeTextOptions
+	{
+		bool HorizontalCenter = false;
+		bool EndEllipsis = true;
+	};
+	// Initial single-line text boundary, not a general DrawText replacement.
+	// Font is borrowed and sized in physical pixels; no implicit font selection.
+	// Uses y-down, pixel-aligned CTM as above, vertical centering and literal &.
+	// Text ends at its first NUL. Controls/newlines and malformed UTF-16 are
+	// rejected without drawing. Solid/gradient foregrounds ignore input alpha.
+	// Windows font metrics and word-level ellipsis parity remain unverified.
+	bool DrawThemeTextPixels(CGContextRef Context, CGRect PixelRect, CGFloat BackingScale,
+		const Theme::ForegroundStyle &Style, CTFontRef Font, std::u16string_view Text,
+		ThemeTextOptions Options = {});
 }
 
 #endif

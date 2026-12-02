@@ -526,3 +526,10 @@ ReadColorSchemeFileを追加し、一回の全値入力に成功した後だけ�
 
 21回目終了確認: 修正4063bf5dはorigin/macos-portへpush済み。2026-12-02 10:18 JST時点でmacOS 46785890764は単一coreジョブのホスト割当待ち・steps空・新しい注釈なし、Windows 46785890773は実行中。新CI成功/基盤問題解消は未確認として残す。GitHub StatusはActions Operational表示だが、個別runの未割当を否定する根拠とはしない。無効なスクリプト引数がビルド前に終了コード2で拒否されることも確認した。
 最終資料は[skip ci]で保存し、実行中/待機中のCIを中止しない。次回は上記runの最終状態とAnnotationsを最初に確認する。失敗が引き続きホスト未確保のみなら、アプリやラベルを推測で変更せず、基盤側の未解消事項として扱う。通常のビルド/テスト失敗が発生した場合は実ログを保存して修正を優先する。
+
+## 継続作業22回目: 課題A CoreText単一行の初期描画境界（2026-12-02）
+開始HEAD c865c646、macos-port。AGENTS/PLAN/STATUS/BUILD/TESTINGと直前差分/履歴/サブモジュールを確認。既存未追跡.DS_Store/docsは保持する。前回Windows 46785890773は成功、macOS 46785890764は今回ホストを取得してarm64検証とDebugを成功、Release実行中。基盤問題の恒久解消は断定しない。
+本家Theme::Draw(Foreground)とStatusView/TitleBar/PanelFormの呼出しを確認し、DrawThemeTextPixelsを追加。既存ForegroundStyle/GetSolidColorを使い、None無描画・Solid/Gradientの128:127混色とAlpha無視を保持する。フォントは呼出し側の借用CTFontRef（物理ピクセルサイズ）とし、独自の既定フォントを選ばない。単一行・縦中央・左/水平中央・文字どおりの&・矩形/既存clip・末尾省略を実装。CTM/clip/文字行列/文字位置を復元する。CoreText/CoreFoundationはOS標準frameworkで新規配布依存なし。
+これは最初の限定的な描画境界で、DrawText全体の互換実装ではない。改行/制御文字/不正UTF-16を無描画で拒否し、先頭NULで終端する。CoreTextのU+2026省略とGDIの単語境界/極小幅の挙動、Windowsとのフォントメトリクス/実画像一致は未検証。主窓・GUI接続・フォント設定読込は未実装。本家WindowsソースとGUI資産は変更しない。
+初回ビルドのCoreFoundation未リンクを修正。状態テストは文字位置設定が文字行列も更新する仕様に合わせて前値取得を修正。最終Debug/Release/ASan+UBSanビルドとCTest各22/22成功、描画/新テストのClang解析は各0件。ReleaseのCIスクリプト解析段階は実行中のファイル更新で中断したため、最終スクリプトを後で再検証する（ビルド/22テストは完了証跡あり）。
+変更はThemeDraw.h/.cpp・CMakeLists.txt・tests/theme_text.cpp・tools/ci-macos.sh・本記録。自己レビューで所有権、失敗前検証、文字状態の復元、二重倍率なし、元の前景色計算とWindows影響なしを確認。ライセンス/サブモジュールを維持し、秘密情報/放送素材なし。次に実テーマ入力→文字描画の接続と追加のクリップ/倍率検証へ進む。

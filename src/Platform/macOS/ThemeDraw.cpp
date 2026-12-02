@@ -15,6 +15,9 @@ namespace TVTest::MacOS
 namespace
 {
 using ColorSpacePtr = std::unique_ptr<std::remove_pointer_t<CGColorSpaceRef>, decltype(&CGColorSpaceRelease)>;
+template<typename T>
+using CFPtr = std::unique_ptr<std::remove_pointer_t<T>, decltype(&CFRelease)>;
+
 using GradientPtr = std::unique_ptr<std::remove_pointer_t<CGGradientRef>, decltype(&CGGradientRelease)>;
 
 class GraphicsState
@@ -441,6 +444,97 @@ bool DrawThemeBackgroundPixels(CGContextRef Context, CGRect *PixelRect, CGFloat 
 			return false;
 	}
 	*PixelRect = interior;
+	return true;
+}
+
+bool DrawThemeTextPixels(CGContextRef Context, CGRect PixelRect, CGFloat BackingScale,
+	const Theme::ForegroundStyle &Style, CTFontRef Font, std::u16string_view Text,
+	ThemeTextOptions Options)
+{
+	if (!ValidPixelContext(Context, PixelRect, BackingScale))
+		return false;
+	// Like Theme::Draw(Foreground), None succeeds without using text or font.
+	if (Style.Fill.Type == Theme::FillType::None)
+		return true;
+	if ((Style.Fill.Type != Theme::FillType::Solid && Style.Fill.Type != Theme::FillType::Gradient) || !Font)
+		return false;
+	const auto end = Text.find(u'\0');
+	if (end != std::u16string_view::npos)
+		Text = Text.substr(0, end);
+	if (Text.size() > static_cast<std::size_t>((std::numeric_limits<CFIndex>::max)()))
+		return false;
+	for (std::size_t i = 0; i < Text.size(); ++i) {
+		const auto ch = Text[i];
+		if (ch < 0x20 || ch == 0x7f || ch == 0x85 || ch == 0x2028 || ch == 0x2029)
+			return false;
+		if (ch >= 0xd800 && ch <= 0xdbff) {
+			if (++i == Text.size() || Text[i] < 0xdc00 || Text[i] > 0xdfff)
+				return false;
+		} else if (ch >= 0xdc00 && ch <= 0xdfff) {
+			return false;
+		}
+	}
+	if (Text.empty())
+		return true;
+	const auto color = Style.Fill.GetSolidColor();
+	ColorSpacePtr space(CGColorSpaceCreateWithName(kCGColorSpaceSRGB), CGColorSpaceRelease);
+	if (!space)
+		return false;
+	const CGFloat components[] = {color.Red / 255.0, color.Green / 255.0, color.Blue / 255.0, 1};
+	CFPtr<CGColorRef> foreground(CGColorCreate(space.get(), components), CFRelease);
+	if (!foreground)
+		return false;
+	const void *keys[] = {kCTFontAttributeName, kCTForegroundColorAttributeName};
+	const void *values[] = {Font, foreground.get()};
+	CFPtr<CFDictionaryRef> attributes(CFDictionaryCreate(kCFAllocatorDefault, keys, values, 2,
+		&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks), CFRelease);
+	if (!attributes)
+		return false;
+	const auto createLine = [&](std::u16string_view text) -> CTLineRef {
+		CFPtr<CFStringRef> string(CFStringCreateWithCharacters(kCFAllocatorDefault,
+			reinterpret_cast<const UniChar *>(text.data()), static_cast<CFIndex>(text.size())), CFRelease);
+		if (!string)
+			return nullptr;
+		CFPtr<CFAttributedStringRef> attributed(CFAttributedStringCreate(kCFAllocatorDefault,
+			string.get(), attributes.get()), CFRelease);
+		return attributed ? CTLineCreateWithAttributedString(attributed.get()) : nullptr;
+	};
+	CFPtr<CTLineRef> line(createLine(Text), CFRelease);
+	if (!line)
+		return false;
+	if (Options.EndEllipsis && CTLineGetTypographicBounds(line.get(), nullptr, nullptr, nullptr) > PixelRect.size.width) {
+		CFPtr<CTLineRef> token(createLine(u"\u2026"), CFRelease);
+		if (!token)
+			return false;
+		// CoreText returns null when the token cannot fit. Keep the original
+		// line and clip it in that case, rather than hiding all the text.
+		CFPtr<CTLineRef> truncated(CTLineCreateTruncatedLine(line.get(), PixelRect.size.width,
+			kCTLineTruncationEnd, token.get()), CFRelease);
+		if (truncated)
+			line = std::move(truncated);
+	}
+	CGFloat ascent = 0, descent = 0;
+	const auto width = CTLineGetTypographicBounds(line.get(), &ascent, &descent, nullptr);
+	if (!std::isfinite(width) || !std::isfinite(ascent) || !std::isfinite(descent))
+		return false;
+	const auto x = PixelRect.origin.x + (Options.HorizontalCenter ? (PixelRect.size.width - width) / 2 : 0);
+	const auto y = PixelRect.origin.y + (PixelRect.size.height - ascent - descent) / 2 + ascent;
+	if (!std::isfinite(x) || !std::isfinite(y))
+		return false;
+	// Text matrix/position are not covered by SaveGState. Preserve them too.
+	const auto matrix = CGContextGetTextMatrix(Context);
+	const auto position = CGContextGetTextPosition(Context);
+	{
+		GraphicsState state(Context);
+		CGContextScaleCTM(Context, 1 / BackingScale, 1 / BackingScale);
+		CGContextClipToRect(Context, PixelRect);
+		CGContextSetTextMatrix(Context, CGAffineTransformMakeScale(1, -1));
+		CGContextSetTextDrawingMode(Context, kCGTextFill);
+		CGContextSetTextPosition(Context, x, y);
+		CTLineDraw(line.get(), Context);
+	}
+	CGContextSetTextMatrix(Context, matrix);
+	CGContextSetTextPosition(Context, position.x, position.y);
 	return true;
 }
 
