@@ -14,82 +14,34 @@ jobs:
     if: github.event.repository.private == false
     # Official standard arm64 image; keep an explicit, reproducible OS label.
     runs-on: macos-26
-    strategy:
-      fail-fast: false
-      matrix:
-        configuration: [Debug, Release]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
           persist-credentials: false
       - name: Verify Apple Silicon
+        id: arm64
         run: |
           uname -m
           test "$(uname -m)" = arm64
-      - name: Configure
-        run: |
-          cmake -S . -B build \
-            -DCMAKE_BUILD_TYPE=${{ matrix.configuration }} \
-            -DCMAKE_OSX_ARCHITECTURES=arm64 \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3
-      - name: Build
-        run: |
-          set -o pipefail
-          cmake --build build --parallel 3 2>&1 | tee build/build.log
-      - name: Verify arm64 binary
-        run: |
-          file build/tvtest-tsinspect
-          test "$(lipo -archs build/tvtest-tsinspect)" = arm64
-      - name: Test
-        run: ctest --test-dir build --output-on-failure
-      - name: Analyze diagnostic tool, POSIX backend and theme drawing
-        run: |
-          xcrun clang++ --analyze -std=c++20 -DLIBISDB_CHAR_IS_UTF8 -Ibuild/vendor/LibISDB tools/tsinspect.cpp -o build/tsinspect.plist
-          xcrun clang++ --analyze -std=c++20 -DLIBISDB_CHAR_IS_UTF8 -Ibuild/vendor/LibISDB build/vendor/LibISDB/LibISDB/Base/FileStreamPOSIX.cpp -o build/file-stream-posix.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc src/Platform/macOS/ThemeDraw.cpp -o build/theme-draw.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc tests/style_scaling.cpp -o build/style-scaling.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc tests/theme_values.cpp -o build/theme-values.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc tests/style_parsing.cpp -o build/style-parsing.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc tests/ini_parsing.cpp -o build/ini-parsing.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc tests/style_entries.cpp -o build/style-entries.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc tests/settings_parsing.cpp -o build/settings-parsing.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc tests/style_layout.cpp -o build/style-layout.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc tests/color_scheme_file.cpp -o build/color-scheme-file.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc tests/color_scheme_load.cpp -o build/color-scheme-load.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc tests/color_scheme_settings.cpp -o build/color-scheme-settings.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc tests/color_scheme_data.cpp -o build/color-scheme-data.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc tests/color_scheme_fallback.cpp -o build/color-scheme-fallback.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc tests/theme_parsing.cpp -o build/theme-parsing.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc tests/theme_input.cpp -o build/theme-input.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc tests/ini_input.cpp -o build/style-input.plist
-          xcrun clang++ --analyze -std=c++20 -Isrc src/Platform/macOS/IniInput.cpp -o build/ini-input.plist
+      - name: Debug build, tests and analysis
+        run: bash tools/ci-macos.sh Debug
+      - name: Release build, tests and analysis
+        if: ${{ !cancelled() && steps.arm64.outcome == 'success' }}
+        run: bash tools/ci-macos.sh Release
       - name: Upload development diagnostics and logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: core-arm64-${{ matrix.configuration }}
+          name: core-arm64-debug-release
           path: |
-            build/build.log
-            build/Testing/Temporary/
-            build/tvtest-tsinspect
-            build/tsinspect.plist
-            build/file-stream-posix.plist
-            build/theme-draw.plist
-            build/style-scaling.plist
-            build/theme-values.plist
-            build/style-parsing.plist
-            build/ini-parsing.plist
-            build/style-entries.plist
-            build/settings-parsing.plist
-            build/style-layout.plist
-            build/style-input.plist
-            build/theme-input.plist
-            build/color-scheme-data.plist
-            build/color-scheme-settings.plist
-            build/color-scheme-load.plist
-            build/color-scheme-file.plist
-            build/color-scheme-fallback.plist
-            build/theme-parsing.plist
-            build/ini-input.plist
+            build/debug/build.log
+            build/debug/Testing/Temporary/
+            build/debug/tvtest-tsinspect
+            build/debug/*.plist
+            build/release/build.log
+            build/release/Testing/Temporary/
+            build/release/tvtest-tsinspect
+            build/release/*.plist
           retention-days: 7
