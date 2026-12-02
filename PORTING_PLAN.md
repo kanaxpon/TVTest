@@ -192,3 +192,5 @@ macOS ReadColorSchemeFileは一回の全値入力の成功後に指定されたn
 
 
 macOS CI追加対応: macos-15は公式arm64ラベルだったが待機が継続したため、ユーザー指示で別の公式標準arm64環境macos-26へ切替。ホストと生成物のarm64を検証し、CMake targetも明示する。今後はこの設定の実行結果を確認し、ラベル変更だけで解消したと推測しない。
+
+継続作業21回目: macos-26でも前回CIはステップ開始前にホスト未確保で失敗した。同様の報告は https://github.com/actions/runner/issues/4833 を参照。Debug/Releaseを単一arm64ジョブへまとめ、必要なVM割当を2台から1台へ減らす。テスト/解析の範囲は維持するが、GitHub側の供給不足解消は保証しない。新規GUI実装より先にこの実行結果を確認する。

@@ -123,3 +123,7 @@ Debug/Release/ASan+UBSanの全体CTest各14/14、独立構成7/7成功。Setting
 
 
 macOSランナー追加対応: ユーザー記事と[GitHub公式のランナー表](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)を照合した。macos-15も有効なarm64だが、継続待機を受けmacos-26へ切替。ローカルのlipo -archsとCMakeキャッシュはarm64/13.3を確認し、新しいYAMLの構文と差分も成功。新CIでホスト/生成物のarm64確認を追加し、待機と実行成功を区別する。
+
+継続作業21回目: macOS CIの共通手順をtools/ci-macos.shへ移し、単一arm64ホストでDebug/Releaseを順次実行する。新スクリプトそのものによるローカル両構成ビルドとCTest各21/21成功、各19対象のClang解析diagnosticsはすべて0件。bash構文/YAML構文/差分確認も成功。CIの割当失敗はテスト失敗と区別し、check-runのannotationsも確認する。ASan+UBSanはアプリ変更なしのため今回は再実行せず、前回21/21の証跡を維持する。
+
+Runner未確保の切分け: `gh run view <run-id> --repo kanaxpon/TVTest --json status,conclusion,jobs` でstepsが空なら、`--log-failed`が空でも成功と判断しない。`gh api repos/kanaxpon/TVTest/check-runs/<job-id>/annotations` で実行前の割当エラーを確認する。UIでは該当run/jobのAnnotationsを見る。`The job was not acquired by Runner of type hosted even after multiple attempts` はコンパイラ/テストの失敗ではなくホスト未確保であり、アプリの修正対象を推測しない。再実行は新しい割当要求で、成功を保証しない。標準の無料arm64以外へ無断で切替えず、待機を成功扱いせずSTATUSにrun URLと状態を記録する。

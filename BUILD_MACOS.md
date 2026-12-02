@@ -93,3 +93,5 @@ ReadColorSchemeFileは全値入力に加えて、成功時の指定パス保持�
 
 
 CIのmacOS標準ランナーはmacos-26（公式arm64ラベル）へ固定する。Configureでarm64/deployment target 13.3を明示し、実行ホストのuname -mと生成CLIのlipo -archsもarm64単一を確認する。OSラベルはビルド環境の指定で、アプリの最低対象は従来の13.3のまま（最低OS実行は未検証）。公式の標準公開ランナーを使い、混雑解消は実行証跡で確認する。
+
+CIは単一のarm64ジョブでDebug→Releaseを順次検証する。ローカルでも `bash tools/ci-macos.sh Debug` / `bash tools/ci-macos.sh Release` で同じ手順を実行できる（CMake/CTestがPATHに必要）。構成別build/debug・build/releaseへビルド/CTestログと19対象の解析結果を保存する。Debug失敗時もホスト検証が成功し取消されていなければReleaseを実行し、Debugの失敗は保持する。30分制限は実行時間であり、割当待ちを延長するものではない。

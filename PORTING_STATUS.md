@@ -515,3 +515,14 @@ ReadColorSchemeFileを追加し、一回の全値入力に成功した後だけ�
 ユーザーの追加指示に対するf429fbc5のmacOS-26 Debug/Releaseは、終了確認時点では両方ランナー待機中。実際の要求ラベルmacos-26をAPIで確認した。arm64ビルド設定とホスト/生成物の確認は実装済みだが、待機改善や新ランナーの実行成功はまだ未確認。同時に再実行されたWindows 46782898148も進行中で、変更はmacOS workflowのみ。
 新しいYAML構文/差分は成功。ローカル生成CLIのlipo -archsはarm64、CMakeのarch/targetはarm64/13.3で新検証手順と一致。アプリコードを変更していないため重複したローカル全ビルドは実施していない。資料だけの最終記録は[skip ci]で、待機中の新CIを中止しない。
 次回はmacos-26 CIの状態を最初に確認し、実行後はuname/lipoと21テストの結果を見る。ファイル名補完とパス保持は再実装せず、PLANに記録した文字描画の契約から進める。GUI反映・保存・視聴とWindows実画像比較は未実装/未検証。
+
+## 継続作業21回目: macOS Runner割当失敗の調査と軽減（2026-12-02）
+開始HEAD 78737898、macos-port。AGENTS/PLAN/STATUS/関連資料、直前差分/履歴/固定サブモジュールを確認。前回Windows 46782898148は成功。macOS 46782898441は全体failure、Debug/Release両ジョブcancelled、steps空。check-run注釈は「The job was not acquired by Runner of type hosted even after multiple attempts」とarm64 capacity constraints。ビルド開始前のホスト割当失敗であり、空のlog-failedだけでは原因を確認できない。
+ネット調査ではGitHub公式runnerリポジトリの同症状 https://github.com/actions/runner/issues/4833 と公式ドキュメント https://docs.github.com/en/actions/reference/runners/github-hosted-runners を確認。macos-26は有効な標準arm64ラベルであり、ラベル誤記ではない。
+4063bf5dでworkflowの2構成matrixを単一arm64ジョブへ変更し、tools/ci-macos.shでDebug/Releaseのビルド・arm64検証・CTest・既存19対象の解析を順次実行する。必要な割当を2台から1台へ減らす軽減策で、GitHub側の初回割当成功は保証しない。Debug失敗時もReleaseを検証し、失敗を隠さない条件を設定。実行時間30分、構成別ログ/解析/CLI成果物を7日保存。標準公開無料・非公開抑止・最小権限・固定Action SHAを維持する。
+新スクリプトによるローカルDebug/ReleaseビルドとCTest各21/21成功、両構成の19解析レポートすべてdiagnostics 0。bash/YAML構文とgit diff --check成功。自己レビューで旧解析19対象との一致、Release実行条件、pipefail、構成別パス/成果物、arm64/13.3指定を確認。アプリ/GUI/Windowsソースは変更していない。ASan+UBSanは今回未再実行（前回21/21成功）。最低OS/GUI実画像は未検証。
+変更ファイルはworkflow・tools/ci-macos.sh・BUILD_MACOS.md・TESTING.md・PORTING_PLAN.md・PORTING_STATUS.md。資料追記時のPython文字コードエラーを検出し、資料は別の書込手段で更新した。GPL/サブモジュール/本家GUI資産を維持し、新規依存/秘密情報/実放送素材なし。既存未追跡.DS_Store/docsは保持・非コミット。本家push/履歴書換/マージ/正式公開なし。
+新しい[macOS 46785890764](https://github.com/kanaxpon/TVTest/actions/runs/46785890764)は待機中、[Windows 46785890773](https://github.com/kanaxpon/TVTest/actions/runs/46785890773)は実行中。終了確認を追記する。次は割当/実行結果を確認し、未解消なら外部基盤課題として残す。その後の開発優先はPLAN記載の既存文字描画契約。テーマ読込/名前補完を再実装しない。
+
+21回目終了確認: 修正4063bf5dはorigin/macos-portへpush済み。2026-12-02 10:18 JST時点でmacOS 46785890764は単一coreジョブのホスト割当待ち・steps空・新しい注釈なし、Windows 46785890773は実行中。新CI成功/基盤問題解消は未確認として残す。GitHub StatusはActions Operational表示だが、個別runの未割当を否定する根拠とはしない。無効なスクリプト引数がビルド前に終了コード2で拒否されることも確認した。
+最終資料は[skip ci]で保存し、実行中/待機中のCIを中止しない。次回は上記runの最終状態とAnnotationsを最初に確認する。失敗が引き続きホスト未確保のみなら、アプリやラベルを推測で変更せず、基盤側の未解消事項として扱う。通常のビルド/テスト失敗が発生した場合は実ログを保存して修正を優先する。
