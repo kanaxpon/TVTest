@@ -781,6 +781,7 @@
     <ClInclude Include="StringUtility.h" />
     <ClInclude Include="Style.h" />
     <ClInclude Include="StyleValue.h" />
+    <ClInclude Include="StyleFont.h" />
     <ClInclude Include="StyleScaling.h" />
     <ClInclude Include="StyleParsing.h" />
     <ClInclude Include="StyleEntries.h" />

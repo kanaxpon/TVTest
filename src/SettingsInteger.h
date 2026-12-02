@@ -8,18 +8,16 @@
 #include <limits>
 namespace TVTest::SettingsParsing
 {
-// CSettings::Read(int): decoded/unquoted value, 16-character buffer, NUL end.
-// Empty fails; other invalid input succeeds with zero. Decimal prefix only,
-// leading minus, low-order 32 bits on overflow. No Style unit interpretation.
-// Native StrToIntW reference tests govern plus/space behavior; do not replace
-// this with CRT parsing or assume StrToIntEx has the same behavior.
+// Native StrToIntW decimal prefix, without an input-buffer limit. Callers
+// cap CSettings integers at 15 and LOGFONT fields at 63 code units. Empty or
+// invalid input is zero; overflow retains low 32 bits. No CRT/Style parsing.
 template<typename CharT>
-std::optional<int> ParseInteger(std::basic_string_view<CharT> Text) noexcept
+int ParseDecimalPrefix(std::basic_string_view<CharT> Text) noexcept
 {
 	static_assert(std::numeric_limits<int>::digits == 31);
-	Text = Text.substr(0, Text.find(CharT(0))).substr(0, 15);
+	Text = Text.substr(0, Text.find(CharT(0)));
 	if (Text.empty())
-		return std::nullopt;
+		return 0;
 	const bool negative = Text.front() == CharT('-');
 	if (negative)
 		Text.remove_prefix(1);
@@ -32,6 +30,51 @@ std::optional<int> ParseInteger(std::basic_string_view<CharT> Text) noexcept
 	if (negative)
 		value = 0U - value;
 	return static_cast<int>(std::bit_cast<std::int32_t>(value));
+}
+// Fixed buffer belongs to CSettings::Read(int), not LOGFONT numeric fields.
+template<typename CharT>
+std::optional<int> ParseInteger(std::basic_string_view<CharT> Text) noexcept
+{
+	Text = Text.substr(0, Text.find(CharT(0))).substr(0, 15);
+	if (Text.empty()) return std::nullopt;
+	return ParseDecimalPrefix(Text);
+}
+// Original StrToUInt uses the Windows 32-bit unsigned long CRT, base zero.
+// Preserve ASCII C-locale whitespace, octal/hex prefixes, partial conversion,
+// unsigned negation, and saturation on magnitude overflow (before negation).
+template<typename CharT>
+std::uint32_t ParseFontFlags(std::basic_string_view<CharT> Text) noexcept
+{
+	Text = Text.substr(0, Text.find(CharT(0)));
+	while (!Text.empty() && (Text.front() == CharT(' ') || (Text.front() >= CharT('\t') && Text.front() <= CharT('\r'))))
+		Text.remove_prefix(1);
+	bool negative = false;
+	if (!Text.empty() && (Text.front() == CharT('-') || Text.front() == CharT('+'))) {
+		negative = Text.front() == CharT('-');
+		Text.remove_prefix(1);
+	}
+	const auto digit = [](CharT ch) -> unsigned {
+		if (ch >= CharT('0') && ch <= CharT('9')) return static_cast<unsigned>(ch - CharT('0'));
+		if (ch >= CharT('a') && ch <= CharT('f')) return static_cast<unsigned>(ch - CharT('a')) + 10;
+		if (ch >= CharT('A') && ch <= CharT('F')) return static_cast<unsigned>(ch - CharT('A')) + 10;
+		return 16;
+	};
+	unsigned base = !Text.empty() && Text.front() == CharT('0') ? 8 : 10;
+	if (Text.size() >= 3 && Text[0] == CharT('0') && (Text[1] == CharT('x') || Text[1] == CharT('X')) && digit(Text[2]) < 16) {
+		base = 16;
+		Text.remove_prefix(2);
+	}
+	std::uint32_t value = 0;
+	bool overflow = false;
+	for (const auto ch : Text) {
+		const auto d = digit(ch);
+		if (d >= base) break;
+		if (value > ((std::numeric_limits<std::uint32_t>::max)() - d) / base)
+			overflow = true;
+		else if (!overflow) value = value * base + d;
+	}
+	if (overflow) return (std::numeric_limits<std::uint32_t>::max)();
+	return negative ? 0U - value : value;
 }
 }
 #endif

@@ -23,6 +23,7 @@
 #include "Settings.h"
 #include "SettingsParsing.h"
 #include "FontSettingsParsing.h"
+#include "StyleFont.h"
 #include <algorithm>
 #include <utility>
 #include "Common/DebugDef.h"
@@ -347,19 +348,7 @@ bool CSettings::Read(LPCTSTR pszValueName, LOGFONT *pFont)
 			value[Field.size()] = 0;
 			switch (Index) {
 			case 0:
-				StringCopy(pFont->lfFaceName, value);
-				pFont->lfWidth = 0;
-				pFont->lfEscapement = 0;
-				pFont->lfOrientation = 0;
-				pFont->lfWeight = FW_NORMAL;
-				pFont->lfItalic = 0;
-				pFont->lfUnderline = 0;
-				pFont->lfStrikeOut = 0;
-				pFont->lfCharSet = DEFAULT_CHARSET;
-				pFont->lfOutPrecision = OUT_DEFAULT_PRECIS;
-				pFont->lfClipPrecision = CLIP_DEFAULT_PRECIS;
-				pFont->lfQuality = DRAFT_QUALITY;
-				pFont->lfPitchAndFamily = DEFAULT_PITCH | FF_DONTCARE;
+				Style::AssignFontFace(*pFont, Field, true);
 				break;
 			case 1:
 				pFont->lfHeight = ::StrToInt(value);

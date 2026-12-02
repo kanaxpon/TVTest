@@ -111,3 +111,5 @@ CIは単一のarm64ジョブでDebug→Releaseを順次検証する。ローカ�
 tvtest-macos-windowはARC/Objective-C++20とOS標準AppKitのライブラリ境界であり、主窓controllerや完成TVTest.appではない。メインスレッドで作成/操作/破棄し、描画callbackとdataは借用する。再利用sRGB bitmapは16384 pixels/辺、64M pixelsまでとし、共有描画の物理pixel契約を維持する。ThemeFontはfamily完全一致と0(default)/400/700・italicの初期範囲のみで、未対応family/weightは成功扱いしない。
 
 tvtest-native-windowは実WindowServer上で標準3ボタン、作成/リサイズ/閉じる、2x backingの寸法と描画上下のRGB/Alpha完全一致を検証する。WindowServerがなければ77でSKIPし、検証成功と区別する。fullscreen/zoom/最小化と復帰は実機の明示実行で成功（fullscreenは完了通知まで待つ）。Mission Control/Spacesの実操作は未検証。CTestは29項目、Clang解析は29対象。tests/reference/windowsの実画面候補は786x436/96DPI。Windowsタイトルバーは保持した原本のままとし、Macとの比較では標準chromeを除いたTVTest固有領域を比較する。GUI一致の合格証拠ではない。
+
+Phase 2フォント設定全体: StyleFont.hで元のStyle::Fontを共有する。WindowsはネイティブLOGFONT/既存比較のまま。Mac ReadFontSettingsは同じface初期化と既存INI/整数/サイズ解析を使い、一回の入力でprimary/旧形式/pointサイズを解決する。FontDescriptionはOS選択前のデータであり、GDIの完全互換を提供しない。装飾/幅/weight/charset等の実フォントへの対応付け、既定fontとGUI適用/比較は別の未完項目。同期ファイル入力をGUIスレッドへ追加しない。

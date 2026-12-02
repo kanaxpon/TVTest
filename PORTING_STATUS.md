@@ -676,3 +676,10 @@ f7707d19の[macOS 46822124036](https://github.com/kanaxpon/TVTest/actions/runs/4
 
 最終確認: f7707d19の[Windows 46822124003](https://github.com/kanaxpon/TVTest/actions/runs/46822124003)は本家/移植の両ジョブ成功。共通19/19、本家7ケース85 assertions、既存Visual Studio全体ビルド成功。build/ci-title-final-windows.logへ保存した。最終macOSも上記の両構成29/29・各29解析0件で成功。新規変更の未解決重大不具合は自己レビューと実行した検証の範囲では検出していないが、Phase 2全体の未実装/未検証を完了扱いしない。
 全ソース変更は機能別6コミット（d5385a18、167eb9d6、eb3474f0、e1543c6b、df838df2、f7707d19）でorigin/macos-portへpush済み。最後の資料更新のみ[skip ci]で保存し、成功済みソースCIは再実行しない。次回はこの再開位置からPhase 2を続ける。Phase 3は管理者指示待ち。
+
+## Phase 2再開: フォント設定全体
+開始HEAD 3bff3da3、macos-port。AGENTS/PLAN/STATUS/ビルド・テスト資料、直前差分/固定サブモジュールを確認。前回f7707d19のmacOS 46822124036/Windows 46822124003は成功。既存.DS_Store/docsは保持する。
+Style::FontをStyleFont.hへ移動し、WindowsのLOGFONT型/constructor/equalityを維持。MacのFontDescriptionは同じ設定フィールドを保持するデータで、Win32 API/ABIエミュレーションではない。face適用の共通処理をWindows Settings/StyleUtilとMacで共有し、primaryがwidth/weight/italicをリセット、legacy Nameは保持、高さはどちらも保持する元の契約を維持した。
+Mac ReadFontSettingsは一回のINI入力からprimary/旧Name/Size/Weight/Italic/.PointSizeを解決し、失敗時はFont/explicitフラグを変更しない。旧キーはprimary失敗かつcompatible時だけ、旧Name欠落でも数値キーは独立適用する。非空PointSizeは不正→0も優先、0はUndefined。63コード単位font数値と15コード単位CSettings整数を分離し、flagsはWindowsの32bit CRT base0/符号/部分変換/overflow飽和を明示実装した。Native Windowsで全65,536 UTF-16先頭文字と長数/overflowをStrToIntW/wcstoulに比較するテストを追加。ローカル対象テスト成功、全構成/CI確認は継続中。
+
+この設定全体のローカル最終確認: Debug/Release/ASan+UBSan各29/29（native窓省略なし）、独立共通18/18成功。font-settings/settings-integer/ini-inputのClang解析diagnostics各0件。長い数値を15文字で切らないこと、face31コード単位でsurrogateが分割されても入力段階では勝手に正規化しないこと、primary/legacyのリセット差・欠落/明示0・失敗時出力保持をレビュー/検証した。Windowsの元LOGFONT型はaliasとして維持し、数値読込は元APIのまま。全native整数/flags比較と既存アプリのMSVCビルドはpush後のCIで確認する。次はこのStyle::FontをCoreText選択へ接続する。

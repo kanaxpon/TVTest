@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#ifdef _WIN32
+#define NOMINMAX
+#endif
+#include "StyleFont.h"
 #include "FontSettingsParsing.h"
+#include <type_traits>
 #include <array>
 #include <string>
 #include <iostream>
@@ -68,7 +73,24 @@ bool Cases()
 }
 int main()
 {
-	const bool ok = Cases<char>() && Cases<wchar_t>() && Cases<char16_t>();
+	bool ok = Cases<char>() && Cases<wchar_t>() && Cases<char16_t>();
+#ifdef _WIN32
+	static_assert(std::is_same_v<TVTest::Style::FontDescription, LOGFONT>);
+#endif
+	TVTest::Style::Font font;
+	font.LogFont.lfHeight = -18; font.LogFont.lfWidth = 5; font.LogFont.lfWeight = 900;
+	font.LogFont.lfItalic = 7; font.LogFont.lfUnderline = 1;
+#ifdef _WIN32
+	const std::basic_string_view<TCHAR> face(TEXT("Arial"));
+#else
+	const std::u16string_view face(u"Arial");
+#endif
+	TVTest::Style::AssignFontFace(font.LogFont, face, false);
+	ok &= font.LogFont.lfHeight == -18 && font.LogFont.lfWidth == 5 && font.LogFont.lfWeight == 900
+		&& font.LogFont.lfItalic == 7 && font.LogFont.lfUnderline == 0 && font.LogFont.lfQuality == 1;
+	TVTest::Style::AssignFontFace(font.LogFont, face, true);
+	ok &= font.LogFont.lfHeight == -18 && font.LogFont.lfWidth == 0 && font.LogFont.lfWeight == 400
+		&& font.LogFont.lfItalic == 0 && font.LogFont.lfFaceName[5] == 0;
 	if (!ok) std::cerr << "Font field rules differ\n";
 	return ok ? 0 : 1;
 }

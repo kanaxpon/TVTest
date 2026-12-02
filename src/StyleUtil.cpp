@@ -118,16 +118,7 @@ bool ReadFontSettings(
 		Key += TEXT("Name");
 		if (Settings.Read(Key.c_str(), szFont, LF_FACESIZE)
 				&& szFont[0] != _T('\0')) {
-			StringCopy(pFont->LogFont.lfFaceName, szFont);
-			pFont->LogFont.lfEscapement = 0;
-			pFont->LogFont.lfOrientation = 0;
-			pFont->LogFont.lfUnderline = 0;
-			pFont->LogFont.lfStrikeOut = 0;
-			pFont->LogFont.lfCharSet = DEFAULT_CHARSET;
-			pFont->LogFont.lfOutPrecision = OUT_DEFAULT_PRECIS;
-			pFont->LogFont.lfClipPrecision = CLIP_DEFAULT_PRECIS;
-			pFont->LogFont.lfQuality = DRAFT_QUALITY;
-			pFont->LogFont.lfPitchAndFamily = DEFAULT_PITCH | FF_DONTCARE;
+			Style::AssignFontFace(pFont->LogFont, std::basic_string_view<TCHAR>(szFont), false);
 		}
 
 		Key = pszValueName;

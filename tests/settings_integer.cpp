@@ -2,6 +2,7 @@
 #include "SettingsInteger.h"
 #include <iostream>
 #include <string>
+#include <cwchar>
 #ifdef _WIN32
 #define NOMINMAX
 #include <windows.h>
@@ -25,6 +26,19 @@ bool Cases()
 		&& parse("4294967296") == 0 && parse("               12") == 0;
 	const CharT nul[] = {CharT('1'), 0, CharT('2')};
 	ok &= TVTest::SettingsParsing::ParseInteger(View(nul, 3)) == 1;
+	const auto flags = [](const char *text) {
+		std::basic_string<CharT> value;
+		while (*text) value += CharT(*text++);
+		return TVTest::SettingsParsing::ParseFontFlags(View(value));
+	};
+	ok &= flags("") == 0 && flags("+7") == 7 && flags(" \t-1tail") == 0xffffffffU
+		&& flags("0x7") == 7 && flags("07") == 7 && flags("08") == 0 && flags("0x") == 0
+		&& flags("4294967296") == 0xffffffffU && flags("-4294967295") == 1
+		&& flags("-4294967296") == 0xffffffffU && flags("0X100000000") == 0xffffffffU;
+	std::basic_string<CharT> longNumber(62, CharT('0'));
+	longNumber += CharT('7');
+	ok &= TVTest::SettingsParsing::ParseDecimalPrefix(View(longNumber)) == 7
+		&& TVTest::SettingsParsing::ParseInteger(View(longNumber)) == 0;
 	return ok;
 }
 
@@ -36,6 +50,10 @@ int main()
 	// native API instead of assuming the CRT's locale-dependent classification.
 	for (unsigned ch = 0; ch <= 0xffff; ++ch) {
 		const wchar_t text[] = {static_cast<wchar_t>(ch), L'1', L'2', 0};
+		if (TVTest::SettingsParsing::ParseFontFlags(std::wstring_view(text,3)) != std::wcstoul(text,nullptr,0)) {
+			std::cerr << "Native font flag prefix mismatch U+" << std::hex << ch << std::dec << '\n';
+			ok = false;
+		}
 		const auto actual = TVTest::SettingsParsing::ParseInteger(std::wstring_view(text, 3));
 		const auto expected = ch == 0 ? std::optional<int>() : std::optional<int>(StrToIntW(text));
 		if (actual != expected) {
@@ -48,6 +66,12 @@ int main()
 		L"4294967296", L"999999999999999", L"1234567890123456789", L" \t+12trailer"}) {
 		const std::wstring capped(sample.substr(0, 15));
 		ok &= TVTest::SettingsParsing::ParseInteger(sample) == StrToIntW(capped.c_str());
+	}
+	for (const std::wstring_view sample : {L"+7", L"-1", L"\t-4294967295", L"-4294967296", L"4294967296",
+		L"077777777777", L"0xffffffff", L"0x100000000", L"0x", L"08", L"0000000000000000000000000000000007"}) {
+		const std::wstring text(sample);
+		ok &= TVTest::SettingsParsing::ParseFontFlags(sample) == std::wcstoul(text.c_str(),nullptr,0);
+		ok &= TVTest::SettingsParsing::ParseDecimalPrefix(sample) == StrToIntW(text.c_str());
 	}
 #endif
 	if (!ok) std::cerr << "Settings integer rules differ\n";

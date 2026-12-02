@@ -24,6 +24,7 @@
 
 #include <unordered_map>
 #include "StyleValue.h"
+#include "StyleFont.h"
 
 
 namespace TVTest
@@ -51,21 +52,6 @@ namespace TVTest
 				String String;
 			} Value;
 			UnitType Unit = UnitType::Undefined;
-		};
-
-		struct Font
-		{
-		public:
-			LOGFONT LogFont {};
-			IntValue Size;
-
-			Font() = default;
-			Font(const LOGFONT &lf, int s, UnitType u = UnitType::Point)
-				: LogFont(lf), Size(s, u) {}
-
-			bool operator==(const Font &o) const {
-				return CompareLogFont(&LogFont, &o.LogFont) && Size == o.Size;
-			}
 		};
 
 		class CStyleScaling

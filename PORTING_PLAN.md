@@ -219,3 +219,5 @@ macOS CI追加対応: macos-15は公式arm64ラベルだったが待機が継続
 既存Phase 2の比較条件はTVTest固有のクライアントUIを対象として維持する。Windows参照画像内のWindows側タイトルバー/管理ボタンはmacOSの再現対象から除き、macOSのネイティブ領域と分けて評価する。ステータス/サイドバー/パネル/右クリック/番組表/設定/OSD/テーマ等はこの例外で再設計しない。Phase 2全体の必須実装/検証条件は引き続き未達のまま。
 
 標準タイトルバーでもTVTest固有のタイトル文字列（番組名等）の意味は維持する。NativeWindow::SetTitleは既存ロジックが組み立てたUTF-16文字列をNSWindow.titleへ更新し、不正UTF-16/NULは前タイトルを変えず拒否する。タイトル文字列の組立て自体は再実装せず、将来の主窓controller接続に残す。
+
+Phase 2継続: Style::Fontを共有し、Macの単一INI入力によるprimary/旧形式/pointサイズの全体解決を実装。Windowsのface初期化も共有した。OSフォント選択・実GUI適用とWindows比較の必須条件は残す。

@@ -264,6 +264,54 @@ bool FontInputs(const std::filesystem::path &root)
 	Write(path, "[Status]\nFont.PointSize=\"   \"\n");
 	ok &= Check(Mac::ReadFontSizeSetting(path, u"Status", u"Font", 18, 0, &size, &explicitSize, error)
 		&& !error && explicitSize && size == IntValue(0, UnitType::Undefined), "Quoted whitespace incorrectly fell back");
+	TVTest::Style::Font font;
+	font.LogFont.lfHeight = -24; font.LogFont.lfWidth = 9; font.LogFont.lfWeight = 900;
+	font.LogFont.lfItalic = 7; font.LogFont.lfUnderline = 3; font.LogFont.lfQuality = 6;
+	std::copy_n(u"Previous", 9, font.LogFont.lfFaceName);
+	const auto initial = font;
+	Write(path, "[Status]\nFont=Arial,,,0x7\nFontSize=-99\nFontWeight=100\n");
+	ok &= Check(Mac::ReadFontSettings(path,u"Status",u"Font",&font,true,96,&explicitSize,error)
+		&& font.LogFont.lfHeight == -24 && font.LogFont.lfWidth == 0 && font.LogFont.lfWeight == 400
+		&& font.LogFont.lfItalic == 1 && font.LogFont.lfUnderline == 1 && font.LogFont.lfStrikeOut == 1
+		&& font.LogFont.lfQuality == 1 && font.Size.Value == 18 && !explicitSize,
+		"Primary resets/empty fields/legacy precedence differ");
+	font = initial;
+	Write(path, "[Status]\nFont= ,18\nFontName=Arial\n");
+	ok &= Check(Mac::ReadFontSettings(path,u"Status",u"Font",&font,true,96,nullptr,error)
+		&& font.LogFont.lfHeight == -24 && font.LogFont.lfWidth == 9 && font.LogFont.lfWeight == 900
+		&& font.LogFont.lfItalic == 7 && font.LogFont.lfUnderline == 0 && font.LogFont.lfQuality == 1,
+		"Legacy Name incorrectly reset width/weight/italic");
+	font = initial;
+	Write(path, "[Status]\nFontSize=-16\nFontWeight=700tail\nFontItalic=257\nFont.PointSize=0\n");
+	ok &= Check(Mac::ReadFontSettings(path,u"Status",u"Font",&font,true,0,&explicitSize,error)
+		&& font.LogFont.lfHeight == -16 && font.LogFont.lfWidth == 0 && font.LogFont.lfWeight == 700
+		&& font.LogFont.lfItalic == 1 && font.Size.Unit == TVTest::Style::UnitType::Undefined && explicitSize,
+		"Independent legacy numeric/byte conversion/explicit zero differ");
+	font = initial;
+	Write(path, "[Status]\nFontName=Ignored\nFontSize=-16\n");
+	ok &= Check(Mac::ReadFontSettings(path,u"Status",u"Font",&font,false,96,&explicitSize,error)
+		&& font.LogFont.lfWidth == 9 && font.LogFont.lfHeight == -24 && font.Size.Value == 18,
+		"Disabled compatibility applied legacy fields");
+	Write(path, UTF16(u"[Status]\nFont=Arial," + std::u16string(50,u'0') + u"7\nFont.PointSize=9\n"));
+	ok &= Check(Mac::ReadFontSettings(path,u"Status",u"Font",&font,true,96,&explicitSize,error)
+		&& font.LogFont.lfHeight == 7 && font.Size.Value == 9, "Font integer incorrectly used 15-code-unit cap");
+	Write(path, UTF16(u"[Status]\nFont=" + std::u16string(30,u'A') + u"\U0001f4fa,-18,400,0\n"));
+	ok &= Check(Mac::ReadFontSettings(path,u"Status",u"Font",&font,true,96,&explicitSize,error)
+		&& font.LogFont.lfFaceName[30] == 0xd83d && font.LogFont.lfFaceName[31] == 0,
+		"Font face truncation normalized UTF-16 code units");
+	font = initial;
+	font.Size = TVTest::Style::IntValue(18,TVTest::Style::UnitType::Point);
+	const auto beforeFailure = font;
+	explicitSize = true;
+	ok &= Check(!Mac::ReadFontSettings(path,u"Status",u"Font",&font,true,0,&explicitSize,error)
+		&& font == beforeFailure && explicitSize, "Failed full font resolution changed outputs");
+	ok &= Check(!Mac::ReadFontSettings(root/"missing-font",u"Status",u"Font",&font,true,96,&explicitSize,error)
+		&& font == beforeFailure && explicitSize, "Failed full font I/O changed outputs");
+	ok &= Check(!Mac::ReadFontSettings(path,u"Status",u"Font",nullptr,true,96,&explicitSize,error)
+		&& error == std::errc::invalid_argument && explicitSize, "Null full font output accepted");
+	Write(path, "[Other]\nx=1\n");
+	ok &= Check(Mac::ReadFontSettings(path,u"Status",u"Font",&font,true,96,&explicitSize,error)
+		&& font.Size.Value == 18 && !explicitSize, "Missing font keys should retain fields and resolve size");
 	return ok;
 }
 

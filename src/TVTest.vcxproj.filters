@@ -833,6 +833,9 @@
     <ClInclude Include="StyleValue.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="StyleFont.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="StyleLayout.h">
       <Filter>Header Files</Filter>
     </ClInclude>

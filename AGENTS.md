@@ -73,4 +73,4 @@ GPL-2.0-or-laterと第三者ライセンスを維持する。配布時は対応�
 作業・変更ファイル・実装機能・設計理由・可読性・ビルド・テスト・CI・未検証項目・問題・ライセンス/セキュリティ・残課題・次の優先作業を、成功/失敗/未実施を区別して報告する。
 会話は自然で親しみやすい日本語で行う。
 
-フォント境界: FontMetrics.hの行高式は元のGDI整数メトリクスで使い、CoreText leadingと混同しない。FontSettingsParsing.hは空項目/先頭ASCII空白/末尾空白と借用viewを保持し、数値変換は呼出し側へ残す。macOS FontInput.hの項目入力は63 UTF-16コード単位まで。ReadFontSizeSettingは.PointSize優先/0はUndefined/欠落と空だけ高さから推定する。LOGFONT全体・旧Name/Size/Weight/Italic解決と既定/設定フォントの全体対応付けは未実装。SettingsInteger.hはCSettings intの15文字/StrToIntW規則で、Style数値やLOGFONTの63文字数値・flagsと混同しない。
+フォント境界: FontMetrics.hの行高式は元のGDI整数メトリクスで使い、CoreText leadingと混同しない。FontSettingsParsing.hは空項目/先頭ASCII空白/末尾空白と借用viewを保持し、数値変換は呼出し側へ残す。macOS FontInput.hの項目入力は63 UTF-16コード単位まで。ReadFontSizeSettingは.PointSize優先/0はUndefined/欠落と空だけ高さから推定する。ReadFontSettingsは単一入力でprimary/旧Name/Size/Weight/ItalicとPointSizeまで解決する。StyleFont.hの共有Style::FontはWindowsで元のLOGFONT型を維持する。既定/設定フォントからのOS選択全体とGUI適用は未完。SettingsInteger.hはCSettings intの15文字とfontフィールドの63文字を分け、StrToIntW decimalとWindows32bit CRT base0 flagsを別APIで解釈する。Style数値と混同しない。
