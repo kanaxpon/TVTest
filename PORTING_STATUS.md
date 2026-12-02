@@ -583,3 +583,8 @@ Platform/macOS/FontInput.h::ReadFontSettingFieldsを追加。既存LoadIniText�
 最終ローカルDebug/Release/ASan+UBSanの全ビルド/CTest各24/24、独立共通構成15/15成功。22対象の解析を実行した後、最終変更のfont-metrics/font-settings/ini-inputのClang解析を再実行して各0件。XML/YAML/bash/差分・CRLF・IntValue変換・fieldコピーの63文字上限とNUL終端・所有権/失敗時保持を自己レビューした。Windows実行はpush後確認する。
 変更: FontMetrics.h/FontSettingsParsing.h、Style.cpp/Settings.cpp、TVTest.vcxproj/.filters、Mac FontInput.h、tests/font_metrics.cpp/font_settings.cpp/ini_input.cpp、CMake/独立CMake/CI解析と関連資料。GPL/本家GUI資産・公開型/固定サブモジュールを維持し、新規依存/秘密情報/実放送素材/有料サービスなし。既存.DS_Store/docsとログは非コミット。本家push/履歴書換/マージ/正式公開なし。
 残課題は旧フォント設定とPointSizeの解決・CTFont選択・GUIへの適用/画像比較。今回の3部品をフォント設定全体の完了と扱わず、次回はStyleUtil::ReadFontSettingsとサイズ変換から再開する。
+
+24回目終了確認: 921cbd10（行高共有）、4d3d7b1d（元のフォント項目分割共有）、44b8f59e（Macのraw項目入力）の3課題を機能別に保存しorigin/macos-portへpush済み。
+最終44b8f59eの[macOS 46799586879](https://github.com/kanaxpon/TVTest/actions/runs/46799586879)はホスト取得待ち後に実行し、arm64/Debug/Release・各24/24テスト・解析/成果物保存まで全成功。取得した両構成22レポートずつはdiagnostics全0件。証跡はbuild/ci-font-macos.log・build/ci-font-macosへ非コミット保存。
+[Windows 46799586706](https://github.com/kanaxpon/TVTest/actions/runs/46799586706)も本家基準/移植の両ジョブ成功。独立16/16、本家7ケース85 assertionsと既存Visual Studio全体ビルド成功。Settings.cppとStyle.cppの変更をMSVCで確認し、build/ci-font-windows.logへ証跡保存。ローカル最終3構成各24/24、独立15/15と最終変更3対象の解析0件も成功済み。最終差分/XML/サブモジュールと未追跡保持を確認し、資料だけ[skip ci]で保存する。
+次回の注意: 名前項目の読込成功時はlfWidth/太さ/装飾等を初期化する一方、lfHeightは保持する。後続の空項目は「名前適用後」の状態を保持するので、共有字句分割の値だけでLOGFONT全体の前値保持を判断しない。StyleUtil::ReadFontSettingsはnonnullならキー欠落でもtrueを返し、.PointSize読込が成功した0はUndefinedを設定して旧高さからの再推定を行わない。これらの解決規則と旧Name/Size/Weight/Italicを接続することが次の優先。AssignFontSizeFromLogFontのabs(lfHeight)境界も安全性を確認してから移植する。フォント選択/GUI適用・画像比較・主窓/操作・保存/視聴は未実装/未検証のまま。
