@@ -204,3 +204,12 @@ macOS CI追加対応: macos-15は公式arm64ラベルだったが待機が継続
 24回目: 行高の原式をFontMetrics.hへ共有し、Windows呼出しも接続。LOGFONTのフィールド字句規則も共有し、Windowsの数値変換/固定バッファとMacのraw項目入力を分けた。フォント設定の完了にはStyleUtil::ReadFontSettingsの旧Name/Size/Weight/Italicと.PointSize、AssignFontSizeFromLogFontのサイズ解決、OS別フォント選択が残る。CoreTextの行高で原式やEM高さを置換せず、GUIへのフォント適用とWindows画面比較を次へ進める。
 
 25回目: 高さ→pointサイズを共有しabs(INT_MIN)/overflowを防止、明示.PointSizeの0/非0単位規則をWindowsと共有した。Macのサイズ成分は.PointSize優先と空/欠落時だけ旧高さへ戻る。SettingsIntegerの15文字・部分変換・下位32bitをnative比較する。残りは旧Name/Size/Weight/Italicを含むフォント全体の状態/既存初期化順、OSフォント選択・GUI適用と画像比較。サイズ成分の完成を主窓/フォント全体の完成と混同しない。
+
+## Phase 2 継続管理（管理者方針更新）
+完了条件は既存表の「本家レイアウト/資産/コマンドで主窓・ステータス・メニューを比較」のまま維持する。必要なビルド/テスト/CI・レビュー・重大不具合なし・資料/STATUS一致も必須。以下を未完のまま削除/緩和しない。
+- フォントの旧形式/全体解決、OSフォント選択、文字メトリクス/省略の比較。
+- 本家の主窓・タイトル/ステータス/メニューと既存資産・Styleを接続する実GUI。
+- マウス/キーボード/コマンドとフォーカス・倍率/サイズ変更の接続。
+- Windows版の同条件画像/操作による比較と必要な修正。
+- 最終のarm64 Debug/Release、Windows回帰、テスト/Actions/レビューと資料の一致。
+個別課題やCI成功で終了せず、制約で進められない課題は理由を記録して同フェーズの別課題へ進む。Phase 2完了後のPhase 3移行は管理者の指示待ちとする。

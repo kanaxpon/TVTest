@@ -767,6 +767,7 @@
     <ClInclude Include="Settings.h" />
     <ClInclude Include="FontSettingsParsing.h" />
     <ClInclude Include="SettingsInteger.h" />
+    <ClInclude Include="StatusLayout.h" />
     <ClInclude Include="FontSize.h" />
     <ClInclude Include="FontMetrics.h" />
     <ClInclude Include="SettingsParsing.h" />

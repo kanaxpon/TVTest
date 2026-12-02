@@ -608,3 +608,10 @@ ReadFontSizeSettingを追加。.PointSizeの非空は0/不正文字→0/負値�
 最終fd37bfd3の[macOS 46804948412](https://github.com/kanaxpon/TVTest/actions/runs/46804948412)は全成功。arm64、Debug/Release各26/26、解析/成果物保存まで完了。取得した両構成24レポートずつはdiagnostics全0件。証跡はbuild/ci-point-macos.log・build/ci-point-macosへ非コミット保存。
 [Windows 46804948521](https://github.com/kanaxpon/TVTest/actions/runs/46804948521)も本家基準/移植両ジョブ成功。独立18/18、MulDiv比較16,008組、全65,536 UTF-16先頭文字/長整数のStrToIntW比較、本家7ケース85 assertionsと既存Visual Studio全体ビルドを確認。code-unit prefixのSpace/Plus/Unicodeを含めnativeと一致した。build/ci-point-windows.logに保存。最終ローカル3構成各26/26、独立17/17、変更3対象の解析0件も成功。最終差分/サブモジュール/ライセンスと未追跡保持を確認し、資料だけ[skip ci]で保存する。
 次は旧Name/Size/Weight/Italicを含むフォント全体の解決。primary Font成功時と旧Name成功時では初期化するフィールドが違うため、元のStyleUtil::ReadFontSettingsの順序と前値を維持する。今回のサイズ成分/整数規則を再実装せず、全体入力では同じINIスナップショットからまとめて解決して二度読込の状態不一致を避ける。LOGFONTの63文字項目/flagsとCSettings整数の15文字を混同しない。OSフォント選択・GUI適用/画像比較、主窓・操作・保存・視聴は未実装/未検証のまま。
+
+## Phase 2 継続管理への切替
+管理者のフェーズ単位継続方針をAGENTS/PLANへ反映。現状はPhase 2未完了。フォント全体/旧形式・OSフォント選択、実主窓/ステータス/メニュー、操作/コマンド、Windows画像/操作比較を残し、個別課題成功を終了条件にしない。フェーズ完了後は次へ自動移行しない。
+
+### Phase 2進行中: ステータス行配置
+StatusLayout.hへ本家CalcRowsの推定/実適用を共有化し、Windows StatusView.cppも同じ規則へ接続。FullRow/ForceFullRow、最大通常行、前項目の改行、全行幅設定の順序を維持。幅合計をint64へ移し、表現不能なfull幅では安全な1行を返す。既存SetActualWidthの拒否/クランプは呼出し側に残す。
+18,432条件の元アルゴリズム比較（行数とsetter要求）と空リストを追加、Debug全27/27成功。Phase 2は未完で、続いて可変幅/矩形/ヒット領域の共有へ進む。現時点の成功で作業終了しない。

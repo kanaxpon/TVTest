@@ -21,6 +21,7 @@
 #include "stdafx.h"
 #include "TVTest.h"
 #include "StatusView.h"
+#include "StatusLayout.h"
 #include "Common/DebugDef.h"
 
 
@@ -1246,75 +1247,16 @@ void CStatusView::CalcLayout()
 
 int CStatusView::CalcRows(const std::vector<const CStatusItem*> &ItemList, int MaxRowWidth) const
 {
-	const int MaxRegularRows = m_fMultiRow ? m_MaxRows : 1;
-	int Rows = 1;
-	int RowWidth = 0;
-
-	for (size_t i = 0; i < ItemList.size(); i++) {
-		const CStatusItem *pItem = ItemList[i];
-
-		if (pItem->IsFullRow()) {
-			if (pItem->IsForceFullRow()
-					|| (Rows < MaxRegularRows
-						&& (i == 0 || i + 1 == ItemList.size() || Rows + 1 < MaxRegularRows))) {
-				Rows++;
-				if (i + 1 < ItemList.size() && Rows < MaxRegularRows)
-					Rows++;
-				RowWidth = 0;
-				continue;
-			}
-		}
-
-		const int ItemWidth = pItem->GetWidth() + m_Style.ItemPadding.Horz();
-		if (Rows < MaxRegularRows && RowWidth > 0 && RowWidth + ItemWidth > MaxRowWidth) {
-			Rows++;
-			RowWidth = ItemWidth;
-		} else {
-			RowWidth += ItemWidth;
-		}
-	}
-
-	return Rows;
+	return StatusLayout::CalcRows(ItemList, MaxRowWidth, m_Style.ItemPadding.Horz(), m_fMultiRow ? m_MaxRows : 1,
+		[](std::size_t) {}, [](std::size_t, int) {});
 }
 
 
 int CStatusView::CalcRows(const std::vector<CStatusItem*> &ItemList, int MaxRowWidth)
 {
-	const int MaxRegularRows = m_fMultiRow ? m_MaxRows : 1;
-	int Rows = 1;
-	int RowWidth = 0;
-
-	for (size_t i = 0; i < ItemList.size(); i++) {
-		CStatusItem *pItem = ItemList[i];
-
-		if (pItem->IsFullRow()) {
-			if (pItem->IsForceFullRow()
-					|| (Rows < MaxRegularRows
-						&& (i == 0 || i + 1 == ItemList.size() || Rows + 1 < MaxRegularRows))) {
-				if (i > 0)
-					ItemList[i - 1]->m_fBreak = true;
-				pItem->SetActualWidth(MaxRowWidth - m_Style.ItemPadding.Horz());
-				pItem->m_fBreak = true;
-				Rows++;
-				if (i + 1 < ItemList.size() && Rows < MaxRegularRows)
-					Rows++;
-				RowWidth = 0;
-				continue;
-			}
-		}
-
-		const int ItemWidth = pItem->GetWidth() + m_Style.ItemPadding.Horz();
-		if (Rows < MaxRegularRows && RowWidth > 0 && RowWidth + ItemWidth > MaxRowWidth) {
-			if (i > 0)
-				ItemList[i - 1]->m_fBreak = true;
-			Rows++;
-			RowWidth = ItemWidth;
-		} else {
-			RowWidth += ItemWidth;
-		}
-	}
-
-	return Rows;
+	return StatusLayout::CalcRows(ItemList, MaxRowWidth, m_Style.ItemPadding.Horz(), m_fMultiRow ? m_MaxRows : 1,
+		[&](std::size_t Index) { ItemList[Index]->m_fBreak = true; },
+		[&](std::size_t Index, int Width) { ItemList[Index]->SetActualWidth(Width); });
 }
 
 

@@ -635,6 +635,9 @@
     <ClInclude Include="SettingsInteger.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="StatusLayout.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="FontSize.h">
       <Filter>Header Files</Filter>
     </ClInclude>
