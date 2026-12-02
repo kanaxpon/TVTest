@@ -123,3 +123,10 @@ ColorSchemeFallback.hにGradientMap/BorderMapと最終Dark/Light補完を共有�
 ColorSchemeSettings::LoadFillSettingsは元の既定値設定→明示値→欠落時だけの継承を共有する。127コード単位・非trim・{}Style読込を維持し、Windowsは元のCSettings/lstrcmpiを渡す。空や不正値が存在した場合は継承しない。色等の無関係な状態はリセットしない。metadataキーは元の128文字バッファ内に収まるASCIIであることを検証する。
 macOS ReadColorSchemeFillSettingsは節の存在確認後に同じ解決処理を使う。ReadColorSchemeHeaderは名前とBaseを入力し、欠落/不正値は前値を保持し、明示空名は消去する。127/7 UTF-16コード単位を保つ。欠落節/入力失敗で出力不変。名前は所有文字列へコピーし、Baseは既存enumへ変換するためのboolで表す。同期I/OはGUIスレッドから呼ばず、例外は伝播する。
 一回のファイル入力で全段階をまとめるローダー、ファイル名からの名前補完、GUI反映・保存は未実装。後半補完の部品が実装済みであることと、テーマ全体の読込完了を区別する。
+
+
+## 一回のテーマ入力と描画接続（継続作業19回目、2026-12-02）
+ColorSchemeLoad.hのStateViewは元の色/Fill/枠線配列とLoadedへの借用viewで、所有する代替モデルを作らない。SetDefaultValuesとLoadValuesを分離し、本家の前色・名前・フラグのライフサイクルを維持する。LoadValuesは既存の補完/Fill解決を全順序で呼び、Windows CColorSchemeも同じ処理を使う。WindowsはColorScheme→Styleの節切替、CSettingsの引用符処理・固定バッファとlstrcmpiを維持し、色は元どおり先頭7コード単位を解釈する。
+macOS ReadColorSchemeはLoadIniTextを一回だけ呼び、Name/Base→Loadedリセット/明示色→初期補完→Fill→GradientMap→枠線→BorderMap→Baseへ接続する。初回の配列はSetDefaultValuesで初期化し、Loadで勝手に初期化しない。I/O/デコード/必須節失敗は全出力不変。例外は伝播し途中更新は巻き戻さない。同期I/OをGUIスレッドで呼ばない。
+ColorSchemeStyle.hは補完後の色配列から既存Themeスタイルを取得する。本家GetFillStyleと同じくSolid.Colorは上書きせず、Border幅も保持する。色なしは透明、無効index/null出力は無変更で拒否する。Windowsも同じ取得を使う。Classicの全ファイル入力→最終背景→1x/2x同一物理画素の接続を検証した。
+ファイル名からの名前補完、読込元パスの保持、保存/GUI反映は未実装。この段階はテーマ値全体の読込・描画接続であり、GUI全体の再現やWindows実画像比較の完了ではない。

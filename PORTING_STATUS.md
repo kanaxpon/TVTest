@@ -1,6 +1,6 @@
 # 移植状況 / Porting status
 
-更新: 2026-12-02（継続作業18回目・後半補完と設定解決）。Phase 0/1とPhase 2の設定・レイアウト境界。
+更新: 2026-12-02（継続作業19回目・一回の全テーマ入力と描画接続）。Phase 0/1とPhase 2の設定・レイアウト境界。
 **完成した視聴アプリではない。TVTest.appと配布ZIPは未生成。**
 
 ## リポジトリ
@@ -169,18 +169,18 @@ Apple Silicon arm64、実機OS表示 macOS 27.2.1 (26B131)、Apple Clang 21.0.0 
 
 | 検証 | 結果 |
 |---|---|
-| arm64 Debugビルド + CTest | 成功、19/19。DebugではLibISDBのDEBUG定義も有効 |
-| arm64 Releaseビルド + CTest | 成功、19/19 |
-| Debug ASan + UBSan + CTest | 成功、19/19。実行範囲で指摘なし |
+| arm64 Debugビルド + CTest | 成功、20/20。DebugではLibISDBのDEBUG定義も有効 |
+| arm64 Releaseビルド + CTest | 成功、20/20 |
+| Debug ASan + UBSan + CTest | 成功、20/20。実行範囲で指摘なし |
 | 本家LibISDB単体テスト | 7ケース、85 assertions成功（CTestの1項目） |
-| 追加の移植/CLI/描画テスト | 18 CTest項目成功。内容はTESTING.md |
-| Style/テーマ独立構成 | Macは設定解決を含む11/11成功。最終44541b02のWindows共通11/11成功 |
+| 追加の移植/CLI/描画テスト | 19 CTest項目成功。内容はTESTING.md |
+| Style/テーマ独立構成 | Macは全読込を含む12/12成功。今回Windowsも独立12/12成功 |
 | clang静的解析 | CLI/POSIX/ThemeDraw/Style単位/テーマ値/Style数値解釈/INI解析/Settings/レイアウト/Style入力/テーマ入力テストTUとINI入力でdiagnostics 0。全体解析ではない |
 | Mach-O/動的依存 | 診断CLIはarm64、libc++.1.dylib/libSystem.B.dylibのみ。描画ライブラリはシステムCoreGraphicsを使用 |
 | CMake再構成/再ビルド | パッチ再適用と増分ビルド成功 |
 | Workflow YAML / WindowsプロジェクトXML | 既存の構文確認に加え、53ed30a3のmacOSワークフローとWindows独立ステップ実行成功 |
-| Windows変更前/変更後ビルド | 44541b02の本家基準/移植ともLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
-| GitHub Actions | 最終44541b02のWindows全ジョブ・macOS Debug成功。macOS Releaseはランナー待機中。18回目の記録を参照 |
+| Windows変更前/変更後ビルド | 87b0ceb8の本家基準/移植ともLibISDB・TVTest x64 Releaseビルドと本家テスト成功 |
+| GitHub Actions | 最終87b0ceb8のWindows全ジョブ成功。macOS Debug/Releaseはランナー待機中。19回目の記録を参照 |
 
 ビルドログはローカル`build/debug/build.log`、`build/release/build.log`、`build/sanitize/build.log`、CTestは各`Testing/Temporary/LastTest.log`。
 診断結果は`build/tsinspect.plist`と`build/file-stream-posix.plist`。個人の絶対パスを含むローカルログはコミットしない。
@@ -222,7 +222,7 @@ GPL-2.0-or-laterを維持。今回macOSビルドではQt/FFmpeg/FDK等をリン�
 正式Release公開、署名/公証、管理設定変更、マージは行っていない。
 
 ## 次に優先する作業
-1. 44541b02のmacOS Release CI完了を確認する。Windows全ジョブとmacOS Debugは成功済み。メタデータと初期補完は共有済み。GradientMap/BorderMap・Dark/Light・名前/Base・Fill設定解決は共有済み。次は一回の入力で全段階を既存順序に接続する。後続で失敗があれば修正を優先する。
+1. 87b0ceb8のmacOS CI完了を確認する。Windows全ジョブは成功済み。メタデータと初期補完は共有済み。GradientMap/BorderMap・Dark/Light・名前/Base・Fill設定解決は共有済み。一回の入力と最終描画取得は接続済み。次はファイル名補完/パスと文字/窓の境界へ進む。後続で失敗があれば修正を優先する。
 2. Windowsの参照画像を取得する。既存Style読込を利用し、AppKitのUI倍率選択、CoreTextへ描画範囲を広げる。
 3. 主窓・ステータス・メニューを本家の寸法/コマンド/資産で移植し、同条件比較を行う。
 4. 基本解析統合は検証済み。複数サービス・複数セクション・PMT更新・descriptor境界・EIT schedule/EPGDatabase、ファイル異常系の残りを拡張する。その後、固定構成のデコーダとTSファイル再生へ進む。
@@ -468,3 +468,18 @@ ReadColorSchemeはLoadIniTextを一度だけ呼び、既存Header処理と共有
 ## 継続作業19回目: 課題C 最終色からの描画スタイル取得
 ColorSchemeStyle.hへ本家GetGradientStyle/GetFillStyle/GetBorderStyleを共有化し、Windowsも同じ取得処理へ接続した。最終色配列とメタデータを参照し、キャッシュ/独自型を追加しない。元のGetFillStyleがSolid.Colorを変更しないこと、枠線幅を保持すること、色なしの透明既定値を保つ。無効index/null出力は無変更で拒否する。
 本家Classicの一回入力→全補完→最終スタイル→背景描画を接続し、既知枠色#3384ffと1x/2xの同一物理4x4画素を比較。Debug/Release/ASan+UBSanの最終全体20/20と独立12/12成功。全読込/描画接続の静的解析2対象各0件。自己レビューでconst view・型/寿命・Getterの前値保持・節切替とNUL終端・元の出力未変更フィールドを確認した。ファイル名補完/パス状態、保存、GUI反映は残る。
+
+
+## 19回目の変更と再開情報（2026-12-02）
+コミット: b3bd789d（全値読込共有）、f14d7576（一回のmacOS入力）、87b0ceb8（最終描画スタイル取得）。origin/macos-portへpush済み。
+コード: src/ColorSchemeLoad.h、ColorSchemeStyle.h、ColorScheme.cpp、ColorSchemeData.h、src/Platform/macOS/ThemeInput.h、src/TVTest.vcxproj/.filters。
+検証/CI: tests/color_scheme_load.cpp、tests/theme_input.cpp、tests/style-scaling/CMakeLists.txt、CMakeLists.txt、.github/workflows/macos.yml。
+資料: AGENTS.md、ARCHITECTURE.md、BUILD_MACOS.md、GUI_COMPATIBILITY.md、PORTING_PLAN.md、PORTING_STATUS.md、TESTING.md、README.md。
+本家の公開型/配列/番号・キー・GUI資産とGPL・固定サブモジュールを維持。新規依存/秘密情報/実放送素材なし。既存未追跡.DS_Store/docsとローカルログはコミットしない。本家push・履歴書換・マージ・正式Releaseなし。
+前回Release 46755534657は注釈The job was not acquired by Runner of type hosted even after multiple attemptsにより実行前失敗。今回の[Windows 46779084318](https://github.com/kanaxpon/TVTest/actions/runs/46779084318)と[macOS 46779084248](https://github.com/kanaxpon/TVTest/actions/runs/46779084248)は実装87b0ceb8を検証する。完了結果は終了時に追記する。
+ローカル3構成各20/20・独立12/12・静的解析color-scheme-load/theme-input各0件成功。自己レビューで全順序、SetDefault/Loadの前値/フラグ、節切替・引用符→バッファ切捨て、借用/const/所有名、Baseの非Dark規則、Getterの未変更フィールドを確認した。Windows/CIは完了まで成功扱いしない。最終資料のみは[skip ci]で実装CIを重複/中止しない。
+次回は上記CIの完了確認から再開し、失敗は優先修正する。一回のテーマ値読込は完成しているため再実装せず、ファイル名補完/パスの境界と文字/主窓へ進む。GUI全体の再現・Windows実画像比較・保存・視聴は未実装/未検証。
+
+
+19回目終了確認: 実装87b0ceb8のWindows本家基準/移植両ジョブ成功。LibISDB・TVTest x64 Release全体ビルド、本家7ケース/85 assertions、独立12/12成功。証跡はbuild/ci-full-theme-windows.logへ保存。macOS Debug/Releaseはランナー待機中で成功扱いしない。ローカルDebug/Release/ASan+UBSan各20/20、独立12/12、静的解析2対象各0件は成功済み。
+機能別3コミットと最終資料をorigin/macos-portへ保存し、資料のみの最終コミットは[skip ci]で実装CIを重複/中止しない。次回はmacOS CIを確認し、失敗なら修正を優先する。テーマ値の全読込・最終スタイル取得は再実装せず、ファイル名補完/パス保持と文字/窓の境界へ進む。GUI反映・保存・視聴とWindows実画像比較は未実装/未検証。

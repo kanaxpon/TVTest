@@ -12,6 +12,7 @@
 | tvtest-tsinspect | 合成null TS、空/端数/破損/欠落ファイル、引数なし、空白と日本語のファイル名、ディレクトリ読込エラー、終了値 |
 | tvtest-theme-drawing (macOSのみ) | CoreGraphicsの1x/2x描画、4方向、鏡像の奇数幅、1論理ピクセルfallback、単色Alphaの旧挙動、clip/CTM/塗り色の保存、不正矩形/未対応スタイルの拒否、元の回転処理 |
 | tvtest-style-scaling | 本家のstatus-bar寸法を使う96/144/192 DPIのgolden値、pt/dp/px、正負の半整数丸め、int限界・オーバーフロー・無効DPI/単位 |
+| tvtest-color-scheme-load | SetDefault/Loadのライフサイクル、全段階/Getter順、前色保持、最終スタイル・Solid色/枠幅保持、無効出力 |
 | tvtest-color-scheme-settings | 3文字型の既定値/欠落/空/不正/継承/再読込、Base、キー順と元バッファ内ASCII名 |
 | tvtest-color-scheme-data | 本家234/56/55件、キー/色参照/既定値/日本語名/packed順序、Windows RGB照合 |
 | tvtest-color-scheme-fallback | 欠落色2とNormal、明示先優先・連鎖コピー・混色・LoadedFlags・再適用、欠落源の無変更 |
@@ -112,3 +113,6 @@ Debug/Release/ASan+UBSanの全体CTest各14/14、独立構成7/7成功。Setting
 
 
 継続作業18回目: Debug/Release/ASan+UBSan全体ビルドとCTest各19/19、独立11/11成功。後半継承・Base全色、存在不正/欠落の差、元のキー、21本家テーマ、名前/UTF-16上限/空値/失敗時保持を検証。静的解析color-scheme-settings/color-scheme-fallback/theme-inputは各0件。テストのキー名誤記とテスト確認関数の誤編集による失敗を修正し、最終全体成功を確認した。実行途中や待機CIは成功扱いせずSTATUSへ記録する。
+
+
+継続作業19回目: Debug/Release/ASan+UBSan全体ビルドとCTest各20/20、独立12/12成功。全読込/ファイル・描画統合の静的解析は2対象各0件。全21テーマの値読込、全出力の失敗時保持、前色を残す再読込、Classicの一回入力→最終背景・既知枠色#3384ff・1x/2xの物理4x4画素を検証した。最初の枠線テストは色源が未入力のfixtureだったため補い、型と色の独立性を確認した。Windows全体ビルド/本家テストとmacOS CIの結果はSTATUS参照。

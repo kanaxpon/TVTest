@@ -33,9 +33,11 @@ RAII、所有権の明確化、型安全性、const、境界検証を徹底す�
 - `src/StyleValue.h`, `src/StyleScaling.h`: 共有Style型と物理ピクセル変換。dpを一般的な1/96インチのDIPへ変更しない。Style変換後はDrawThemePixelsへ渡し、backing倍率を二重適用しない。
 - `src/ColorSchemeData.h`, `src/ColorScheme*.inc`: 本家234色/56Gradient/55枠線の番号・メタデータ。共有.incはclass/namespace両方で再利用するためガードを付けない。公開匿名enum、行順・日本語名、packed COLORREFと未指定Light色を維持する。
 - `src/ColorSchemeFallback.h`: 色1→欠落色2/Normal、ColorMap→MixMapの順とフラグ更新を維持する。明示先は上書きせず、GradientMap→枠線入力→BorderMap→Dark/Lightの位置とフラグも維持し、各段階を勝手にまとめたりリセットしない。
+- `src/ColorSchemeLoad.h`: StateViewは既存配列への借用だけ。LoadとSetDefaultのライフサイクルを分け、Loadedと名前/前色の扱いを維持する。一回読込の全順序とWindowsの節/バッファ/比較を保つ。
+- `src/ColorSchemeStyle.h`: 最終配列から本家Gettersを解決する。Solid.Colorと枠幅の前値を保持し、色なしは透明。無効index/null出力は無変更で拒否する。
 - `src/ColorSchemeSettings.h`: Fill設定の既定値と欠落時だけの継承、Base解析を共有する。存在する空/不正値を欠落と同一視しない。借用viewは次のGetまで有効であること。
 - `src/ThemeParsing.h`: 本家の塗り/Gradient/方向/枠線の名前表と非trim解析。Windowsはlstrcmpiと保存語を維持する。欠落と不正値の補完分岐は解析外で保持する。
-- `src/Platform/macOS/ThemeInput.h`: 指定した色/型付き設定キーを読み、既定値/不足色補完は新設しない。枠線はStyle節、他はColorScheme節。Style/Type/Stylesを別名化しない。最初の節/キーと引用符規則を維持し、保持するcallback引数はコピーする。Fill設定解決/名前Base入力ではColorScheme節の欠落を出力変更前に拒否する。テーマ全体の移植完了と混同しない。
+- `src/Platform/macOS/ThemeInput.h`: 指定した色/型付き設定キーを読み、既定値/不足色補完は新設しない。枠線はStyle節、他はColorScheme節。Style/Type/Stylesを別名化しない。最初の節/キーと引用符規則を維持し、保持するcallback引数はコピーする。Fill設定解決/名前Base入力ではColorScheme節の欠落を出力変更前に拒否する。ReadColorSchemeは一回入力から全値へ接続済み。ファイル名補完/パス/GUI反映/保存は含めず、テーマ全体の移植完了と混同しない。
 - `src/Platform/macOS/IniInput.h/.cpp`: 読込専用INI入力。1MiB上限と短いファイル規則、既定CP932/明示UTF-8/UTF-16LE BOMを区別する。特殊ファイルを拒否し、失敗時は出力不変。同期APIをGUI作業中に呼ばない。
 - `src/Platform/macOS/`: CoreGraphics等のOS描画境界。対応外のスタイルを成功扱いしない。Glossyは本家の白混合比96/48、符号付き整数分割、Alpha無視を保ち、Normalの1px処理と区別する。Interlacedは原点基準の縞位相・黒/48・交差軸も含む1px fallbackを維持し、int64計算と可視領域だけの反復を使う。半透明NormalはRGBとAlphaの補間を分け、行/列ごとの端点Alpha、1px平均と鏡像の色反転を維持する。
 - `CMakeLists.txt`, `.github/workflows/`: macOS基盤、Windows回帰確認。
