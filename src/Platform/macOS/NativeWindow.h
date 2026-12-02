@@ -26,6 +26,9 @@ public:
 	CGImageRef CopyClientImage();
 	bool Create(CGSize ClientSize, std::u16string_view Title);
 	void Destroy();
+	// Preserve TVTest title text in the standard native title bar.
+	// Invalid UTF-16/NUL leaves the previous title unchanged; empty is valid.
+	bool SetTitle(std::u16string_view Title);
 	bool SetClientSize(CGSize Size);
 	CGRect GetClientPixels() const;
 	CGFloat GetBackingScale() const;

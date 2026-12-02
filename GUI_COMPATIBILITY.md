@@ -88,3 +88,5 @@ ReadColorSchemeFileは全値入力に加えて、成功時の指定パス保持�
 ## 明示例外: タイトルバーとウィンドウ管理（管理者追加指示）
 macOSでは左上の赤・黄・緑をNSWindowのstandardWindowButtonで提供し、独自のWindows風ボタンは描かない。close/minimize/fullscreen/zoomと移動/resize/Mission Control/SpacesはAppKit標準動作を使用する。Windows側は従来のまま。
 Windows参照画像のカスタムタイトルバー/管理ボタンとmacOSネイティブタイトルバーを同一画素比較しない。クライアント内のTVTest固有UIを揃えて比較し、ネイティブ枠/タイトルバーは別途OS仕様/操作を検証する。Traffic Lights以外のTVTest固有ステータス・サイドバー・パネル・右クリックメニュー・番組表・設定・OSD・テーマの再現要件は緩和しない。
+
+標準タイトルバーでもTVTest固有のタイトル文字列（番組名等）の意味は維持する。NativeWindow::SetTitleは既存ロジックが組み立てたUTF-16文字列をNSWindow.titleへ更新し、不正UTF-16/NULは前タイトルを変えず拒否する。タイトル文字列の組立て自体は再実装せず、将来の主窓controller接続に残す。

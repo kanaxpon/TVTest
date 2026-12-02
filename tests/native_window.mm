@@ -70,6 +70,14 @@ int main(int argc, char **argv)
 		ok &= !window.Create(CGSizeMake(320,180), std::u16string_view(u"A\0B",3));
 		ok &= window.Create(CGSizeMake(320,180), u"TVTest native window boundary");
 		ok &= window.UsesStandardWindowManagement() && !window.IsMiniaturized() && !window.IsFullScreen();
+		NSWindow *nativeWindow = nil;
+		for (NSWindow *candidate in NSApp.windows)
+			if ([candidate.title isEqualToString:@"TVTest native window boundary"]) nativeWindow = candidate;
+		ok &= nativeWindow != nil && window.SetTitle(u"TVTest — 日本語 📺")
+			&& [nativeWindow.title isEqualToString:@"TVTest — 日本語 📺"];
+		ok &= !window.SetTitle({malformed,1}) && !window.SetTitle(std::u16string_view(u"A\0B",3))
+			&& [nativeWindow.title isEqualToString:@"TVTest — 日本語 📺"];
+		ok &= window.SetTitle(u"") && nativeWindow.title.length == 0 && window.UsesStandardWindowManagement();
 		const auto scale = window.GetBackingScale();
 		std::cout << "Native AppKit backing scale=" << scale << '\n';
 		const auto rect = window.GetClientPixels();

@@ -1,7 +1,25 @@
 # 移植状況 / Porting status
 
-更新: 2026-12-02（継続作業20回目・ファイル名補完とパス境界）。Phase 0/1とPhase 2の設定・レイアウト境界。
+更新: 2026-12-02（Phase 2継続・ネイティブウィンドウ管理例外、描画/ステータス入力境界）。Phase 2は未完了。
 **完成した視聴アプリではない。TVTest.appと配布ZIPは未生成。**
+
+
+## 最新の再開位置（詳細履歴は下記）
+- 保存済み: d5385a18（フェーズ継続方針/ステータス行）、167eb9d6（矩形/Windows実画像）、eb3474f0（native窓/フォント境界）、e1543c6b（標準操作実測/hit）、df838df2（物理pixel/上限レビュー）。
+- 成功済みの部品を理由なく再実装しない。主窓controller/完成TVTest.appはまだない。
+
+| Phase 2項目 | 実装・検証の区分 |
+|---|---|
+| 共有Theme/Style/INI/テーマ入力 | 部品実装済み。既存21テーマ/画素/異常系をテスト。GUI反映/保存は別途未完 |
+| 文字・フォント | 単一行描画/測定/行高/サイズ成分と0・400・700/italicの限定CTFont選択は実装済み。旧形式を含む設定全体/他weight/fallback/完全画素一致は未完 |
+| macOS標準タイトル/ウィンドウ管理 | Native NSWindow/Traffic Lights/標準action実装済み。実機2xで閉じる・最小化/復帰・zoom/復帰・fullscreen/解除成功。Mission Control/Spaces手動・複数画面/最低OSは未検証 |
+| ステータス配置/入力 | 行/可変幅/矩形/hitをWindowsと共有済み。Macの実ステータスUIへの接続は未完 |
+| TVTest固有主窓・メニュー/コマンド/フォーカス | 未実装/未接続。独自GUIへ置換しない |
+| 同条件GUI比較 | Windows実画面候補786x436/96DPIを取得・視覚確認。Mac全体との比較は未実施。native chromeは明示例外として別評価 |
+| ローカル検証 | 最終Debug/Release/ASan+UBSan各29/29成功・native-window省略なし。独立共通18/18成功、変更解析0件 |
+| Actions | eb3474f0: macOS 46819584829のarm64 Debug/Release各29/29（native窓は1xで実行）、各29解析0件。Windows 46819584709の共通19/19・本家7ケース85 assertions・本家/移植全ビルド成功。df838df2のmacOS 46821163583/Windows 46821163577も成功。タイトル更新の後続変更は別途CI確認 |
+
+次はStyleUtil.cpp::ReadFontSettings（100行付近）/Settings.cpp::Read(LOGFONT)（336行付近）/Mac FontInput.hから、単一INIスナップショットで旧Name/Size/Weight/Italicとprimaryの初期化順を解決する。63文字font数値/flagsを15文字CSettings整数と混同しない。その後、既存StatusView/StatusItems/MainWindow/Commandの責務を保って実主窓・ステータス・メニューへ接続する。Phase 3へは自動移行しない。
 
 ## リポジトリ
 - 本家develop `7e8551454fc718a68ef4e8cc4060b194c1862581`から履歴を保って取得。
@@ -642,3 +660,8 @@ Windows WM_MOUSEMOVEの可視項目先頭優先/左上inclusive・右下exclusiv
 後続レビュー/入力共有のローカル最終確認: Debug/Release/ASan+UBSanの全ビルドと各29/29テスト成功（native-windowのSKIPなし）。変更3対象native-window/native-window-test/status-layoutのClang解析diagnostics各0件。先行eb3474f0のWindows 46819584709は成功、Mac 46819584829は実行中。最終Windows変更は次のpushで実MSVC/本家全体とPtInRect比較を確認する。自己レビューで標準actions以外の独自window状態変更を追加していないこと、失敗RECTの利用なし、借用callback寿命・buffer上限・CRLF維持を確認した。
 
 描画境界の追加レビュー: native resize後も物理pixel非整列をceilで勝手に伸縮せず描画失敗として観測可能にし、AppKitキャプチャ先の確保前にも辺上限を検証する。管理者指定の標準resize操作は変更せず、現在の描画器の対応範囲と区別する。複数画面・非整列サイズ時の最終GUI方針は実主窓接続時の残課題。
+
+### Phase 2継続: ネイティブタイトル文字列の更新
+標準chromeの例外でTVTest固有タイトル内容まで失わないよう、SetTitleを追加。Createと同じUTF-16/NUL検証を共有し、NSWindow.titleを更新する。日本語/補助平面文字・空タイトル・失敗時の前値保持・標準ボタン維持を検証する。番組名等の組立ては本家主窓ロジック側に残し、独自タイトル描画やダミー主窓は追加しない。
+
+タイトル更新のローカルDebug/Release/ASan+UBSan各29/29成功、native-window/同testの最終Clang解析0件。df838df2のmacOS 46821163583はarm64 Debug/Release各29/29、Windows 46821163577は独立19/19（PtInRect 5,989点比較を含む）・本家7ケース85 assertionsと本家/移植全ビルド成功。証跡をbuild/ci-hit-window-*.logへ保存。先行eb3474f0の両構成各29解析0件、実native窓1xも成果物で確認（ローカルは2x）。Phase 2必須の主窓controller/メニュー/操作全体/同条件画像比較は未完のまま。

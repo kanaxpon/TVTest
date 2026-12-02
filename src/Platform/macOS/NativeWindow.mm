@@ -75,22 +75,27 @@ bool ValidSize(CGSize Size, CGFloat scale)
 		&& Size.width * scale <= 16384 && Size.height * scale <= 16384
 		&& Size.width * Size.height * scale * scale <= 64 * 1024 * 1024;
 }
+NSString *MakeTitle(std::u16string_view Title)
+{
+	if (Title.size() > static_cast<std::size_t>((std::numeric_limits<CFIndex>::max)()))
+		return nil;
+	for (std::size_t i = 0; i < Title.size(); ++i) {
+		const auto ch = Title[i];
+		if (ch == 0) return nil;
+		if (ch >= 0xd800 && ch <= 0xdbff) {
+			if (++i == Title.size() || Title[i] < 0xdc00 || Title[i] > 0xdfff) return nil;
+		} else if (ch >= 0xdc00 && ch <= 0xdfff) return nil;
+	}
+	return Title.empty() ? @"" : [[NSString alloc] initWithCharacters:reinterpret_cast<const unichar *>(Title.data()) length:Title.size()];
+}
 }
 NativeWindow::NativeWindow() : m_Impl(std::make_unique<Impl>()) {}
 NativeWindow::~NativeWindow() { Destroy(); }
 bool NativeWindow::Create(CGSize Size, std::u16string_view Title)
 {
-	if (![NSThread isMainThread] || NSApp == nil || m_Impl->Window || !ValidSize(Size, [NSScreen mainScreen].backingScaleFactor)
-		|| Title.size() > static_cast<std::size_t>((std::numeric_limits<CFIndex>::max)()))
+	if (![NSThread isMainThread] || NSApp == nil || m_Impl->Window || !ValidSize(Size, [NSScreen mainScreen].backingScaleFactor))
 		return false;
-	for (std::size_t i = 0; i < Title.size(); ++i) {
-		const auto ch = Title[i];
-		if (ch == 0) return false;
-		if (ch >= 0xd800 && ch <= 0xdbff) {
-			if (++i == Title.size() || Title[i] < 0xdc00 || Title[i] > 0xdfff) return false;
-		} else if (ch >= 0xdc00 && ch <= 0xdfff) return false;
-	}
-	NSString *title = Title.empty() ? @"" : [[NSString alloc] initWithCharacters:reinterpret_cast<const unichar *>(Title.data()) length:Title.size()];
+	NSString *title = MakeTitle(Title);
 	if (!title) return false;
 	NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(100, 100, Size.width, Size.height)
 		styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable)
@@ -143,6 +148,15 @@ CGImageRef NativeWindow::CopyClientImage()
 	if (!image) return nullptr;
 	[view cacheDisplayInRect:view.bounds toBitmapImageRep:image];
 	return view->PaintSucceeded && image.CGImage ? CGImageRetain(image.CGImage) : nullptr;
+}
+
+bool NativeWindow::SetTitle(std::u16string_view Title)
+{
+	if (![NSThread isMainThread] || !m_Impl->Window) return false;
+	NSString *title = MakeTitle(Title);
+	if (!title) return false;
+	m_Impl->Window.title = title;
+	return true;
 }
 
 bool NativeWindow::SetClientSize(CGSize Size)
