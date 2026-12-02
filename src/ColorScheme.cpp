@@ -28,6 +28,7 @@
 #include "ColorSchemeFallback.h"
 #include "ColorSchemeSettings.h"
 #include "ColorSchemeLoad.h"
+#include "ColorSchemeStyle.h"
 #include "ThemeManager.h"
 #include "resource.h"
 #include "Common/DebugDef.h"
@@ -136,28 +137,15 @@ bool CColorScheme::GetGradientStyle(int Gradient, GradientStyle *pStyle) const
 
 bool CColorScheme::GetGradientStyle(int Gradient, Theme::GradientStyle *pStyle) const
 {
-	if (Gradient < 0 || Gradient >= NUM_GRADIENTS)
-		return false;
-	pStyle->Type = m_FillList[Gradient].Gradient.Type;
-	pStyle->Direction = m_FillList[Gradient].Gradient.Direction;
-	if (m_GradientInfoList[Gradient].Color1 >= 0) {
-		pStyle->Color1 = m_ColorList[m_GradientInfoList[Gradient].Color1];
-		pStyle->Color2 = m_ColorList[m_GradientInfoList[Gradient].Color2];
-	} else {
-		pStyle->Color1 = Theme::ThemeColor();
-		pStyle->Color2 = Theme::ThemeColor();
-	}
-	return true;
+	return ColorSchemeData::GetGradientStyle(std::span(m_ColorList), std::span(m_FillList), Gradient, pStyle,
+		[](COLORREF Color) { return Theme::ThemeColor(Color); });
 }
 
 
 bool CColorScheme::GetFillStyle(int Gradient, Theme::FillStyle *pStyle) const
 {
-	if (Gradient < 0 || Gradient >= NUM_GRADIENTS)
-		return false;
-	pStyle->Type = m_FillList[Gradient].Type;
-	GetGradientStyle(Gradient, &pStyle->Gradient);
-	return true;
+	return ColorSchemeData::GetFillStyle(std::span(m_ColorList), std::span(m_FillList), Gradient, pStyle,
+		[](COLORREF Color) { return Theme::ThemeColor(Color); });
 }
 
 
@@ -181,14 +169,8 @@ bool CColorScheme::SetBorderType(int Border, Theme::BorderType Type)
 
 bool CColorScheme::GetBorderStyle(int Border, Theme::BorderStyle *pStyle) const
 {
-	if (Border < 0 || Border >= NUM_BORDERS)
-		return false;
-	pStyle->Type = m_BorderList[Border];
-	if (m_BorderInfoList[Border].Color >= 0)
-		pStyle->Color = m_ColorList[m_BorderInfoList[Border].Color];
-	else
-		pStyle->Color = Theme::ThemeColor();
-	return true;
+	return ColorSchemeData::GetBorderStyle(std::span(m_ColorList), std::span(m_BorderList), Border, pStyle,
+		[](COLORREF Color) { return Theme::ThemeColor(Color); });
 }
 
 

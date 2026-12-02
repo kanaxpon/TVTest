@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "ColorSchemeLoad.h"
+#include "ColorSchemeStyle.h"
 #include <iostream>
 #include <map>
 #include <vector>
@@ -48,5 +49,23 @@ int main()
 	D::LoadValues(state, false, get, convert, mix);
 	ok &= Check(colors[D::COLOR_STATUSBACK1] == 0x123456 && !loaded.test(D::COLOR_STATUSBACK1)
 		&& borders[D::BORDER_STATUS] == D::Borders[D::BORDER_STATUS].DefaultType, "Reload unexpectedly reset colors or retained custom border defaults");
+	const auto colorView = std::span<const std::uint32_t, D::NUM_COLORS>(colors);
+	const auto fillView = std::span<const T::FillStyle, D::NUM_GRADIENTS>(fills);
+	const auto borderView = std::span<const T::BorderType, D::NUM_BORDERS>(borders);
+	T::FillStyle output;
+	output.Solid.Color = T::ThemeColor(9, 8, 7);
+	fills[D::GRADIENT_STATUSBACK].Type = T::FillType::Solid;
+	ok &= Check(D::GetFillStyle(colorView, fillView, D::GRADIENT_STATUSBACK, &output, D::ToThemeColor)
+		&& output.Type == T::FillType::Solid && output.Solid.Color == T::ThemeColor(9, 8, 7)
+		&& output.Gradient.Color1 == D::ToThemeColor(colors[D::COLOR_STATUSBACK1]), "Original fill getter/retained solid color differs");
+	const auto saved = output;
+	ok &= Check(!D::GetFillStyle(colorView, fillView, -1, &output, D::ToThemeColor) && output == saved
+		&& !D::GetFillStyle(colorView, fillView, 0, nullptr, D::ToThemeColor), "Invalid fill output changed");
+	T::BorderStyle border;
+	border.Width.Left = TVTest::Style::IntValue(3);
+	ok &= Check(D::GetBorderStyle(colorView, borderView, D::BORDER_STATUS, &border, D::ToThemeColor)
+		&& border.Width.Left == TVTest::Style::IntValue(3), "Border getter reset widths");
+	ok &= Check(D::GetBorderStyle(colorView, borderView, D::BORDER_PROGRAMGUIDE_TIMEBUTTON, &border, D::ToThemeColor)
+		&& border.Color == T::ThemeColor(), "No-color border not transparent");
 	return ok ? 0 : 1;
 }

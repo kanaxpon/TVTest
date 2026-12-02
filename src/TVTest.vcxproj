@@ -799,6 +799,7 @@
     <ClInclude Include="ColorSchemeBorderMap.inc" />
     <ClInclude Include="ColorSchemeSettings.h" />
     <ClInclude Include="ColorSchemeLoad.h" />
+    <ClInclude Include="ColorSchemeStyle.h" />
     <ClInclude Include="ThemeParsing.h" />
     <ClInclude Include="ThemeStyle.h" />
     <ClInclude Include="ThemeManager.h" />

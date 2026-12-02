@@ -2,6 +2,7 @@
 #include "Platform/macOS/ThemeInput.h"
 #include "Platform/macOS/ThemeDraw.h"
 #include "ColorSchemeFallback.h"
+#include "ColorSchemeStyle.h"
 #include <array>
 #include <filesystem>
 #include <fstream>
@@ -250,6 +251,24 @@ bool FileToPixels(const std::filesystem::path &directory)
 		else if constexpr (std::is_same_v<V, T::BorderType>) background.Border.Type = value;
 	}, error) || calls != 4)
 		return Check(false, "Background style file read failed");
+	namespace D = TVTest::ColorSchemeData;
+	std::array<Color, D::NUM_COLORS> allColors;
+	std::array<T::FillStyle, D::NUM_GRADIENTS> allFills;
+	std::array<T::BorderType, D::NUM_BORDERS> allBorders;
+	std::bitset<D::NUM_COLORS> loaded;
+	D::StateView<Color, T::FillStyle> state{allColors, loaded, allFills, allBorders};
+	D::SetDefaultValues(state, D::ToThemeColor);
+	std::u16string name; bool light = false;
+	if (!Mac::ReadColorScheme(directory / "Classic.httheme", state, name, light, error))
+		return Check(false, "Whole Classic drawing input failed");
+	T::BackgroundStyle actual;
+	const auto identity = [](Color value) { return value; };
+	if (!D::GetFillStyle(std::span<const Color, D::NUM_COLORS>(allColors),
+		std::span<const T::FillStyle, D::NUM_GRADIENTS>(allFills), D::GRADIENT_STATUSHIGHLIGHTBACK, &actual.Fill, identity)
+		|| !D::GetBorderStyle(std::span<const Color, D::NUM_COLORS>(allColors),
+			std::span<const T::BorderType, D::NUM_BORDERS>(allBorders), D::BORDER_STATUSHIGHLIGHT, &actual.Border, identity))
+		return Check(false, "Whole Classic style resolution failed");
+	std::array<unsigned char, 4 * 4 * 4> reference{};
 	bool ok = true;
 	for (int scale : {1, 2}) {
 		std::array<unsigned char, 8 * 8 * 4> pixels{};
@@ -272,6 +291,17 @@ bool FileToPixels(const std::filesystem::path &directory)
 		ok &= Check(pixels[0] == 255 && pixels[1] == 0 && pixels[2] == 0 && pixels[3] == 255
 			&& pixels[offset] == 0xdd && pixels[offset + 1] == 0xdd && pixels[offset + 2] == 0xdd,
 			"File styles -> background -> physical pixel border/fill differs");
+		rect = CGRectMake(0, 0, 4, 4);
+		ok &= Check(Mac::DrawThemeBackgroundPixels(context, &rect, scale, actual, 96)
+			&& pixels[0] == 0x33 && pixels[1] == 0x84 && pixels[2] == 0xff && pixels[3] == 255,
+			"Whole theme -> final style -> actual Classic border pixels differ");
+		for (std::size_t y = 0; y < 4; ++y) {
+			for (std::size_t x = 0; x < 4 * 4; ++x) {
+				const auto pixel = pixels[y * (4 * scale * 4) + x];
+				if (scale == 1) reference[y * 16 + x] = pixel;
+				else ok &= Check(reference[y * 16 + x] == pixel, "Whole loaded background differs across backing scales");
+			}
+		}
 	}
 	return ok;
 }

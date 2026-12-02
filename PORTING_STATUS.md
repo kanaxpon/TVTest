@@ -464,3 +464,7 @@ ColorSchemeLoad.hのStateViewは既存配列/bitsetへの借用viewだけとし�
 ## 継続作業19回目: 課題B 一回のmacOSテーマ入力
 ReadColorSchemeはLoadIniTextを一度だけ呼び、既存Header処理と共有LoadValuesの全順序を接続する。Name/Base→Loadedリセット→明示色→初期補完→Fill→GradientMap→枠線→BorderMap→Baseの順、前値保持、欠落/不正の違いを保つ。I/O/デコード/必須節の失敗時は全出力不変。例外は伝播し部分更新を巻き戻さない。本家配列へのStateViewを使い、所有状態/GUIモデルを新設しない。初回利用のSetDefaultとLoadを混同しない。
 本家21テーマの全値読込、Classicの名前/Base/2色/枠線、全出力の失敗時保持、前色を残す再読込を検証。Debug/Release/ASan+UBSanビルド・CTest各20/20成功、独立12/12成功。全順序/ファイル解析2対象は静的解析0件。自己レビュー後に保存し、最終色からの描画スタイル取得へ進む。ファイル名補完・パス状態・保存/GUI反映は未実装。
+
+## 継続作業19回目: 課題C 最終色からの描画スタイル取得
+ColorSchemeStyle.hへ本家GetGradientStyle/GetFillStyle/GetBorderStyleを共有化し、Windowsも同じ取得処理へ接続した。最終色配列とメタデータを参照し、キャッシュ/独自型を追加しない。元のGetFillStyleがSolid.Colorを変更しないこと、枠線幅を保持すること、色なしの透明既定値を保つ。無効index/null出力は無変更で拒否する。
+本家Classicの一回入力→全補完→最終スタイル→背景描画を接続し、既知枠色#3384ffと1x/2xの同一物理4x4画素を比較。Debug/Release/ASan+UBSanの最終全体20/20と独立12/12成功。全読込/描画接続の静的解析2対象各0件。自己レビューでconst view・型/寿命・Getterの前値保持・節切替とNUL終端・元の出力未変更フィールドを確認した。ファイル名補完/パス状態、保存、GUI反映は残る。
