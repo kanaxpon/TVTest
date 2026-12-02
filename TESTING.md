@@ -152,3 +152,7 @@ Phase 2フォント設定全体: StyleFont.hで元のStyle::Fontを共有する�
 
 Phase 2続行: 共有Style::FontからCoreText選択へ接続。元の高さ符号/0/ScaleFont無効・ToPhysicalPixelsを使い、physical DPIを一度だけ適用する。負のEM高さ・既定属性と既存weight範囲のみ対応し、正のcell高さ/幅/回転/下線/打消線等は未対応として拒否する。INI→共有設定→192DPI/32px bold+italicを結合検証する。GDIの完全なfont matching/装飾/既定フォントやGUI比較の完了ではない。
 WindowCommands.hは既存CM_MINIMIZE（復帰toggle）/CM_MAXIMIZE/CM_FULLSCREENを標準NSWindow actionへ接続する。CM_CLOSEの待機/復帰とCM_EXITの終了処理はアプリcontrollerへ残す。checked state/メニュー/入力/主窓全体は未接続。明示--window-actionsテストは通常のNSApplication lifecycle上で動かし、active/keyになれない場合は77/SKIP（出力.resultもSKIP）で実操作未検証と区別する。2026-12-02の追加実測時は画面ロックでこの前提を満たせなかった。ロック解除や認証操作は行わない。通常のnative-window CTestは描画/ライフサイクルを別に検証する。
+
+NativeWindowのEventHandlerは標準NSWindowDelegateのresize/backing/fullscreen完了/mini復帰/WillCloseを借用通知する。GUIスレッドで問い合わせだけ可能、同期の破棄/変更/再入は禁止。Implがweak delegateの寿命を所有し、Destroyで通知/描画callbackを先に解除する。resizeとcloseは通常テストで実検証、fullscreen/複数画面backingの実通知は検証待ち。通知は主窓controllerやcommand checked stateへの接続全体の完成を意味しない。
+
+メニュー資産: Windows CIのwindows-menu-referenceはビルド済みTVTest.exeのIDM_MENUをdata-onlyで読み、raw文字列/ID/階層/type/stateをUTF-8 JSONに保存する。depth32/total4096/label1024コード単位まで。必須コマンド存在を検証するが、runtimeの動的メニューや画面/操作の同一性は別途未検証。Macメニューはこの元資産と既存command managerの状態を接続し、独自の階層やIDを作らない。

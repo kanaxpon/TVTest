@@ -698,3 +698,15 @@ windowコマンドの実操作で全画面が通らず調査。標準マスク/�
 
 011927e4のmacOS 46826661757/Windows 46826661625は全成功。Mac arm64 Debug/Release各29/29、Windows独立19/19（全65,536のStrToIntW/wcstoul比較、Unicodeゼロ系列を含む）、本家7ケース85 assertions・本家/移植全アプリビルド成功。生ログ/成果物はbuild/ci-font-full-*へ保存。先行2回のwide CRT比較失敗を無視せず修正済みで、ASCIIのCSettings整数規則は変更していない。
 後続のCoreText/command接続もローカルDebug/Release/ASan+UBSan各29/29と独立共通18/18成功。変更5解析diagnostics各0件。通常native-windowは2xで実行され、省略なし。明示window-actionsだけは画面ロックでactive/key前提を満たせず77/SKIPとなることを確認し、全画面操作の成功とは扱わない。例外握りつぶしや無制限待機/再試行なし、C++共有型/WindowsGUI/固定サブモジュール/OSSを維持、新依存/秘密情報/実放送素材なし。
+
+### Phase 2継続: ネイティブwindow通知
+画面ロックで実操作検証が進まない間、主窓接続に必要なwindow delegateを実装。resize/backing変更・全画面完了・最小化/復帰・WillCloseをGUIメインスレッドで借用callbackへ通知し、OS操作そのものは変更しない。DelegateはweakなNSWindow.delegateへ渡し、Implがstrongに所有。Destroyはpaint/event callbackとdelegateを先に外す。WillCloseは終了/待機判断やclose vetoではない。実WindowServer/2xでresize通知時の物理寸法、無効sizeでは通知なし、callback解除後は呼ばれないこと、native closeの通知とDestroyでの解除を検証した。fullscreen/backing画面移動等の実通知は画面ロック/複数画面未提供で検証待ち。view/delegate確保失敗時に半端なwindowを残さないようCreateもレビュー修正した。
+
+同じwindow lifecycle境界に標準windowShouldCloseの借用bool callbackを追加。本家MainWindow::OnClose/ConfirmExitを将来接続するための入口で、アプリの録画確認/待機/終了判断自体を再実装しない。既定は標準close許可、拒否ではvisibleを保ちWillCloseを送らず、許可時だけ通知/closeする。Destroy時はvalidatorも解除し再呼出ししない。ロック中でもこの標準closeの許可/拒否は通常の実WindowServerテストで検証できる。
+
+### Phase 2継続: Windows実メニュー資産の取得
+Windows専用windows-menu-referenceを追加。ビルドしたTVTest.exeをAS_DATAFILE/AS_IMAGE_RESOURCEで読み、コードやpluginを実行せずIDM_MENUの階層・raw文字列（&/TAB含む）・ID/type/stateをUTF-8 JSONへ出力する。独自にメニュー文字列/順序を作らない。32階層/4096項目/1024 UTF-16文字の上限、API失敗/不正UTF-16/出力close失敗を検査。Native User32 menu/loaded moduleはRAIIで破棄する。Windows CIの本家アプリbuild後に必須の資産検証を行い、既知zoom/fullscreen/closeコマンドの存在を確認して成果物へ保存する。GUIアクセス不要だが、このMac環境ではWin32実行不可のため実検証はCI待ち。runtimeで追加/変更されるメニューやMacメニューUI全体の完了ではない。
+
+メニュー取得のレビューで空のpopupとleafを区別するsubmenu boolも保存し、元のトポロジーを失わないようにした。出力はPowerShellの独立JSONパーサーでも検証し、先頭の元日本語メニューラベルをgoldenとして確認する。イベント/closeの最終ローカルDebug/Release/ASan+UBSan各29/29（native省略なし）、共通18/18、変更2解析0件。生成されたObjC++コンパイルフラグにもASan/UBSanが適用されていることを確認した。
+
+f0cc3071のWindows 46829978740は全成功。macOS 46829978858はsteps空のままhost未割当で失敗（job cancelled、workflow failure）。注釈は“The job was not acquired by Runner of type hosted even after multiple attempts”とarm64 capacity constraints。build/ci-connect-macos-annotations.jsonへ保存。アプリ/テスト失敗としては扱わないがCI成功とも扱わない。arm64/macOS-26/単一Debug+Releaseジョブは維持し、検証を削減・x86代替・有料runner・無制限再試行は行わない。後続のevent/close/menu資産追加を新コミットとして必要な最終CIへ送る。

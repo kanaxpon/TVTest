@@ -44,6 +44,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & ./src/LibISDB/Projects/x64/Release/libisdbtest.exe
           exit $LASTEXITCODE
+      - name: Validate and export stock menu resource
+        if: matrix.revision == 'port'
+        shell: pwsh
+        run: |
+          & ./build-style/Release/windows-menu-reference.exe ./src/x64/Release/TVTest.exe ./build-style/windows-menu-reference.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $menu = Get-Content -Raw -Encoding utf8 ./build-style/windows-menu-reference.json | ConvertFrom-Json -Depth 128
+          if ($menu.schema -ne 1 -or $menu.itemCount -le 0 -or $menu.items[0].children[0].text -ne '倍率(&Z)') {
+            throw 'Stock menu schema, hierarchy or Unicode text differs'
+          }
       - name: Collect native GUI reference candidate
         if: matrix.revision == 'port'
         shell: pwsh
@@ -60,4 +70,5 @@ jobs:
             build-style/windows-text-reference.tsv
             build-style/windows-text-reference.tsv.integers.tsv
             build-style/gui-reference/
+            build-style/windows-menu-reference.json
           retention-days: 7
