@@ -104,3 +104,8 @@ if(WIN32)
   target_include_directories(windows-menu-reference PRIVATE ../../src)
   target_link_libraries(windows-menu-reference PRIVATE User32)
 endif()
+
+add_executable(menu-defaults-test ../menu_defaults.cpp)
+target_compile_features(menu-defaults-test PRIVATE cxx_std_20)
+target_include_directories(menu-defaults-test PRIVATE ../../src)
+add_test(NAME menu-defaults COMMAND menu-defaults-test)

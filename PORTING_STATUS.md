@@ -1,6 +1,6 @@
 # 移植状況 / Porting status
 
-更新: 2026-12-02（Phase 2継続・ネイティブウィンドウ管理例外、描画/ステータス入力境界）。Phase 2は未完了。
+更新: 2026-12-03（フォント設定全体/CoreText接続、window通知/close判断、実メニュー資産取得）。Phase 2は未完了。
 **完成した視聴アプリではない。TVTest.appと配布ZIPは未生成。**
 
 
@@ -11,15 +11,15 @@
 | Phase 2項目 | 実装・検証の区分 |
 |---|---|
 | 共有Theme/Style/INI/テーマ入力 | 部品実装済み。既存21テーマ/画素/異常系をテスト。GUI反映/保存は別途未完 |
-| 文字・フォント | 単一行描画/測定/行高/サイズ成分と0・400・700/italicの限定CTFont選択は実装済み。旧形式を含む設定全体/他weight/fallback/完全画素一致は未完 |
-| macOS標準タイトル/ウィンドウ管理 | Native NSWindow/Traffic Lights/標準action実装済み。実機2xで閉じる・最小化/復帰・zoom/復帰・fullscreen/解除成功。Mission Control/Spaces手動・複数画面/最低OSは未検証 |
+| 文字・フォント | primary/旧形式の一回入力・共有Style::Font・限定CoreText接続まで実装済み。正cell高さ/装飾/既定font/他weight/fallback/GDI画素一致は未完 |
+| macOS標準タイトル/ウィンドウ管理 | 標準NSWindow/Traffic Lights、3 command ID、delegate通知/close許可判断を実装。2xでresize/close許可拒否・6操作成功。追加通知カウンター/Spaces手動/複数画面/最低OSは未検証 |
 | ステータス配置/入力 | 行/可変幅/矩形/hitをWindowsと共有済み。Macの実ステータスUIへの接続は未完 |
-| TVTest固有主窓・メニュー/コマンド/フォーカス | 未実装/未接続。独自GUIへ置換しない |
+| TVTest固有主窓・メニュー/コマンド/フォーカス | 実主窓/メニューUI/入力/checked stateは未接続。元メニュー104項目（schema2、15 popup）を取得済み。独自GUIへ置換しない |
 | 同条件GUI比較 | Windows実画面候補786x436/96DPIを取得・視覚確認。Mac全体との比較は未実施。native chromeは明示例外として別評価 |
 | ローカル検証 | 最終Debug/Release/ASan+UBSan各29/29成功・native-window省略なし。独立共通18/18成功、変更解析0件 |
 | Actions | eb3474f0: macOS 46819584829のarm64 Debug/Release各29/29（native窓は1xで実行）、各29解析0件。Windows 46819584709の共通19/19・本家7ケース85 assertions・本家/移植全ビルド成功。df838df2のmacOS 46821163583/Windows 46821163577も成功。f7707d19のmacOS 46822124036/Windows 46822124003も成功 |
 
-次はStyleUtil.cpp::ReadFontSettings（100行付近）/Settings.cpp::Read(LOGFONT)（336行付近）/Mac FontInput.hから、単一INIスナップショットで旧Name/Size/Weight/Italicとprimaryの初期化順を解決する。63文字font数値/flagsを15文字CSettings整数と混同しない。その後、既存StatusView/StatusItems/MainWindow/Commandの責務を保って実主窓・ステータス・メニューへ接続する。Phase 3へは自動移行しない。
+次は取得済みstock-menu.jsonと元のMenuOptions/AppCommand/Commandのruntime処理を調べ、実主窓・ステータス描画/操作・メニューへ接続する。CAppCommand::Closeはstandby/復帰/終了判断を含むのでnative closeへ単純置換しない。FontInputの全体解決や成功済み共有描画/配置/整数解析を再実装しない。正cell高さ/装飾/既定font/全weight等は未対応のまま保持し、未完項目を削除して完了扱いしない。Phase 3へは自動移行しない。
 
 ## リポジトリ
 - 本家develop `7e8551454fc718a68ef4e8cc4060b194c1862581`から履歴を保って取得。
@@ -718,3 +718,7 @@ def67a3dのWindows 46885974599は全成功。schema2 JSONをMacの独立パー�
 macOS-26のhost未確保が繰返すため、公式一覧で公開標準/無料/ARM64であるmacos-15を確認し、一回の代替検証へ切替える。architecture guard/Debug+Release/全テスト/解析/権限/公開限定は維持する。供給不足解消を保証せず、実行結果を確認する。出典: https://docs.github.com/en/actions/reference/runners/github-hosted-runners と https://github.com/actions/runner-images 。
 
 2026-12-03の後続確認: 6操作は解除直後の実機実行で成功済み。通知別カウンターを追加した再検証は、その後active/key前提を満たせず77だったため、追加カウンターの実通知確認は検証待ちとして残す。通常Debug/Release/ASan+UBSan各29/29は成功。元のMenu schema2参照104項目/15 popupをGPLの出典付きで保存し、手作業で階層を再設計せず再開できる状態にした。macOS-15への代替CIは成功を推定せず結果確認する。
+
+### Phase 2継続: 元メニューの論理コマンド接続
+CMainMenuの14 submenu位置、CMenuOptionsの35既定項目（ID/TextID/Command）を元の順序の.incへ共有化。Windowsの公開匿名enum/型/値と既定表は維持し、Macも同じMenuDataを使えるようにする。ID↔Command・submenu位置の3処理も本家のfirst-match/未知ID通過/区切り規則を共有した。これによりschema2のpopupを一時的handleに依存せず元の論理menu commandへ接続できる。独自のメニュー階層/IDは作らない。
+35件と元の14 popup位置/論理commandのgolden、区切りのfirst-match・通常action/未知/plugin ID/整数境界の通過契約を検証する。Windows exporterは実リソースのroot構造を共有35項目と突き合わせ、popup位置/区切り/leaf commandを独立に検証する。runtimeのユーザー並替え/動的メニュー/主窓UIは未接続。

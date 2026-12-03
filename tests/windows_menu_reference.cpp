@@ -3,6 +3,7 @@
 #define NOMINMAX
 #include <windows.h>
 #include "resource.h"
+#include "MenuData.h"
 #include <fstream>
 #include <filesystem>
 #include <iostream>
@@ -103,6 +104,19 @@ int wmain(int argc, wchar_t **argv)
 		if (!menu) throw std::runtime_error("Cannot load IDM_MENU");
 		std::size_t total = 0;
 		const auto items = ReadMenu(menu.get(),0,total);
+		using namespace TVTest::MenuData;
+		if (items.size() != 1 || !items[0].Submenu || items[0].Children.size() != std::size(DefaultItems))
+			throw std::runtime_error("Stock root menu/default table size differs");
+		for (std::size_t i = 0; i < std::size(DefaultItems); ++i) {
+			const auto &entry = DefaultItems[i];
+			const auto &node = items[0].Children[i];
+			if (entry.ID == Separator) {
+				if (node.Submenu || !(node.Type & MFT_SEPARATOR)) throw std::runtime_error("Stock separator position differs");
+			} else if (entry.ID < CM_COMMAND_FIRST) {
+				if (!node.Submenu || entry.ID != static_cast<int>(i)) throw std::runtime_error("Stock popup position differs");
+			} else if (node.Submenu || node.ID != static_cast<UINT>(entry.Command))
+				throw std::runtime_error("Stock root command differs");
+		}
 		for (UINT id : {CM_ZOOM_100,CM_FULLSCREEN,CM_CLOSE})
 			if (!Contains(items,id)) throw std::runtime_error("Required stock command missing");
 		std::ofstream out{std::filesystem::path(argv[2]),std::ios::binary};

@@ -156,3 +156,5 @@ WindowCommands.hは既存CM_MINIMIZE（復帰toggle）/CM_MAXIMIZE/CM_FULLSCREEN
 NativeWindowのEventHandlerは標準NSWindowDelegateのresize/backing/fullscreen完了/mini復帰/WillCloseを借用通知する。GUIスレッドで問い合わせだけ可能、同期の破棄/変更/再入は禁止。Implがweak delegateの寿命を所有し、Destroyで通知/描画callbackを先に解除する。resizeとcloseは通常テストで実検証、fullscreen/複数画面backingの実通知は検証待ち。通知は主窓controllerやcommand checked stateへの接続全体の完成を意味しない。
 
 メニュー資産: Windows CIのwindows-menu-referenceはビルド済みTVTest.exeのIDM_MENUをdata-onlyで読み、raw文字列/ID/階層/type/stateをUTF-8 JSONに保存する。depth32/total4096/label1024コード単位まで。必須コマンド存在を検証するが、runtimeの動的メニューや画面/操作の同一性は別途未検証。Macメニューはこの元資産と既存command managerの状態を接続し、独自の階層やIDを作らない。
+
+メニュー: tvtest-menu-defaultsは元の35項目/14 popup位置、論理ID往復、区切りfirst-matchと未知/plugin ID通過を確認する。Windowsのwindows-menu-referenceはビルド済みIDM_MENUの35 root項目を共有表と比較し、区切り位置・popup位置・leaf commandを独立に検証する。実GUIの動的メニュー比較ではない。

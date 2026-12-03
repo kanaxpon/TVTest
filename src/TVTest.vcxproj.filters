@@ -836,6 +836,15 @@
     <ClInclude Include="StyleFont.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="MenuData.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="MenuDefaults.inc">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="MainMenuSubmenus.inc">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="StyleLayout.h">
       <Filter>Header Files</Filter>
     </ClInclude>

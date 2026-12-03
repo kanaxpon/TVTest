@@ -24,6 +24,7 @@
 #include "AppMain.h"
 #include "MenuOptions.h"
 #include "Menu.h"
+#include "MenuData.h"
 #include "Command.h"
 #include "DialogUtil.h"
 #include "resource.h"
@@ -43,41 +44,13 @@ constexpr int ITEM_STATE_VISIBLE = 0x0001;
 
 const CMenuOptions::MenuInfo CMenuOptions::m_DefaultMenuItemList[] =
 {
-	{CMainMenu::SUBMENU_ZOOM,           IDS_MENU_ZOOM,           CM_ZOOMMENU},
-	{CMainMenu::SUBMENU_ASPECTRATIO,    IDS_MENU_ASPECTRATIO,    CM_ASPECTRATIOMENU},
-	{CM_FULLSCREEN,                     CM_FULLSCREEN,           CM_FULLSCREEN},
-	{CM_ALWAYSONTOP,                    CM_ALWAYSONTOP,          CM_ALWAYSONTOP},
-	{MENU_ID_SEPARATOR,                 0,                       0},
-	{CMainMenu::SUBMENU_CHANNEL,        IDS_MENU_CHANNEL,        CM_CHANNELMENU},
-	{CMainMenu::SUBMENU_SERVICE,        IDS_MENU_SERVICE,        CM_SERVICEMENU},
-	{CMainMenu::SUBMENU_SPACE,          IDS_MENU_TUNER,          CM_TUNINGSPACEMENU},
-	{CMainMenu::SUBMENU_FAVORITES,      IDS_MENU_FAVORITES,      CM_FAVORITESMENU},
-	{CMainMenu::SUBMENU_CHANNELHISTORY, IDS_MENU_CHANNELHISTORY, CM_RECENTCHANNELMENU},
-	{CM_1SEGMODE,                       CM_1SEGMODE,             CM_1SEGMODE},
-	{MENU_ID_SEPARATOR,                 0,                       0},
-	{CMainMenu::SUBMENU_VOLUME,         IDS_MENU_VOLUME,         CM_VOLUMEMENU},
-	{CMainMenu::SUBMENU_AUDIO,          IDS_MENU_AUDIO,          CM_AUDIOMENU},
-	{CMainMenu::SUBMENU_VIDEO,          IDS_MENU_VIDEO,          CM_VIDEOMENU},
-	{MENU_ID_SEPARATOR,                 0,                       0},
-	{CM_RECORD,                         CM_RECORD,               CM_RECORD},
-	{CM_RECORDOPTION,                   CM_RECORDOPTION,         CM_RECORDOPTION},
-	{MENU_ID_SEPARATOR,                 0,                       0},
-	{CM_COPYIMAGE,                      CM_COPYIMAGE,            CM_COPYIMAGE},
-	{CM_SAVEIMAGE,                      CM_SAVEIMAGE,            CM_SAVEIMAGE},
-	{CM_CAPTUREPREVIEW,                 CM_CAPTUREPREVIEW,       CM_CAPTUREPREVIEW},
-	{MENU_ID_SEPARATOR,                 0,                       0},
-	{CM_DISABLEVIEWER,                  CM_DISABLEVIEWER,        CM_DISABLEVIEWER},
-	{CMainMenu::SUBMENU_RESET,          IDS_MENU_RESET,          CM_RESETMENU},
-	{MENU_ID_SEPARATOR,                 0,                       0},
-	{CM_PANEL,                          CM_PANEL,                CM_PANEL},
-	{CM_PROGRAMGUIDE,                   CM_PROGRAMGUIDE,         CM_PROGRAMGUIDE},
-	{CMainMenu::SUBMENU_BAR,            IDS_MENU_BAR,            CM_BARMENU},
-	{CMainMenu::SUBMENU_PLUGIN,         IDS_MENU_PLUGIN,         CM_PLUGINMENU},
-	{CM_OPTIONS,                        CM_OPTIONS,              CM_OPTIONS},
-	{CMainMenu::SUBMENU_FILTERPROPERTY, IDS_MENU_FILTERPROPERTY, CM_FILTERPROPERTYMENU},
-	{CM_STREAMINFO,                     CM_STREAMINFO,           CM_STREAMINFO},
-	{MENU_ID_SEPARATOR,                 0,                       0},
-	{CM_CLOSE,                          CM_CLOSE,                CM_CLOSE},
+#define TVTEST_MENU_POPUP(Position, Text, Command) {CMainMenu::Position, Text, Command},
+#define TVTEST_MENU_COMMAND(Command) {Command, Command, Command},
+#define TVTEST_MENU_SEPARATOR {MENU_ID_SEPARATOR, 0, 0},
+#include "MenuDefaults.inc"
+#undef TVTEST_MENU_POPUP
+#undef TVTEST_MENU_COMMAND
+#undef TVTEST_MENU_SEPARATOR
 };
 
 const CMenuOptions::AdditionalItemInfo CMenuOptions::m_AdditionalItemList[] = {
@@ -220,34 +193,20 @@ bool CMenuOptions::GetMenuItemList(std::vector<int> *pItemList)
 
 int CMenuOptions::GetSubMenuPosByCommand(int Command) const
 {
-	for (const MenuInfo &Item : m_DefaultMenuItemList) {
-		if (Item.Command == Command) {
-			if (Item.ID < CM_COMMAND_FIRST)
-				return Item.ID;
-			break;
-		}
-	}
-	return -1;
+	return MenuData::SubMenuPositionByCommand(Command);
 }
 
 
 int CMenuOptions::IDToCommand(int ID) const
 {
-	for (const MenuInfo &Item : m_DefaultMenuItemList) {
-		if (Item.ID == ID)
-			return Item.Command;
-	}
-	return ID;
+	static_assert(MENU_ID_SEPARATOR == MenuData::Separator && MENU_ID_INVALID == MenuData::Invalid);
+	return MenuData::IDToCommand(ID);
 }
 
 
 int CMenuOptions::CommandToID(int Command) const
 {
-	for (const MenuInfo &Item : m_DefaultMenuItemList) {
-		if (Item.Command == Command)
-			return Item.ID;
-	}
-	return Command;
+	return MenuData::CommandToID(Command);
 }
 
 
