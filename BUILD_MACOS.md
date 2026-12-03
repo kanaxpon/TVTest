@@ -92,7 +92,7 @@ ReadColorSchemeは一回のファイル入力で名前/Base・色・全補完・
 ReadColorSchemeFileは全値入力に加えて、成功時の指定パス保持と空名へのファイル名補完まで接続済み。日本語/長い名前・空白名・既存名・失敗時保持を検証し、補完は本家の127コード単位→拡張子除去の順を維持する。GUI反映・保存・文字/窓の表示は未実装。
 
 
-CIのmacOS標準ランナーはmacos-26（公式arm64ラベル）へ固定する。Configureでarm64/deployment target 13.3を明示し、実行ホストのuname -mと生成CLIのlipo -archsもarm64単一を確認する。OSラベルはビルド環境の指定で、アプリの最低対象は従来の13.3のまま（最低OS実行は未検証）。公式の標準公開ランナーを使い、混雑解消は実行証跡で確認する。
+CIのmacOS標準ランナーはmacos-26の実行機未確保が続いたため、現在は標準arm64のmacos-15で代替検証する。Configureでarm64/deployment target 13.3を明示し、実行ホストのuname -mと生成CLIのlipo -archsもarm64単一を確認する。OSラベルはビルド環境の指定で、アプリの最低対象は従来の13.3のまま（最低OS実行は未検証）。公式の標準公開ランナーを使い、混雑解消は実行証跡で確認する。
 
 CIは単一のarm64ジョブでDebug→Releaseを順次検証する。ローカルでも `bash tools/ci-macos.sh Debug` / `bash tools/ci-macos.sh Release` で同じ手順を実行できる（CMake/CTestがPATHに必要）。構成別build/debug・build/releaseへビルド/CTestログと19対象の解析結果を保存する。Debug失敗時もホスト検証が成功し取消されていなければReleaseを実行し、Debugの失敗は保持する。30分制限は実行時間であり、割当待ちを延長するものではない。
 

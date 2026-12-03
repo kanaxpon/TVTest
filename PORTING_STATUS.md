@@ -12,11 +12,11 @@
 |---|---|
 | 共有Theme/Style/INI/テーマ入力 | 部品実装済み。既存21テーマ/画素/異常系をテスト。GUI反映/保存は別途未完 |
 | 文字・フォント | primary/旧形式の一回入力・共有Style::Font・限定CoreText接続まで実装済み。正cell高さ/装飾/既定font/他weight/fallback/GDI画素一致は未完 |
-| macOS標準タイトル/ウィンドウ管理 | 標準NSWindow/Traffic Lights、3 command ID、delegate通知/close許可判断を実装。2xでresize/close許可拒否・6操作成功。追加通知カウンター/Spaces手動/複数画面/最低OSは未検証 |
+| macOS標準タイトル/ウィンドウ管理 | 標準NSWindow/Traffic Lights、3 command ID、delegate通知/close許可判断を実装。2xでresize/close許可拒否・6操作と完了通知カウンター/通知時状態の一致を検証済み。Spaces手動/複数画面/最低OSは未検証 |
 | ステータス配置/入力 | 行/可変幅/矩形/hitをWindowsと共有済み。Macの実ステータスUIへの接続は未完 |
 | TVTest固有主窓・メニュー/コマンド/フォーカス | 実主窓/メニューUI/入力/checked stateは未接続。元メニュー104項目（schema2、15 popup）を取得済み。独自GUIへ置換しない |
 | 同条件GUI比較 | Windows実画面候補786x436/96DPIを取得・視覚確認。Mac全体との比較は未実施。native chromeは明示例外として別評価 |
-| ローカル検証 | 最終Debug/Release/ASan+UBSan各29/29成功・native-window省略なし。独立共通18/18成功、変更解析0件 |
+| ローカル検証 | メニュー共有化後のDebug/Release/ASan+UBSan各30/30成功・native-window省略なし。独立共通19/19成功、menu-defaults解析0件 |
 | Actions | eb3474f0: macOS 46819584829のarm64 Debug/Release各29/29（native窓は1xで実行）、各29解析0件。Windows 46819584709の共通19/19・本家7ケース85 assertions・本家/移植全ビルド成功。df838df2のmacOS 46821163583/Windows 46821163577も成功。f7707d19のmacOS 46822124036/Windows 46822124003も成功 |
 
 次は取得済みstock-menu.jsonと元のMenuOptions/AppCommand/Commandのruntime処理を調べ、実主窓・ステータス描画/操作・メニューへ接続する。CAppCommand::Closeはstandby/復帰/終了判断を含むのでnative closeへ単純置換しない。FontInputの全体解決や成功済み共有描画/配置/整数解析を再実装しない。正cell高さ/装飾/既定font/全weight等は未対応のまま保持し、未完項目を削除して完了扱いしない。Phase 3へは自動移行しない。
@@ -722,3 +722,7 @@ macOS-26のhost未確保が繰返すため、公式一覧で公開標準/無料/
 ### Phase 2継続: 元メニューの論理コマンド接続
 CMainMenuの14 submenu位置、CMenuOptionsの35既定項目（ID/TextID/Command）を元の順序の.incへ共有化。Windowsの公開匿名enum/型/値と既定表は維持し、Macも同じMenuDataを使えるようにする。ID↔Command・submenu位置の3処理も本家のfirst-match/未知ID通過/区切り規則を共有した。これによりschema2のpopupを一時的handleに依存せず元の論理menu commandへ接続できる。独自のメニュー階層/IDは作らない。
 35件と元の14 popup位置/論理commandのgolden、区切りのfirst-match・通常action/未知/plugin ID/整数境界の通過契約を検証する。Windows exporterは実リソースのroot構造を共有35項目と突き合わせ、popup位置/区切り/leaf commandを独立に検証する。runtimeのユーザー並替え/動的メニュー/主窓UIは未接続。
+
+2225b812へメニュー共有化を保存/push。ローカルDebug/Release/ASan+UBSan各30/30（native省略なし）、独立共通19/19成功、menu-defaults解析0件、Visual Studio XML/差分検査成功。Windowsの実リソース照合は47102399871で継続確認中、macOS 47102399930はsteps空の実行機待ち。前回27d2bef4のWindows 47100099219は成功、macOS 47100099234は待機中に後続へ置換されcancelled。CI成功とは扱わない。
+
+実機追加検証: 管理者の解除後も直接CLI起動は前面状態を失ってfullscreen失敗、次回はactive/key未成立で77となった。通常Launch Servicesで既存検証bundleを起動すると全6操作とEntered/Exited/Miniaturized/Deminiaturized各1回・通知時state一致までPASS。新しいtools/test-native-window-actions.shでも2x/PASSを再確認（build/debug/native-window-actions.QyB3VI）。毎回別成果物で古いPASS誤読を防ぎ、SKIP/失敗を区別する。製品TVTest.appは追加していない。Spaces手動移動/複数画面/最低OSと実主窓/GUI比較は未完のまま。

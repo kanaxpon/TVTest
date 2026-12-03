@@ -158,3 +158,5 @@ NativeWindowのEventHandlerは標準NSWindowDelegateのresize/backing/fullscreen
 メニュー資産: Windows CIのwindows-menu-referenceはビルド済みTVTest.exeのIDM_MENUをdata-onlyで読み、raw文字列/ID/階層/type/stateをUTF-8 JSONに保存する。depth32/total4096/label1024コード単位まで。必須コマンド存在を検証するが、runtimeの動的メニューや画面/操作の同一性は別途未検証。Macメニューはこの元資産と既存command managerの状態を接続し、独自の階層やIDを作らない。
 
 メニュー: tvtest-menu-defaultsは元の35項目/14 popup位置、論理ID往復、区切りfirst-matchと未知/plugin ID通過を確認する。Windowsのwindows-menu-referenceはビルド済みIDM_MENUの35 root項目を共有表と比較し、区切り位置・popup位置・leaf commandを独立に検証する。実GUIの動的メニュー比較ではない。
+
+実機の標準操作は、ビルド後に `bash tools/test-native-window-actions.sh build/debug` で明示実行する。Launch Servicesから検証専用bundleを起動し、全画面/解除・最小化/復帰・zoom/復帰とdelegate通知時の状態を検証する。2026-12-03の2x実機でPASS。直接CLI起動ではactive/keyが維持されず全画面通知が来ない場合があったため、再現にはこの手順を使う。成果物はbuild内の毎回新しいディレクトリへ保存し、古いPASSを再利用しない。終了値0はPASS、77はSKIP、他は失敗。通常CTestや製品アプリの生成ではない。検証中は前面アプリやSpacesを切り替えない。
