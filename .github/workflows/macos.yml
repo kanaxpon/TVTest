@@ -12,8 +12,9 @@ jobs:
   core:
     # Standard runners are free for public repositories. Do not spend private minutes.
     if: github.event.repository.private == false
-    # Official standard arm64 image; keep an explicit, reproducible OS label.
-    runs-on: macos-26
+    # Alternate official standard arm64 image after macos-26 host acquisition failures.
+    # Keep all build/test/architecture guards; this is not an Intel fallback.
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

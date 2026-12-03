@@ -712,3 +712,9 @@ Windows専用windows-menu-referenceを追加。ビルドしたTVTest.exeをAS_DA
 f0cc3071のWindows 46829978740は全成功。macOS 46829978858はsteps空のままhost未割当で失敗（job cancelled、workflow failure）。注釈は“The job was not acquired by Runner of type hosted even after multiple attempts”とarm64 capacity constraints。build/ci-connect-macos-annotations.jsonへ保存。アプリ/テスト失敗としては扱わないがCI成功とも扱わない。arm64/macOS-26/単一Debug+Releaseジョブは維持し、検証を削減・x86代替・有料runner・無制限再試行は行わない。後続のevent/close/menu資産追加を新コミットとして必要な最終CIへ送る。
 
 84714d45のWindows 46883795640は共通19/19、本家7ケース85 assertionsと本家/移植全build、menu抽出/独立JSON/日本語ラベル検証が成功。104項目の実データを取得した。レビューでpopupのMIIM_IDが一時的なHMENU由来値（root 3539583等）であることを確認。コマンドとして扱えないためschema2ではsubmenuのidをnullとし、一時的ハンドルを保存しない。leafの本来のコマンドIDは維持し、必須ID検証もleafのみ対象とする。階層/ラベル/type/state/submenu属性は保持する。runtimeで付加されるpopupの論理ID/動的項目は既存MenuOptions/command処理への接続が別途必要で、stock資産だけで再実装しない。
+
+管理者の画面ロック解除後、2xの実機で既存ID経由の6操作すべて成功（native-actions-unlocked.png.result=PASS）。Fullscreen/mini復帰のdelegate通知と実状態の一致も追加検証する。ロック由来の検証待ちは解除されたが、Mission Control/Spacesの手動移動・複数画面/最低OS・実GUI比較は残る。
+def67a3dのWindows 46885974599は全成功。schema2 JSONをMacの独立パーサーでも確認し、104 nodes/15 popupで全popup id=null、leafの整数IDと元文字列/階層を維持。元データをtests/reference/windows/stock-menu.jsonへ保存して次のUI接続に使える状態にした。
+macOS-26のhost未確保が繰返すため、公式一覧で公開標準/無料/ARM64であるmacos-15を確認し、一回の代替検証へ切替える。architecture guard/Debug+Release/全テスト/解析/権限/公開限定は維持する。供給不足解消を保証せず、実行結果を確認する。出典: https://docs.github.com/en/actions/reference/runners/github-hosted-runners と https://github.com/actions/runner-images 。
+
+2026-12-03の後続確認: 6操作は解除直後の実機実行で成功済み。通知別カウンターを追加した再検証は、その後active/key前提を満たせず77だったため、追加カウンターの実通知確認は検証待ちとして残す。通常Debug/Release/ASan+UBSan各29/29は成功。元のMenu schema2参照104項目/15 popupをGPLの出典付きで保存し、手作業で階層を再設計せず再開できる状態にした。macOS-15への代替CIは成功を推定せず結果確認する。

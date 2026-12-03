@@ -18,7 +18,8 @@ bool ShouldClose(void *data) noexcept
 }
 struct WindowEvents {
 	TVTest::MacOS::NativeWindow *Window;
-	int Resized = 0, WillClose = 0;
+	int Resized = 0, WillClose = 0, Entered = 0, Exited = 0, Minimized = 0, Restored = 0;
+	bool AccurateState = true;
 	CGRect Pixels = CGRectNull;
 };
 void ObserveWindow(TVTest::MacOS::NativeWindow::Event type, void *data) noexcept
@@ -29,6 +30,10 @@ void ObserveWindow(TVTest::MacOS::NativeWindow::Event type, void *data) noexcept
 		++events.Resized;
 		events.Pixels = events.Window->GetClientPixels();
 	} else if (type == Event::WillClose) ++events.WillClose;
+	else if (type == Event::EnteredFullScreen) { ++events.Entered; events.AccurateState &= events.Window->IsFullScreen(); }
+	else if (type == Event::ExitedFullScreen) { ++events.Exited; events.AccurateState &= !events.Window->IsFullScreen(); }
+	else if (type == Event::Miniaturized) { ++events.Minimized; events.AccurateState &= events.Window->IsMiniaturized(); }
+	else if (type == Event::Deminiaturized) { ++events.Restored; events.AccurateState &= !events.Window->IsMiniaturized(); }
 }
 struct PaintState { CTFontRef Font; bool Called = false; std::exception_ptr Error; };
 bool Paint(CGContextRef context, CGRect pixels, CGFloat scale, void *data) noexcept
@@ -192,7 +197,8 @@ int RunWindowTests(int argc, char **argv, bool windowActions)
 
 		std::cout << "Native actions: minimize=" << mini << " restore=" << restore
 			<< " zoom=" << zoom << " unzoom=" << unzoom << " fullscreen=" << full << " exit=" << exitFull << '\n';
-		ok &= mini && restore && zoom && unzoom && full && exitFull;
+		ok &= mini && restore && zoom && unzoom && full && exitFull
+			&& events.Entered == 1 && events.Exited == 1 && events.Minimized == 1 && events.Restored == 1 && events.AccurateState;
 	}
 	CloseDecision decision;
 	ok &= window.SetCloseHandler(ShouldClose,&decision);

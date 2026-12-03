@@ -22,3 +22,14 @@ font differences as unresolved until measured, rather than widening tolerances.
 Explicit macOS exception: keep this original capture unchanged. Exclude its
 Windows caption/buttons when judging macOS chrome; the Mac title bar uses real
 NSWindow controls. Compare the remaining TVTest client UI without redesign.
+
+
+`stock-menu.json` is the schema-2 data-only export of `IDM_MENU` at port commit
+`def67a3d`, from https://github.com/kanaxpon/TVTest/actions/runs/46885974599 .
+It contains 104 stock resource items, including 15 popups. Popup IDs are null:
+legacy menu API popup values are transient handles, not command IDs. Leaf IDs,
+raw ampersands/tabs, item types/states and order are preserved. Assets remain
+GPL-2.0-or-later. No module entry point/plugins were executed by the exporter.
+Runtime MenuOptions/custom commands/tuner/channel/audio entries and enabled/
+checked state still need the original controller logic; this is not a complete
+menu UI or a macOS parity pass.
