@@ -5,7 +5,7 @@
 
 
 ## 最新の再開位置（詳細履歴は下記）
-- 保存済み: d5385a18（フェーズ継続方針/ステータス行）、167eb9d6（矩形/Windows実画像）、eb3474f0（native窓/フォント境界）、e1543c6b（標準操作実測/hit）、df838df2（物理pixel/上限レビュー）、f7707d19（nativeタイトル更新）。
+- 最新保存: 2225b812（元メニュー既定表/論理ID共有）、a9dd1027（実機操作検証のLaunch Services起動）。フォント設定全体/CoreText接続・window通知/close判断・stockメニュー資産も保存済み。詳細は下記。
 - 成功済みの部品を理由なく再実装しない。主窓controller/完成TVTest.appはまだない。
 
 | Phase 2項目 | 実装・検証の区分 |
@@ -17,7 +17,7 @@
 | TVTest固有主窓・メニュー/コマンド/フォーカス | 実主窓/メニューUI/入力/checked stateは未接続。元メニュー104項目（schema2、15 popup）を取得済み。独自GUIへ置換しない |
 | 同条件GUI比較 | Windows実画面候補786x436/96DPIを取得・視覚確認。Mac全体との比較は未実施。native chromeは明示例外として別評価 |
 | ローカル検証 | メニュー共有化後のDebug/Release/ASan+UBSan各30/30成功・native-window省略なし。独立共通19/19成功、menu-defaults解析0件 |
-| Actions | eb3474f0: macOS 46819584829のarm64 Debug/Release各29/29（native窓は1xで実行）、各29解析0件。Windows 46819584709の共通19/19・本家7ケース85 assertions・本家/移植全ビルド成功。df838df2のmacOS 46821163583/Windows 46821163577も成功。f7707d19のmacOS 46822124036/Windows 46822124003も成功 |
+| Actions | 2225b812のWindows 47102399871は本家/移植とも成功、元メニュー実リソース照合も成功。macOS 47102399930は実行機待ち・steps空、成功未確認。先行011927e4のmacOS 46826661757はarm64 Debug/Release各29/29成功。最新変更のmacOS CIは検証待ち |
 
 次は取得済みstock-menu.jsonと元のMenuOptions/AppCommand/Commandのruntime処理を調べ、実主窓・ステータス描画/操作・メニューへ接続する。CAppCommand::Closeはstandby/復帰/終了判断を含むのでnative closeへ単純置換しない。FontInputの全体解決や成功済み共有描画/配置/整数解析を再実装しない。正cell高さ/装飾/既定font/全weight等は未対応のまま保持し、未完項目を削除して完了扱いしない。Phase 3へは自動移行しない。
 
@@ -726,3 +726,7 @@ CMainMenuの14 submenu位置、CMenuOptionsの35既定項目（ID/TextID/Command
 2225b812へメニュー共有化を保存/push。ローカルDebug/Release/ASan+UBSan各30/30（native省略なし）、独立共通19/19成功、menu-defaults解析0件、Visual Studio XML/差分検査成功。Windowsの実リソース照合は47102399871で継続確認中、macOS 47102399930はsteps空の実行機待ち。前回27d2bef4のWindows 47100099219は成功、macOS 47100099234は待機中に後続へ置換されcancelled。CI成功とは扱わない。
 
 実機追加検証: 管理者の解除後も直接CLI起動は前面状態を失ってfullscreen失敗、次回はactive/key未成立で77となった。通常Launch Servicesで既存検証bundleを起動すると全6操作とEntered/Exited/Miniaturized/Deminiaturized各1回・通知時state一致までPASS。新しいtools/test-native-window-actions.shでも2x/PASSを再確認（build/debug/native-window-actions.QyB3VI）。毎回別成果物で古いPASS誤読を防ぎ、SKIP/失敗を区別する。製品TVTest.appは追加していない。Spaces手動移動/複数画面/最低OSと実主窓/GUI比較は未完のまま。
+
+2225b812のWindows 47102399871は本家/移植両ジョブ成功。共通20/20、本家7ケース85 assertions、全Visual Studio build、実メニュー35 root照合/104項目出力/独立JSON検証を確認。取得JSONは保存済みstock-menu.jsonと完全一致。証跡はbuild/ci-menu-defaults-windows.log・build/ci-menu-defaults-windows-artifacts。GitHub Issuesはリポジトリ側で無効、残課題は本書/PLANで管理する。
+
+次の実GUI資産調査: DrawUtil::CMonoColorBitmapは8bit DIBのpalette色ではなくindex値、24bitはblue byteをalphaに使い、32bitは元RGBAをpremultiplyする。ImageIO実測でCapture16.bmp（48x16、8bit無圧縮）/Capture32.bmp（96x32、8bit RLE）は8bit indexed/rowbytes 48・96の展開済みproviderを返した。StatusBar_Favorites16.bmp（24bit）は32bit RGB/skip-alphaへ展開される。単純なグレースケール描画への置換では元契約を失うので行わない。元リソースを使うicon描画境界の実装/Windows画素照合は未着手。独自BMP/RLE decoderを増やさず、indexed/24/32bitの元契約とCGImage出力を明示検証してから接続する。
